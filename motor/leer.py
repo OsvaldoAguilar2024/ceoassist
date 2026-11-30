@@ -82,3 +82,58 @@ def leer(request):
     # Queda en el registro de llamadas a la IA (la foto no se guarda, solo el texto leído)
     LlamadaIA.objects.create(usuario=u, enviado='📷 Léeme esta foto', respuesta=texto[:4000], valida=True, modelo=modelo, tokens=tokens)
     return JsonResponse({'texto': texto})
+
+
+LUGAR = """Eres el asistente de CEO Assistant. Te muestran una captura de pantalla (casi siempre de Instagram, TikTok, Google Maps o una página web)
+de un lugar que la persona quiere recordar: un restaurante, café, bar, hotel, tienda, plan o evento en Colombia.
+Responde SOLO un objeto JSON con estas claves (cadena vacía si no se ve; no inventes):
+{"nombre": "", "categoria": "restaurante|viaje|evento|compra|otro", "direccion": "", "ciudad": "", "instagram": "@cuenta o vacío",
+ "web": "url completa si se ve", "telefono": "", "resumen": "una frase de qué es y qué se ve (platos, precios, horario, fecha del evento)"}"""
+
+
+@login_required
+@require_POST
+def lugar(request):
+    """'Recuérdame este restaurante': la persona sube la captura de Instagram y la IA saca nombre, dirección y link.
+    Devuelve un borrador para confirmar; no guarda nada todavía. La foto no se guarda."""
+    from .ia import URL, _log_error, _pedir
+    from .models import LlamadaIA
+    u = request.user
+    tipo = (request.content_type or '').split(';')[0].strip().lower()
+    datos = request.body
+    if not tipo.startswith('image/') or not datos or len(datos) > MAX_BYTES:
+        return JsonResponse({'error': 'No pude recibir la captura. Intenta otra vez.'}, status=400)
+    if LlamadaIA.objects.filter(usuario=u, creada__date=timezone.localdate()).count() >= settings.IA_POR_DIA:
+        return JsonResponse({'error': 'Hoy ya usé mucho la inteligencia artificial. Mañana leo más capturas.'}, status=429)
+    clave = getattr(settings, 'GROQ_API_KEY', '')
+    if not clave:
+        return JsonResponse({'error': 'Esta función no está disponible en este momento.'}, status=503)
+    imagen = f'data:{tipo};base64,{base64.b64encode(datos).decode()}'
+    mensajes = [{'role': 'system', 'content': LUGAR},
+                {'role': 'user', 'content': [{'type': 'text', 'text': '¿Qué lugar es este?'}, {'type': 'image_url', 'image_url': {'url': imagen}}]}]
+    try:
+        modelo = _modelo(clave)
+        pide = {'model': modelo, 'messages': mensajes, 'temperature': 0, 'max_tokens': 500}
+        if 'qwen3' in modelo:
+            pide['reasoning_effort'] = 'none'
+        j = _pedir(URL, clave, json.dumps(pide).encode())
+        tokens = int((j.get('usage') or {}).get('total_tokens') or 0)
+        crudo = re.sub(r'<think>.*?</think>', '', j['choices'][0]['message']['content'] or '', flags=re.S)
+        m = re.search(r'\{.*\}', crudo, flags=re.S)
+        d = json.loads(m.group(0)) if m else {}
+    except urllib.error.HTTPError as e:
+        _log_error(e)
+        return JsonResponse({'error': 'No pude leer la captura en este momento. Intenta en un rato.'}, status=502)
+    except Exception as e:
+        log.warning('Lugar desde captura falló: %s', e)
+        return JsonResponse({'error': 'No pude leer la captura en este momento. Intenta en un rato.'}, status=502)
+    limpio = {k: str(d.get(k) or '').strip()[:200] for k in ('nombre', 'categoria', 'direccion', 'ciudad', 'instagram', 'web', 'telefono', 'resumen')}
+    if limpio['categoria'] not in ('restaurante', 'viaje', 'evento', 'compra', 'otro'):
+        limpio['categoria'] = 'otro'
+    if limpio['web'] and not re.match(r'https?://', limpio['web']):
+        limpio['web'] = 'https://' + limpio['web'].lstrip('/')
+    LlamadaIA.objects.create(usuario=u, enviado='📷 Captura de un lugar', respuesta=json.dumps(limpio, ensure_ascii=False)[:4000],
+                             valida=bool(limpio['nombre']), modelo=modelo, tokens=tokens)
+    if not limpio['nombre']:
+        return JsonResponse({'error': 'No alcancé a ver el nombre del lugar en la captura. Prueba con una donde se vea el nombre o la cuenta.'}, status=422)
+    return JsonResponse({'lugar': limpio})

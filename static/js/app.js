@@ -78,6 +78,62 @@
     tarjeta.classList.remove('hidden');
   })();
 
+  function achicarFoto(archivo) {
+    return new Promise((ok) => {
+      const img = new Image(), url = URL.createObjectURL(archivo);
+      img.onload = () => {
+        const max = 1600, k = Math.min(1, max / Math.max(img.width, img.height));
+        const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+        c.toBlob((b) => ok(b || archivo), 'image/jpeg', 0.85);
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); ok(archivo); };
+      img.src = url;
+    });
+  }
+
+  // ---------- "Recuérdame este restaurante": captura de Instagram → nombre, dirección y link → Descubrimientos ----------
+  const capLugar = $('capLugar');
+  const CATS = [['restaurante', 'Restaurante'], ['viaje', 'Viaje o lugar'], ['evento', 'Evento'], ['compra', 'Compra'], ['otro', 'Otro']];
+  function pedirCaptura() { if (capLugar) { capLugar.value = ''; capLugar.click(); } }
+  window.ceoPedirCaptura = pedirCaptura;
+  function cajaLugar() { return $('resultado') || $('lugarBorrador'); }
+  function pintarLugar(html) { const c = cajaLugar(); c.innerHTML = html; c.classList.remove('hidden'); c.scrollIntoView({ behavior: 'smooth', block: 'start' }); return c; }
+  async function lugarDesdeFoto(archivo) {
+    pintarLugar(`<div class="p-5 flex items-center gap-3 text-sm text-gray-500"><span class="onda text-primary-700"><span></span><span></span><span></span></span> Mirando la captura…</div>`);
+    let foto = archivo; try { foto = await achicarFoto(archivo); } catch (_) {}
+    let j = {}, ok = false;
+    try {
+      const r = await fetch(P + '/api/lugar', { method: 'POST', body: foto, credentials: 'same-origin', headers: { 'X-CSRFToken': csrf(), 'Content-Type': foto.type || 'image/jpeg' } });
+      j = await r.json().catch(() => ({})); ok = r.ok;
+    } catch (_) { j = { error: 'Se cortó la conexión. Intenta otra vez.' }; }
+    if (!ok) { const c = pintarLugar(`<div class="p-5"><p class="mb-3">${esc(j.error || 'No pude leer la captura.')}</p><button type="button" class="boton" data-otra>Probar con otra</button></div>`); c.querySelector('[data-otra]').onclick = pedirCaptura; return; }
+    const l = j.lugar, campo = (n, t, v, tipo = 'text') => `<div><label class="block mb-1 text-xs font-medium text-gray-500">${t}</label><input name="${n}" type="${tipo}" value="${esc(v)}" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:text-white"></div>`;
+    const c = pintarLugar(`<form class="p-5 space-y-3" data-lugar>
+      <p class="text-xs font-semibold tracking-wide uppercase text-plata-600">Esto entendí</p>
+      ${campo('nombre', 'Nombre', l.nombre)}
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">${campo('direccion', 'Dirección', l.direccion)}${campo('ciudad', 'Ciudad', l.ciudad)}</div>
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">${campo('instagram', 'Instagram', l.instagram)}${campo('web', 'Página o link', l.web)}</div>
+      <div><label class="block mb-1 text-xs font-medium text-gray-500">Qué es</label><select name="categoria" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:text-white">${CATS.map(([v, t]) => `<option value="${v}"${v === l.categoria ? ' selected' : ''}>${t}</option>`).join('')}</select></div>
+      ${l.resumen ? `<p class="text-sm text-gray-600 dark:text-gray-300">${esc(l.resumen)}</p>` : ''}
+      ${campo('recordar_fecha', '¿Te lo recuerdo? Escoge el día (opcional)', '', 'date')}
+      <input type="hidden" name="resumen" value="${esc(l.resumen)}"><input type="hidden" name="telefono" value="${esc(l.telefono)}">
+      <div class="flex flex-wrap gap-2"><button class="boton">Sí, guardar</button><button type="button" class="boton-claro" data-cancelar>Cancelar</button></div></form>`);
+    c.querySelector('[data-cancelar]').onclick = () => c.classList.add('hidden');
+    c.querySelector('[data-lugar]').onsubmit = async (e) => {
+      e.preventDefault();
+      const datos = Object.fromEntries(new FormData(e.target).entries());
+      try {
+        const r = await post('/api/lugar/guardar', datos);
+        pintarLugar(`<div class="p-5"><p class="font-medium">Listo, guardé ${esc(r.titulo)} en tus descubrimientos${r.registro ? ' y te lo recuerdo ese día' : ''}.</p><a class="inline-block mt-3 boton-claro" href="${P}/descubrimientos/">Ver descubrimientos</a></div>`);
+      } catch (err) { alerta(err.message); }
+    };
+  }
+  if (capLugar) {
+    capLugar.addEventListener('change', (e) => { const f = e.target.files && e.target.files[0]; if (f) lugarDesdeFoto(f); });
+    document.querySelectorAll('[data-captura-lugar]').forEach((b) => b.addEventListener('click', pedirCaptura));
+  }
+
   // ---------- Mi asistente ----------
   const form = $('asistente');
   if (!form) return;
@@ -103,6 +159,13 @@
   async function enviar() {
     const texto = campo.value.trim();
     if (!texto) { campo.focus(); return; }
+    if (capLugar && !/https?:\/\/|www\./i.test(texto) && /(recu[eé]rda(me)?|gu[aá]rda(me)?|anota)\s+(este|esta|ese|esa)\s+(restaurante|lugar|sitio|bar|caf[eé]|hotel|tienda|plan|evento|sitio)/i.test(texto)) {
+      campo.value = '';
+      mostrar(`<div class="p-5"><p class="mb-3">Súbeme la captura de pantalla (de Instagram, Maps o la página) y yo saco el nombre, la dirección y el link.</p><button type="button" class="boton" data-subir>Subir la captura</button></div>`);
+      resultado.querySelector('[data-subir]').onclick = pedirCaptura;
+      decir('Súbeme la captura de pantalla y yo saco el nombre y la dirección.');
+      return;
+    }
     if (/^(l[eé]e(me|lo)|l[eé]ame|me lees?|lee(r)? esto|l[eé]eme (esto|la|el|este|esta))/i.test(texto) && camLeer) {
       campo.value = '';
       mostrar(`<div class="p-5"><p class="mb-3">Tómale una foto a lo que quieres que te lea.</p><button type="button" class="boton" data-otra-foto>Tomar la foto</button></div>`);
@@ -252,19 +315,6 @@
   // ---------- Léeme esto (copiado de AcompañApp): una foto de la etiqueta, la factura o la carta, y te la leo en voz alta ----------
   const camLeer = $('camLeer');
   function abrirCamara() { try { speechSynthesis.cancel(); } catch (_) {} camLeer.value = ''; camLeer.click(); }
-  function achicarFoto(archivo) {
-    return new Promise((ok) => {
-      const img = new Image(), url = URL.createObjectURL(archivo);
-      img.onload = () => {
-        const max = 1600, k = Math.min(1, max / Math.max(img.width, img.height));
-        const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
-        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
-        c.toBlob((b) => ok(b || archivo), 'image/jpeg', 0.85);
-      };
-      img.onerror = () => { URL.revokeObjectURL(url); ok(archivo); };
-      img.src = url;
-    });
-  }
   function pintarLectura(titulo, texto) {
     mostrar(`<div class="p-5"><p class="mb-2 text-xs font-semibold tracking-wide uppercase text-plata-600">${esc(titulo)}</p>
       <p class="text-lg leading-relaxed whitespace-pre-line">${esc(texto)}</p>

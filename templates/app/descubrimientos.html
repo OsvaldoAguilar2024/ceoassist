@@ -3,8 +3,14 @@
 {% block contenido %}
 <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
   <div><h1 class="text-2xl font-extrabold text-primary-900 dark:text-white">Mis descubrimientos</h1><p class="text-sm text-gray-500">Restaurantes, lugares, viajes, Reels y enlaces para revisar con calma.</p></div>
-  <button data-modal-target="nuevoEnlace" data-modal-toggle="nuevoEnlace" class="boton" type="button">+ Guardar enlace</button>
+  <div class="flex flex-wrap gap-2">
+    <button type="button" class="boton" data-captura-lugar>{% include "_icono.html" with i="camara" c="w-4 h-4" %} Desde una captura</button>
+    <button data-modal-target="nuevoEnlace" data-modal-toggle="nuevoEnlace" class="boton-claro" type="button">+ Pegar enlace</button>
+  </div>
 </div>
+<input type="file" id="capLugar" accept="image/*" class="hidden">
+<div id="lugarBorrador" class="hidden mb-4 overflow-hidden bg-white border border-plata-200 rounded-xl shadow-sm dark:bg-gray-800 dark:border-gray-700"></div>
+<p class="mb-4 text-sm text-gray-500">¿Viste un restaurante o un plan en Instagram? Toma captura de pantalla y súbela con <b>Desde una captura</b>: saco el nombre, la dirección y el link, y si quieres te lo recuerdo.</p>
 <div class="flex flex-wrap items-center gap-2 mb-4">
   <a href="?" class="etiqueta py-1.5 px-3 {% if not cat %}bg-primary-900 text-white{% else %}bg-white border border-plata-300{% endif %}">Todos</a>
   {% for v, t in categorias %}<a href="?c={{ v }}" class="etiqueta py-1.5 px-3 {% if cat == v %}bg-primary-900 text-white{% else %}bg-white border border-plata-300 dark:bg-gray-800{% endif %}">{{ t }}</a>{% endfor %}
@@ -17,7 +23,8 @@
     <div class="flex flex-col flex-1 p-4">
       <p class="text-xs text-plata-600">{{ e.get_categoria_display }}{% if e.sitio %} · {{ e.sitio }}{% endif %}{% if e.lugar %} · {{ e.lugar }}{% endif %}</p>
       <a href="{{ e.url }}" target="_blank" rel="noopener" class="mt-1 font-semibold hover:underline line-clamp-2">{{ e.titulo|default:e.url }}</a>
-      {% if e.descripcion %}<p class="mt-1 text-sm text-gray-500 line-clamp-2">{{ e.descripcion }}</p>{% endif %}
+      {% if e.direccion %}<a href="https://www.google.com/maps/search/?api=1&query={{ e.titulo|add:', '|add:e.direccion|add:', '|add:e.lugar|urlencode }}" target="_blank" rel="noopener" class="mt-1 text-sm text-primary-700 hover:underline dark:text-primary-300">📍 {{ e.direccion }}</a>
+      {% elif e.descripcion %}<p class="mt-1 text-sm text-gray-500 line-clamp-2">{{ e.descripcion }}</p>{% endif %}
       {% if e.nota %}<p class="mt-2 text-sm italic">“{{ e.nota }}”</p>{% endif %}
       <form method="post" action="{% url 'enlace_borrar' e.id %}" class="pt-3 mt-auto text-right">{% csrf_token %}<button class="text-xs text-gray-500 hover:text-red-600">Borrar</button></form>
     </div>

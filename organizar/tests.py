@@ -84,3 +84,37 @@ class LeemeEsto(TestCase):
     def test_rechaza_lo_que_no_es_imagen(self):
         r = self.c.post('/ceoassist/api/leer', data=b'hola', content_type='text/plain')
         self.assertEqual(r.status_code, 400)
+
+
+class LugarDesdeCaptura(TestCase):
+    def setUp(self):
+        self.u = Usuario.objects.create_user('g@x.co', 'x12345678zz')
+        self.c = Client(HTTP_HOST='localhost')
+        self.c.force_login(self.u)
+
+    def test_lee_la_captura(self):
+        import json
+        from unittest import mock
+        from django.test import override_settings
+        contenido = json.dumps({'nombre': 'Café San Alberto', 'categoria': 'restaurante', 'direccion': 'Cra 5 #32-11', 'ciudad': 'Cartagena',
+                                'instagram': '@cafesanalberto', 'web': 'cafesanalberto.com', 'telefono': '', 'resumen': 'Café de especialidad.'})
+        respuesta = {'choices': [{'message': {'content': 'Aquí va:\n' + contenido}}], 'usage': {'total_tokens': 80}}
+        with override_settings(GROQ_API_KEY='x'), mock.patch('motor.leer._modelo', return_value='m'), mock.patch('motor.ia._pedir', return_value=respuesta):
+            r = self.c.post('/ceoassist/api/lugar', data=b'\xff\xd8' + b'0' * 2000, content_type='image/jpeg')
+        self.assertEqual(r.status_code, 200)
+        l = r.json()['lugar']
+        self.assertEqual((l['nombre'], l['ciudad'], l['web']), ('Café San Alberto', 'Cartagena', 'https://cafesanalberto.com'))
+
+    def test_guardar_con_recordatorio(self):
+        from organizar.models import Enlace
+        r = self.c.post('/ceoassist/api/lugar/guardar', data={'nombre': 'Café San Alberto', 'direccion': 'Cra 5 #32-11', 'ciudad': 'Cartagena',
+                                                             'instagram': '@cafesanalberto', 'categoria': 'restaurante', 'recordar_fecha': '2026-12-12'},
+                        content_type='application/json')
+        self.assertEqual(r.status_code, 200)
+        e = Enlace.objects.get()
+        self.assertEqual(e.url, 'https://www.instagram.com/cafesanalberto/')
+        self.assertEqual(e.direccion, 'Cra 5 #32-11')
+        x = Registro.objects.get()
+        self.assertEqual(x.titulo, 'Ir a Café San Alberto')
+        self.assertTrue(x.todo_el_dia)
+        self.assertContains(self.c.get('/ceoassist/descubrimientos/'), '📍 Cra 5 #32-11')

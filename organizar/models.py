@@ -170,6 +170,7 @@ class Enlace(models.Model):
     sitio = models.CharField(max_length=100, blank=True)
     categoria = models.CharField(max_length=12, choices=CATEGORIAS, default='otro')
     lugar = models.CharField('ciudad o lugar', max_length=80, blank=True)
+    direccion = models.CharField('dirección', max_length=200, blank=True)
     nota = models.TextField(blank=True)
     creado = models.DateTimeField(auto_now_add=True)
 

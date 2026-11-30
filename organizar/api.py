@@ -175,3 +175,36 @@ def escuchar(request):
         log.warning('Groq: %s', e)
         return JsonResponse({'error': 'No pude entender. Revisa el internet e intenta de nuevo.'}, status=502)
     return JsonResponse({'texto': texto})
+
+
+@login_required
+@require_POST
+def guardar_lugar(request):
+    """Guarda en Descubrimientos el lugar que la persona confirmó (desde una captura) y, si quiso, un recordatorio para ir."""
+    import urllib.parse
+    d = _json(request)
+    u = request.user
+    nombre = (d.get('nombre') or '').strip()[:200]
+    if not nombre:
+        return JsonResponse({'error': 'Falta el nombre del lugar.'}, status=400)
+    direccion, ciudad = (d.get('direccion') or '').strip()[:200], (d.get('ciudad') or '').strip()[:80]
+    insta = (d.get('instagram') or '').strip().lstrip('@')
+    url = (d.get('web') or '').strip()
+    if not url.startswith(('http://', 'https://')):
+        url = f'https://www.instagram.com/{urllib.parse.quote(insta)}/' if insta else \
+            'https://www.google.com/maps/search/?api=1&query=' + urllib.parse.quote(', '.join(x for x in (nombre, direccion, ciudad) if x))
+    categoria = d.get('categoria') if d.get('categoria') in dict(Enlace.CATEGORIAS) else 'otro'
+    nota = ' · '.join(x for x in ((d.get('resumen') or '').strip(), ('Tel. ' + d['telefono'].strip()) if d.get('telefono') else '',
+                                  ('@' + insta) if insta else '') if x)[:500]
+    e = Enlace.objects.create(usuario=u, url=url[:600], titulo=nombre, descripcion=direccion, sitio='Instagram' if 'instagram.com' in url else '',
+                              categoria=categoria, lugar=ciudad, direccion=direccion, nota=nota)
+    respuesta = {'ok': True, 'enlace': e.id, 'titulo': nombre}
+    if d.get('recordar_fecha'):
+        try:
+            f = date.fromisoformat(d['recordar_fecha'])
+        except ValueError:
+            return JsonResponse({'error': 'La fecha del recordatorio no es válida.'}, status=400)
+        r = Registro.objects.create(usuario=u, tipo='tarea', titulo=f'Ir a {nombre}'[:160], inicio=datetime.combine(f, time(0, 0), tzinfo=zona(u)),
+                                    todo_el_dia=True, aviso_antes=0, nota=f'{direccion} {ciudad}\n{url}'.strip()[:2000], origen='manual')
+        respuesta['registro'] = r.id
+    return JsonResponse(respuesta)

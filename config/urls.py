@@ -44,6 +44,8 @@ app = [
     path('api/hecho', api.hecho),
     path('api/escuchar', api.escuchar),
     path('api/leer', leer.leer),
+    path('api/lugar', leer.lugar),
+    path('api/lugar/guardar', api.guardar_lugar),
     path('api/vapid', api.vapid),
     path('api/suscripcion', api.suscripcion),
     path('api/probar-aviso', api.probar_aviso),
