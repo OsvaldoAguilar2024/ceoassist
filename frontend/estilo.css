@@ -6,7 +6,6 @@
 @source "../templates";
 @source "../static/js/app.js";
 @source "../organizar";
-@source "./node_modules/flowbite";
 
 @custom-variant dark (&:where(.dark, .dark *));
 

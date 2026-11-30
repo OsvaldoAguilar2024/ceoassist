@@ -1,7 +1,7 @@
 // Service worker de CEO Assistant (base: el de AcompañApp): guarda lo básico para abrir sin internet y recibe los avisos.
 const CACHE = 'ceo-{{ VERSION }}';
 const P = '{{ PREFIJO }}';
-const BASICOS = [P + '/static/css/app.css', P + '/static/js/app.js', P + '/static/js/flowbite.min.js', P + '/static/marca/simbolo.png', P + '/static/marca/icono-192.png'];
+const BASICOS = [P + '/static/css/app.css', P + '/static/js/app.js', P + '/static/marca/simbolo.png', P + '/static/marca/icono-192.png'];
 
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(BASICOS)).catch(() => {}).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });

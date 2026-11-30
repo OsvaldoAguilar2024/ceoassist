@@ -1,6 +1,28 @@
 // CEO Assistant: la pantalla de "Mi asistente". Voz (copiada de voz.js de AcompañApp), borrador "Esto entendí",
 // marcar hecho y activar avisos (Web Push).
 'use strict';
+// Menú lateral, menú de la cuenta y ventanas (antes con flowbite.min.js, 136 KB; ahora estas pocas líneas).
+(function () {
+  const fondo = document.createElement('div');
+  fondo.className = 'fixed inset-0 z-30 hidden bg-gray-900/50 lg:hidden';
+  document.body.appendChild(fondo);
+  const cajon = (abrir) => {
+    const s = document.getElementById('sidebar'); if (!s) return;
+    s.classList.toggle('-translate-x-full', !abrir); fondo.classList.toggle('hidden', !abrir);
+  };
+  const cerrarVentanas = () => document.querySelectorAll('[data-modal-hide]').forEach((b) => { const m = document.getElementById(b.dataset.modalHide); if (m && !m.classList.contains('hidden')) b.click(); });
+  fondo.addEventListener('click', () => { cajon(false); cerrarVentanas(); });
+  document.addEventListener('click', (e) => {
+    const t = e.target.closest('[data-drawer-toggle]');
+    if (t) { const s = document.getElementById(t.dataset.drawerToggle); cajon(s && s.classList.contains('-translate-x-full')); return; }
+    const d = e.target.closest('[data-dropdown-toggle]');
+    document.querySelectorAll('[data-desplegado]').forEach((m) => { if (!d || m.id !== d.dataset.dropdownToggle) { m.classList.add('hidden'); m.removeAttribute('data-desplegado'); } });
+    if (d) { const m = document.getElementById(d.dataset.dropdownToggle); if (m) { const ver = m.classList.toggle('hidden'); if (!ver) m.setAttribute('data-desplegado', ''); else m.removeAttribute('data-desplegado'); } return; }
+    const v = e.target.closest('[data-modal-toggle],[data-modal-hide]');
+    if (v) { const m = document.getElementById(v.dataset.modalToggle || v.dataset.modalHide); if (m) { const abrir = !!v.dataset.modalToggle && m.classList.contains('hidden'); m.classList.toggle('hidden', !abrir); m.classList.toggle('flex', abrir); fondo.classList.toggle('hidden', !abrir); fondo.classList.remove('lg:hidden'); if (!abrir) fondo.classList.add('lg:hidden'); } }
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { cajon(false); cerrarVentanas(); } });
+})();
 (function () {
   const P = (window.CEO && window.CEO.prefijo) || '';
   const $ = (id) => document.getElementById(id);

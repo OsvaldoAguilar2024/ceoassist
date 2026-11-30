@@ -3,7 +3,7 @@
   "private": true,
   "description": "Estilos de CEO Assistant: Tailwind + Flowbite (base flowbite-admin-dashboard). El CSS compilado se guarda en static/ para que Railway no necesite Node.",
   "scripts": {
-    "build": "tailwindcss -i ./estilo.css -o ../static/css/app.css --minify && cp node_modules/flowbite/dist/flowbite.min.js ../static/js/flowbite.min.js",
+    "build": "tailwindcss -i ./estilo.css -o ../static/css/app.css --minify",
     "watch": "tailwindcss -i ./estilo.css -o ../static/css/app.css --watch"
   },
   "devDependencies": {
