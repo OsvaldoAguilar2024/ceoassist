@@ -372,6 +372,24 @@ class PreguntasDeConocimiento(TestCase):
         self.assertEqual(r['accion'], 'consultar')
         self.assertFalse(self.u.registros.exists())
 
+    def test_dolar_con_trm_oficial_sin_ia(self):
+        """El dólar sale de la TRM oficial de Colombia, no de titulares (que pueden ser de México)."""
+        from unittest import mock
+        filas = [{'valor': '3950.12', 'vigenciadesde': '2026-11-28T00:00:00.000'}, {'valor': '3980.50', 'vigenciadesde': '2026-11-27T00:00:00.000'}]
+        with mock.patch('motor.divisas._json', return_value=filas), mock.patch('motor.ia._groq') as groq, mock.patch('motor.saber.titulares') as tit:
+            r = self._decir('a cuánto está el dólar hoy')
+        self.assertEqual(r['fuente'], 'divisas')
+        self.assertIn('$3.950,12', r['respuesta'])
+        self.assertIn('Bajó $30,38', r['respuesta'])
+        groq.assert_not_called(); tit.assert_not_called()
+        with mock.patch('motor.divisas._json', return_value={'rates': {'COP': 4567.8}}):
+            self.assertIn('$4.567,80', self._decir('precio del euro')['respuesta'])
+        # "¿por qué sube el dólar?" no es un precio: va a Noticias, buscando en Colombia
+        with mock_noticias() as _, mock.patch('motor.divisas._json') as dj:
+            r = self._decir('por qué está subiendo el dólar')
+        dj.assert_not_called()
+        self.assertEqual(r['fuente'], 'noticias')
+
     def test_lo_tuyo_sigue_primero(self):
         Registro.objects.create(usuario=self.u, tipo='tarea', titulo='Llamar al banco')
         self.assertEqual(self._decir('recuérdame llamar a Juan el viernes')['accion'], 'crear')

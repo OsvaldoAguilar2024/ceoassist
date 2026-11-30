@@ -49,15 +49,17 @@ REGLAS_NOTICIAS = """
 Para esta pregunta tienes ÚNICAMENTE estos titulares de noticias recientes (fecha · medio · titular):
 {titulares}
 Responde solo con lo que dicen estos titulares y menciona el medio ("Según …"). Si no responden la pregunta con claridad,
-di que no encontraste esa información en las noticias recientes. No agregues horas, rivales, cifras ni lugares que no estén en los titulares."""
+di que no encontraste esa información en las noticias recientes. No agregues horas, rivales, cifras ni lugares que no estén en los titulares.
+La persona vive en {pais}: usa solo titulares de {pais}. Si un precio o cifra es de otro país (por ejemplo pesos mexicanos o argentinos), no lo uses."""
 REGLAS_WIKI = """
 Para esta pregunta tienes ÚNICAMENTE este resumen de Wikipedia en español sobre "{titulo}":
 {resumen}
 Responde solo con lo que dice el resumen, en 2 a 5 frases, y empieza con "Según Wikipedia". Si el resumen no responde la pregunta, di que no lo encontraste."""
 FUENTES = {'noticias': 'Google Noticias', 'wikipedia': 'Wikipedia', 'clima': 'Open-Meteo', 'festivos': 'Calendario de festivos',
-           'diccionario': 'Wikcionario', 'wikidata': 'Wikidata', 'memoria': 'Respuesta ya dada antes', 'ia': 'IA', 'sin_noticias': 'IA (sin noticias sobre eso)'}
+           'diccionario': 'Wikcionario', 'wikidata': 'Wikidata', 'memoria': 'Respuesta ya dada antes', 'divisas': 'TRM oficial (Superintendencia Financiera)', 'ia': 'IA', 'sin_noticias': 'IA (sin noticias sobre eso)'}
 MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
 
+DINERO = re.compile(r'\b(dolar|dolares|euro|euros|trm|peso|pesos|precio|inflacion|tasa|gasolina|salario minimo|bolsa|acciones)\b')
 # Palabras que marcan una pregunta de conocimiento y no un recordatorio
 PREGUNTA = re.compile(r'^(?:(?:y|a|en(?!\s+cuanto\s+(?!esta|vale|cerro|amanecio|va\b))|pues|entonces|oye|oiga|hola|dime|me dices|me puedes decir|puedes decirme|sabes|sabes si|quiero saber|quisiera saber|cuentame|explicame|'
                       r'busca(?:me)?|investiga|averigua|consulta)\s+)*(?:quien|quienes|que|cual|cuales|cuando|donde|como|cuanto|cuantos|cuanta|cuantas|'
@@ -208,7 +210,8 @@ def responder(usuario, frase):
 
     # 1) Fuentes exactas, sin IA ni cupo
     from . import fuentes
-    for fn, f in ((fuentes.responder_festivo, 'festivos'), (fuentes.significado, 'diccionario'), (fuentes.dato_exacto, 'wikidata')):
+    from . import divisas
+    for fn, f in ((divisas.responder, 'divisas'), (fuentes.responder_festivo, 'festivos'), (fuentes.significado, 'diccionario'), (fuentes.dato_exacto, 'wikidata')):
         try:
             r = fn(pregunta)
         except Exception as e:
@@ -230,7 +233,8 @@ def responder(usuario, frase):
         return {'accion': 'consultar', 'respuesta': 'Por hoy ya usé mucho la inteligencia artificial. Mañana te respondo más preguntas.', 'items': [],
                 'conocimiento': True, 'fuente': 'limite'}
 
-    sistema = REGLAS.format(pais='Latinoamérica', fecha=f'{ahora.day} de {MESES[ahora.month - 1]} de {ahora.year}', hora=ahora.strftime('%H:%M'))
+    pais = 'Colombia' if (getattr(usuario, 'zona_horaria', '') or 'America/Bogota') == 'America/Bogota' else 'Latinoamérica'
+    sistema = REGLAS.format(pais=pais, fecha=f'{ahora.day} de {MESES[ahora.month - 1]} de {ahora.year}', hora=ahora.strftime('%H:%M'))
     try:
         if salud:
             # De salud solo se lee Wikipedia tal cual (no sale a la IA)
@@ -242,7 +246,7 @@ def responder(usuario, frase):
             return salida('Eso es mejor hablarlo con tu médico. No doy consejos de salud ni de medicamentos.', 'salud')
         if ACTUALIDAD.search(t):
             try:
-                items = titulares(pregunta)
+                items = titulares(pregunta + (' colombia' if pais == 'Colombia' and DINERO.search(t) and 'colombia' not in t else ''))
             except Exception as e:
                 log.info('Sin titulares: %s', e)
                 items = []
@@ -251,7 +255,7 @@ def responder(usuario, frase):
                 enlaces = [{'titulo': f"{x['fuente']}: {x['titulo']}", 'url': x['url']} for x in items[:3] if x.get('url')]
                 lista = '\n'.join(f"- {x['fecha'].strftime('%d/%m %H:%M')} · {x['fuente']} · {x['titulo']}" for x in items)
                 try:
-                    texto = ia._groq([{'role': 'system', 'content': sistema + REGLAS_NOTICIAS.format(titulares=lista)}, {'role': 'user', 'content': pregunta}])
+                    texto = ia._groq([{'role': 'system', 'content': sistema + REGLAS_NOTICIAS.format(titulares=lista, pais=pais)}, {'role': 'user', 'content': pregunta}])
                 except Exception as e:  # sin IA, igual te cuenta lo que dicen las noticias
                     log.warning('IA no resumió las noticias (%s); se leen los titulares', e)
                     texto = 'Encontré esto en las noticias. ' + ' '.join(f"Según {x['fuente']}: {x['titulo'].rstrip('.')}." for x in items[:2])
