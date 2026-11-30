@@ -27,12 +27,15 @@
     :root { --arriba: env(safe-area-inset-top, 0px); }
     /* Armazón de app: encabezado arriba, barra abajo y en medio lo único que se desplaza. Nada con position:fixed en el
        celular, porque Safari de iPhone los suelta a mitad de pantalla al hacer scroll o al cerrar el teclado. */
-    body.armazon { height: 100vh; height: 100dvh; overflow: hidden; display: flex; flex-direction: column; overscroll-behavior: none; }
+    /* inset:0 y no 100vh/100dvh: en la app instalada del iPhone esas medidas no cuentan la barra de estado y sobra una franja abajo. */
+    body.armazon { position: fixed; inset: 0; overflow: hidden; display: flex; flex-direction: column; overscroll-behavior: none; }
     #barraSuperior { padding-top: var(--arriba); flex: none; }
     #cuerpoApp { flex: 1 1 auto; min-height: 0; }
     #main-content { height: 100%; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior-y: contain; }
     #sidebar { padding-top: calc(60px + var(--arriba)) !important; }
-    #barraInferior { flex: none; height: calc(64px + env(safe-area-inset-bottom, 0px)); padding-bottom: env(safe-area-inset-bottom, 0px); }
+    /* Abajo solo el espacio justo para la rayita de inicio del iPhone (no los 34 px completos). */
+    #barraInferior { flex: none; --abajo: max(0px, calc(env(safe-area-inset-bottom, 0px) - 16px)); height: calc(60px + var(--abajo)); padding-bottom: var(--abajo); }
+    #barraInferior > div { height: 60px !important; }
     #hablar { scroll-margin-top: 12px; }
     /* Cambio de pantalla suave (Safari 18.2+, Chrome): la página nueva entra sin el parpadeo blanco */
     @view-transition { navigation: auto; }

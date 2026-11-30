@@ -34,8 +34,42 @@ def _meta(doc, *nombres):
     return ''
 
 
+GENERICO = re.compile(r'inicia sesi[oó]n|log ?in|crea una cuenta|sign up|create an account', re.I)
+
+
+def sin_sesion(url, datos):
+    """Instagram y Facebook no muestran nada sin iniciar sesión: devuelven "Instagram" y el texto de entrar.
+    En ese caso no se guardan esos datos de relleno; se deja un título sacado del enlace y se pide la captura."""
+    u = urlparse(url)
+    host = (u.hostname or '').lower()
+    if not any(h in host for h in ('instagram.com', 'facebook.com', 'fb.com', 'threads.net')):
+        return False
+    t = (datos.get('titulo') or '').strip().lower()
+    if t and t not in ('instagram', 'facebook', 'threads', 'log in', 'iniciar sesión') and not GENERICO.search(datos.get('descripcion') or ''):
+        return False
+    partes = [x for x in u.path.split('/') if x]
+    red = 'Instagram' if 'instagram' in host else 'Threads' if 'threads' in host else 'Facebook'
+    if partes and partes[0] in ('reel', 'reels', 'tv'):
+        titulo = f'Reel de {red}'
+    elif partes and partes[0] in ('p', 'posts', 'share', 'stories'):
+        titulo = f'Publicación de {red}'
+    elif partes and re.fullmatch(r'[\w.]+', partes[0]):
+        titulo = '@' + partes[0]
+    else:
+        titulo = f'Enlace de {red}'
+    datos.update({'titulo': titulo, 'descripcion': '', 'imagen': '', 'sitio': red, 'generico': True})
+    return True
+
+
 def leer(url):
     datos = {'titulo': '', 'descripcion': '', 'imagen': '', 'sitio': urlparse(url).hostname or ''}
+    try:
+        return _leer(url, datos)
+    finally:
+        sin_sesion(url, datos)
+
+
+def _leer(url, datos):
     if not _segura(url):
         return datos
     try:
@@ -58,7 +92,7 @@ def leer(url):
 
 def categoria(texto):
     t = texto.lower()
-    if re.search(r'restaurante|comida|menu|carta|brunch|cafe|bar|pizza|sushi|reserva', t):
+    if re.search(r'\b(restaurantes?|comida|men[uú]|carta|brunch|caf[eé]|bar|pizzer[ií]a|pizza|sushi|reservas?)\b', t):
         return 'restaurante'
     if re.search(r'instagram\.com/reel|tiktok|youtube|youtu\.be|reel|video', t):
         return 'video'

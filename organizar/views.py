@@ -185,7 +185,11 @@ def descubrimientos(request):
         if e.categoria == 'otro':
             e.categoria = categoria(e.url + ' ' + e.titulo + ' ' + e.descripcion)
         e.save()
-        messages.success(request, 'Guardado en tus descubrimientos.')
+        if og.get('generico'):
+            messages.info(request, f'Lo guardé, pero {og["sitio"]} no deja ver el contenido sin iniciar sesión. Para tener el nombre y la dirección, '
+                                   'toma una captura de pantalla y súbela con "Desde una captura".')
+        else:
+            messages.success(request, 'Guardado en tus descubrimientos.')
         return redirect('descubrimientos')
     cat = request.GET.get('c', '')
     enlaces = u.enlaces.all()

@@ -226,3 +226,17 @@ class PanelPiloto(TestCase):
         self.assertEqual(r.status_code, 200)
         self.assertContains(r, 'Lo que más preguntan')
         self.assertNotContains(r, 'losart')
+
+
+class InstagramSinSesion(TestCase):
+    def test_no_guarda_el_texto_de_iniciar_sesion(self):
+        from unittest import mock
+        u = Usuario.objects.create_user('ig@x.co', 'x12345678zz')
+        c = Client(HTTP_HOST='localhost')
+        c.force_login(u)
+        falso = {'titulo': 'Instagram', 'descripcion': 'Crea una cuenta o inicia sesión en Instagram.', 'imagen': 'https://x/logo.png', 'sitio': 'Instagram'}
+        with mock.patch('organizar.opengraph._leer', side_effect=lambda url, d: d.update(falso) or d):
+            r = c.post('/ceoassist/descubrimientos/', {'url': 'https://www.instagram.com/cafesanalberto/', 'categoria': 'otro', 'lugar': '', 'nota': ''}, follow=True)
+        e = u.enlaces.get()
+        self.assertEqual((e.titulo, e.descripcion, e.imagen, e.categoria), ('@cafesanalberto', '', '', 'otro'))
+        self.assertContains(r, 'Desde una captura')
