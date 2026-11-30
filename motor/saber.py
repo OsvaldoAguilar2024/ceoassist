@@ -59,9 +59,13 @@ FUENTES = {'noticias': 'Google Noticias', 'wikipedia': 'Wikipedia', 'clima': 'Op
 MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
 
 # Palabras que marcan una pregunta de conocimiento y no un recordatorio
-PREGUNTA = re.compile(r'^(?:(?:oye|oiga|hola|dime|me dices|me puedes decir|puedes decirme|sabes|sabes si|quiero saber|quisiera saber|cuentame|explicame|'
+PREGUNTA = re.compile(r'^(?:(?:y|a|en(?!\s+cuanto\s+(?!esta|vale|cerro|amanecio|va\b))|pues|entonces|oye|oiga|hola|dime|me dices|me puedes decir|puedes decirme|sabes|sabes si|quiero saber|quisiera saber|cuentame|explicame|'
                       r'busca(?:me)?|investiga|averigua|consulta)\s+)*(?:quien|quienes|que|cual|cuales|cuando|donde|como|cuanto|cuantos|cuanta|cuantas|'
                       r'por que|para que|a que hora|en que|de que|va a|hay|es verdad|es cierto)\b')
+# Por voz no llegan los signos de pregunta: "el dólar hoy", "precio del dólar", "y el euro" también son preguntas
+MERCADO = re.compile(r'^(?:(?:y|oye|dime|y entonces)\s+)?(?:(?:el|la|los|las)\s+)?(?:(?:precio|valor|cotizacion|tasa|cierre|noticias?)\s+(?:del?|de la|de los)?\s*)?'
+                     r'(?:dolar|dolares|euro|euros|trm|bitcoin|peso|pesos|bolsa|acciones|petroleo|oro|cafe|inflacion|noticias|clima|tiempo)'
+                     r'(?:\s+(?:hoy|ahora|ahorita|en este momento|esta semana|en colombia|de hoy))?$')
 PERSONAL = re.compile(r'\b(recuerdame|recordarme|agenda(?:me|r)?|anota(?:me)?|apunta(?:me)?|guarda(?:me)?|mi|mis|me toca|tengo|tenia|guarde|anote|deje|'
                       r'debo|pendientes?|mi agenda)\b')
 
@@ -70,7 +74,7 @@ def es_pregunta_general(t):
     """t = frase normalizada (sin tildes). ¿Es una pregunta de conocimiento o actualidad y no algo de la persona?"""
     if PERSONAL.search(t):
         return False
-    return bool(PREGUNTA.search(t) or CLIMA.search(t))
+    return bool(PREGUNTA.search(t) or CLIMA.search(t) or MERCADO.search(t.strip(' .,!¿?')))
 
 
 def _sin_datos_personales(usuario, pregunta):

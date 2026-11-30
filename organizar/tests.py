@@ -313,6 +313,19 @@ class CumpleanosConRegalo(TestCase):
         self.assertEqual((regalo.inicio.month, regalo.repeticion), (2, 'FREQ=YEARLY'))
 
 
+def mock_noticias():
+    from contextlib import ExitStack
+    from unittest import mock
+    from django.utils import timezone
+    pila = ExitStack()
+    notas = [{'titulo': 'El dólar cierra en 3.950 pesos', 'fuente': 'Portafolio', 'fecha': timezone.now(), 'url': 'https://x.co/d'}]
+    pila.enter_context(mock.patch('motor.saber.titulares', return_value=notas))
+    pila.enter_context(mock.patch('motor.ia._groq', return_value='Según Portafolio, el dólar cerró en 3.950 pesos.'))
+    for f in ('dato_exacto', 'significado', 'responder_festivo'):
+        pila.enter_context(mock.patch('motor.fuentes.' + f, return_value=None))
+    return pila
+
+
 class PreguntasDeConocimiento(TestCase):
     def setUp(self):
         import json
@@ -341,6 +354,23 @@ class PreguntasDeConocimiento(TestCase):
         self.assertFalse(self.u.registros.exists())
         self.assertNotIn('Camila', tit.call_args_list[1][0][0])  # los nombres de tus personas no salen
         self.assertEqual(LlamadaIA.objects.filter(usuario=self.u, fuente='noticias').count(), 2)
+
+    def test_preguntas_habladas_sin_signos(self):
+        """Por voz no llegan los "¿?": "a cuánto está el dólar" es pregunta, no un recordatorio."""
+        from asistente.normalizar import normalizar
+        from motor.saber import es_pregunta_general
+        preguntas = ['a cuánto está el dólar', 'a cómo está el dólar hoy', 'el dólar hoy', 'precio del dólar', 'y el dólar',
+                     'dólar', 'cómo está el dólar', 'me puedes decir a cuánto está el dólar', 'cuánto vale el euro hoy',
+                     'Cómo amaneció el dólar', 'en cuánto está el dólar', 'la TRM de hoy', 'noticias del dólar']
+        for f in preguntas:
+            self.assertTrue(es_pregunta_general(normalizar(f)[0]), f)
+        for f in ['recuérdame comprar dólares el viernes', 'en cuanto llegue llamar a mi mamá', 'a las 3 llamar al banco',
+                  'pagar la luz el 15 por 180 mil', 'cambiar dólares mañana a las 10']:
+            self.assertFalse(es_pregunta_general(normalizar(f)[0]), f)
+        with mock_noticias():
+            r = self._decir('a cuánto está el dólar')
+        self.assertEqual(r['accion'], 'consultar')
+        self.assertFalse(self.u.registros.exists())
 
     def test_lo_tuyo_sigue_primero(self):
         Registro.objects.create(usuario=self.u, tipo='tarea', titulo='Llamar al banco')
