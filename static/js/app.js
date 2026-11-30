@@ -427,7 +427,10 @@
     if (reco || grab || sesionVoz) { if (grab) grab.terminar(true); else terminarVoz(false); return; }
     try { speechSynthesis.cancel(); } catch (_) {}
     let porInternet = false; try { porInternet = !!localStorage.getItem('vozPorInternet'); } catch (_) {}
-    if (!Reconocedor || porInternet) { grabar(); return; }
+    // En iPhone/iPad el reconocimiento de Safari se corta en las pausas y deja de responder tras unas preguntas
+    // (sobre todo después de leer la respuesta en voz alta). Ahí se graba el audio y lo entiende Whisper.
+    const esIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    if (!Reconocedor || porInternet || esIOS) { grabar(); return; }
     abrirCapa('Te escucho…');
     const v = { dicho: '', tramo: '', parcial: '', inicio: Date.now(), ultima: Date.now(), arranco: false, silencio: null, r: null };
     sesionVoz = v;
@@ -497,9 +500,16 @@
     const trozos = []; let cancelado = false, hablo = false, ultima = Date.now(), ctx, an, datos;
     const inicio = Date.now();
     abrirCapa('Te escucho…');
-    try { ctx = new (window.AudioContext || window.webkitAudioContext)(); an = ctx.createAnalyser(); an.fftSize = 1024; ctx.createMediaStreamSource(flujo).connect(an); datos = new Uint8Array(an.fftSize); } catch (_) { an = null; }
-    const nivel = () => { if (!an) return 0; an.getByteTimeDomainData(datos); let s = 0; for (const v of datos) { const x = (v - 128) / 128; s += x * x; } return Math.sqrt(s / datos.length); };
-    const reloj = setInterval(() => { const t = Date.now(); if (nivel() > 0.035) { hablo = true; ultima = t; } if ((hablo && t - ultima > 4000) || t - inicio > 60000 || (!hablo && an && t - inicio > 9000)) terminar(); }, 120);
+    try { ctx = new (window.AudioContext || window.webkitAudioContext)(); ctx.resume && ctx.resume(); an = ctx.createAnalyser(); an.fftSize = 1024; ctx.createMediaStreamSource(flujo).connect(an); datos = new Uint8Array(an.fftSize); } catch (_) { an = null; }
+    // Si el iPhone no deja medir el volumen (contexto suspendido), no se corta solo: termina con "Listo" o a los 60 s.
+    const midiendo = () => an && ctx && ctx.state === 'running';
+    const nivel = () => { if (!midiendo()) return 0; an.getByteTimeDomainData(datos); let s = 0; for (const v of datos) { const x = (v - 128) / 128; s += x * x; } return Math.sqrt(s / datos.length); };
+    const reloj = setInterval(() => {
+      const t = Date.now(); if (nivel() > 0.03) { hablo = true; ultima = t; }
+      const seg = Math.floor((t - inicio) / 1000);
+      capaTexto.textContent = (hablo ? 'Te escucho… ' : 'Habla cuando quieras… ') + Math.floor(seg / 60) + ':' + String(seg % 60).padStart(2, '0');
+      if ((hablo && t - ultima > 4000) || t - inicio > 60000 || (!hablo && midiendo() && t - inicio > 12000)) terminar();
+    }, 200);
     function terminar(cancelar) { cancelado = !!cancelar; clearInterval(reloj); try { rec.stop(); } catch (_) {} }
     grab = { terminar };
     rec.ondataavailable = (e) => { if (e.data && e.data.size) trozos.push(e.data); };
