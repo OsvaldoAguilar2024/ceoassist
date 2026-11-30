@@ -59,10 +59,24 @@
       await post('/api/suscripcion', { suscripcion: sub.toJSON() });
       await post('/api/probar-aviso', {});
       estado.textContent = 'Listo: los avisos quedaron activos en este dispositivo. Te mandé uno de prueba.';
+      botonAvisos.classList.add('hidden');
+      setTimeout(() => { const t = $('tarjetaAvisos'); if (t) t.classList.add('hidden'); }, 5000);
     } catch (err) { estado.textContent = 'No se pudieron activar los avisos: ' + (err.message || err); }
   }
   const botonAvisos = $('activarAvisos');
   if (botonAvisos) botonAvisos.addEventListener('click', activarAvisos);
+  // La tarjeta de avisos solo aparece si ESTE dispositivo todavía no los tiene activos.
+  (async () => {
+    const tarjeta = $('tarjetaAvisos'); if (!tarjeta) return;
+    try {
+      if ('serviceWorker' in navigator && 'PushManager' in window && window.Notification && Notification.permission === 'granted') {
+        const reg = await navigator.serviceWorker.getRegistration(P + '/');
+        const sub = reg && await reg.pushManager.getSubscription();
+        if (sub) { post('/api/suscripcion', { suscripcion: sub.toJSON() }).catch(() => {}); return; }
+      }
+    } catch (_) {}
+    tarjeta.classList.remove('hidden');
+  })();
 
   // ---------- Mi asistente ----------
   const form = $('asistente');

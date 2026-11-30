@@ -50,10 +50,10 @@
       <p class="mt-2 text-2xl font-bold font-marca text-primary-900 dark:text-white">{{ proximos|length }}</p>
       <p class="text-xs text-gray-500">compromisos agendados</p>
     </a>
-    <div class="col-span-2 xl:col-span-1 tarjeta">
+    <div class="hidden col-span-2 xl:col-span-1 tarjeta" id="tarjetaAvisos">
       <div class="flex items-center justify-between mb-1"><h3 class="font-bold">Avisos en este celular</h3>{% include "_icono.html" with i="campana" c="w-5 h-5 text-plata-600" %}</div>
-      <p class="text-sm text-gray-500 dark:text-gray-400" id="estadoAvisos">{% if tiene_avisos %}Activos. Te aviso aunque la app esté cerrada.{% else %}Actívalos para que te recuerde aunque no tengas la app abierta.{% endif %}</p>
-      <button type="button" class="mt-3 boton w-full" id="activarAvisos">{% include "_icono.html" with i="campana" c="w-4 h-4" %} {% if tiene_avisos %}Activar también aquí{% else %}Activar avisos{% endif %}</button>
+      <p class="text-sm text-gray-500 dark:text-gray-400" id="estadoAvisos">Actívalos en este dispositivo para que te recuerde aunque no tengas la app abierta.</p>
+      <button type="button" class="mt-3 boton w-full" id="activarAvisos">{% include "_icono.html" with i="campana" c="w-4 h-4" %} Activar avisos</button>
     </div>
   </section>
 </div>
