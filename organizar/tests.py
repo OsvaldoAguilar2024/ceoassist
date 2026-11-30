@@ -118,3 +118,27 @@ class LugarDesdeCaptura(TestCase):
         self.assertEqual(x.titulo, 'Ir a Café San Alberto')
         self.assertTrue(x.todo_el_dia)
         self.assertContains(self.c.get('/ceoassist/descubrimientos/'), '📍 Cra 5 #32-11')
+
+
+class SinMedicamentosPorDefecto(TestCase):
+    def setUp(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        self.u = Usuario.objects.create_user('m@x.co', 'x12345678zz')
+        self.c = Client(HTTP_HOST='localhost')
+        self.c.force_login(self.u)
+        a = timezone.localtime(timezone.now()) + timedelta(days=1)
+        Registro.objects.create(usuario=self.u, tipo='medicamento', titulo='Tomar losartán', inicio=a.replace(hour=8, minute=0), repeticion='FREQ=DAILY')
+        Registro.objects.create(usuario=self.u, tipo='cita', titulo='Reunión socios', inicio=a.replace(hour=10, minute=0))
+
+    def test_mi_tiempo_todo_sin_medicamentos(self):
+        r = self.c.get('/ceoassist/agenda/?vista=semana&tipo=')
+        self.assertContains(r, 'Reunión socios')
+        self.assertNotContains(r, 'Tomar losartán')
+        self.assertContains(self.c.get('/ceoassist/agenda/?vista=semana&tipo=medicamento'), 'Tomar losartán')
+
+    def test_inicio_sin_medicamentos(self):
+        r = self.c.get('/ceoassist/')
+        self.assertNotContains(r, 'Tomar losartán')
+        self.assertEqual(r.context['n_semana'], 1)
+        self.assertContains(r, '?vista=semana&tipo=')

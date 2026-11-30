@@ -51,9 +51,9 @@
       <p class="mt-2 text-2xl font-bold font-marca text-primary-900 dark:text-white">{{ total_pagos|default:"$0" }}</p>
       <p class="text-xs text-gray-500">{{ n_pagos }} pago{{ n_pagos|pluralize }} pendiente{{ n_pagos|pluralize }}</p>
     </a>
-    <a href="{% url 'agenda' %}" class="tarjeta block hover:border-plata-400">
+    <a href="{% url 'agenda' %}?vista=semana&tipo=" class="tarjeta block hover:border-plata-400">
       <div class="flex items-center justify-between"><p class="text-sm text-gray-500 dark:text-gray-400">Próximos 7 días</p><span class="p-2 rounded-lg bg-primary-50 text-primary-800">{% include "_icono.html" with i="calendario" %}</span></div>
-      <p class="mt-2 text-2xl font-bold font-marca text-primary-900 dark:text-white">{{ proximos|length }}</p>
+      <p class="mt-2 text-2xl font-bold font-marca text-primary-900 dark:text-white">{{ n_semana }}</p>
       <p class="text-xs text-gray-500">compromisos agendados</p>
     </a>
     <div class="hidden col-span-2 xl:col-span-1 tarjeta" id="tarjetaAvisos">
@@ -72,7 +72,7 @@
   </section>
 
   <section class="tarjeta">
-    <div class="flex items-center justify-between mb-2"><h3 class="text-lg font-bold">Lo que viene</h3><a href="{% url 'agenda' %}" class="text-sm font-medium text-primary-700 hover:underline dark:text-primary-300">Ver agenda</a></div>
+    <div class="flex items-center justify-between mb-2"><h3 class="text-lg font-bold">Lo que viene</h3><a href="{% url 'agenda' %}?vista=semana&tipo=" class="text-sm font-medium text-primary-700 hover:underline dark:text-primary-300">Ver agenda</a></div>
     {% if proximos %}<ul class="divide-y divide-plata-200 dark:divide-gray-700">{% for x in proximos %}{% include "_item.html" with mostrar_fecha=1 %}{% endfor %}</ul>
     {% else %}<p class="py-6 text-sm text-center text-gray-500">No hay nada agendado esta semana.</p>{% endif %}
   </section>

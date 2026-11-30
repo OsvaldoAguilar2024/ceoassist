@@ -39,12 +39,16 @@ def inicio(request):
     u = request.user
     hoy = _hoy(u)
     de_hoy, proximos = hoy_y_proximos(u, 8)
+    # Los medicamentos siguen avisando, pero no llenan la pantalla principal (pedido de Osvaldo)
+    de_hoy = [x for x in de_hoy if x['tipo'] != 'medicamento']
+    proximos = [x for x in proximos if x['tipo'] != 'medicamento']
+    semana = [x for x in proximos if x['fecha'] <= hoy + timedelta(days=7)]
     ini, fin = rango_dias(u, hoy, 31)
     pagos = ocurrencias(u, ini, fin, tipos=['pago'], incluir_hechos=False)
     cumples = ocurrencias(u, *rango_dias(u, hoy, 60), tipos=['cumpleanos'])
     contexto = {
         'saludo': _saludo(u), 'hoy_texto': fecha_texto(hoy, hoy.replace(year=hoy.year - 1)).capitalize(),
-        'de_hoy': de_hoy, 'proximos': proximos[:10], 'pagos': pagos[:6], 'total_pagos': pesos(sum(p['monto'] or 0 for p in pagos)),
+        'de_hoy': de_hoy, 'proximos': proximos[:10], 'n_semana': len(semana), 'pagos': pagos[:6], 'total_pagos': pesos(sum(p['monto'] or 0 for p in pagos)),
         'n_pagos': len(pagos), 'cumples': cumples[:5], 'sin_fecha': pendientes_sin_fecha(u)[:6],
         'pendientes_hoy': sum(1 for x in de_hoy if not x['hecho']), 'enlaces': u.enlaces.all()[:4],
         'ejemplos': EJEMPLOS, 'activo': 'inicio', 'tiene_avisos': u.suscripciones.filter(activa=True).exists(),
@@ -70,7 +74,8 @@ def agenda(request):
         d = date.fromisoformat(request.GET.get('d', ''))
     except ValueError:
         d = hoy
-    filtro = [tipo] if tipo else None
+    # "Todo" deja por fuera los medicamentos (siguen avisando); se ven con su propio filtro
+    filtro = [tipo] if tipo else [k for k, _ in Registro.TIPOS if k != 'medicamento']
 
     if vista == 'mes':
         primero = d.replace(day=1)
