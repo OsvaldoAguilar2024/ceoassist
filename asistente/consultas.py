@@ -35,44 +35,85 @@ def _unir(frases):
     return t[:-1] if t.endswith('.') else t
 
 
-AGENDA = re.compile(r'\b(pago|pagos|pagar|pague|pagado|debo|deuda|deudas|vence|vencen|vencido|vencidos|vencida|vencidas|vencimiento|vencimientos|cuentas|facturas|cuotas|'
+AGENDA = re.compile(r'\b(hueco|huecos|libre|disponible|disponibilidad|espacio|actividades|actividad|recordatorios|recordatorio|planes|proxim[oa]|siguiente|que sigue|suma|sumar|pago|pagos|pagar|pague|pagado|debo|deuda|deudas|vence|vencen|vencido|vencidos|vencida|vencidas|vencimiento|vencimientos|cuentas|facturas|cuotas|'
                     r'que tengo|tengo algo|tengo alguna|tengo algun\w*|tengo (?:citas|pagos|reuniones|eventos|compromisos|tareas|cosas|pendientes)|tengo nada|que hay|hay algo|hay alguna|hay algun\w*|que me toca|me toca|mi agenda|mi dia|mis citas|'
                     r'como tengo|resumen|pendientes?|me falta|me faltan|que falta|falta por|por hacer|atrasad\w+|citas|reuniones|compromisos|eventos|agendado|'
                     r'quien cumple|quienes cumplen|cumpleanos|cumple|tareas|medicamentos?|pastillas?|remedios?|medicina|vitaminas?|tomar)\b')
 TIPOS_PALABRAS = (('pago', r'\b(pago|pagos|pagar|pague|pagado|debo|deuda|deudas|vence|vencen|vencido|vencidos|vencida|vencidas|vencimiento|vencimientos|cuentas|facturas|cuotas|cobros)\b'),
                   ('cumpleanos', r'\b(cumple|cumples|cumpleanos|quien cumple|quienes cumplen)\b'),
-                  ('cita', r'\b(cita|citas|reunion|reuniones|compromiso|compromisos|eventos?|agendado)\b'),
+                  ('cita', r'\b(cita|citas|reunion|reuniones|compromiso|compromisos|eventos?)\b'),
                   ('medicamento', r'\b(medicamentos?|pastillas?|remedios?|medicina|vitaminas?|tomar|tomo)\b'),
                   ('tarea', r'\b(tareas?|por hacer|me falta hacer|me faltan)\b'))
 ETIQUETA = {'medicamento': 'medicamentos', 'pago': 'pagos', 'cita': 'citas', 'cumpleanos': 'cumpleaños', 'tarea': 'tareas'}
 
 
+ESTRUCTURA = set(('pago pagos pagar pague pagado debo deuda deudas vence vencen vencido vencidos vencida vencidas vencimiento vencimientos cuentas facturas cuotas '
+                  'tengo tener hay algo alguna algun cita citas reunion reuniones compromiso compromisos evento eventos actividad actividades recordatorio recordatorios '
+                  'tarea tareas pendiente pendientes cumpleanos cumple cumples medicamento medicamentos agenda agendado programado hoy manana pasado semana mes proximo proxima '
+                  'siguiente este esta estos estas esa ese del para por con sin sobre antes despues tarde noche mañana suma total cuanto cuanta falta faltan hacer toca '
+                  'viernes lunes martes miercoles jueves sabado domingo sigue lleva voy llevo mis mi tus tu '
+                  'como resumen dia dias vienen viene vendran enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre '
+                  'tomo tomar remedio remedios pastilla pastillas medicina vitamina vitaminas dime decir puedes sabes quiero favor porfa saber cuando cuales cual quien '
+                  'estan esta estoy semana proximos proximas siguientes ultimos algunos algunas ninguno ninguna nada agendados agendadas programados').split())
+MOMENTO = (('manana', r'\b(en la manana|por la manana|de la manana|temprano)\b', 0, 12), ('tarde', r'\b(en la tarde|por la tarde|de la tarde)\b', 12, 19),
+           ('noche', r'\b(en la noche|por la noche|de la noche)\b', 19, 24))
+
+
 def _agenda(usuario, t, normal, ahora):
-    """Una sola ruta para "¿qué tengo…?", "¿debo pagar algo…?", "¿cuánto debo?", "¿qué cumpleaños vienen?", "¿qué me falta?"."""
+    """Una sola ruta para "¿qué tengo…?", "¿debo pagar algo…?", "¿cuánto debo?", "¿qué cumpleaños vienen?", "¿qué me falta?",
+    "¿cuál es mi próxima cita?", "¿cuánto es el arriendo?"…"""
+    from calendar import monthrange
+
     from organizar.agenda import como_json, ocurrencias, rango_dias
     hoy = ahora.date()
     normal = re.sub(r'\bde (hoy|manana|pasado manana)\b', r'\1', normal)
     tipos = [tp for tp, rx in TIPOS_PALABRAS if re.search(rx, t)]
     solo_pagos = tipos == ['pago']
+    nombre = ETIQUETA.get(tipos[0], 'cosas') if len(tipos) == 1 else None
     f = fechas_mod.extraer(normal, ahora)
-    pide_total = bool(re.search(r'\b(cuanto|total|cuanta plata|cuanta)\b', t)) and solo_pagos
+    proximo_mes = bool(re.search(r'\b(proximo mes|mes que viene|mes siguiente)\b', t))
+    sin_dia = not (f.fecha or f.fecha_limite) or proximo_mes
+    # Palabras sueltas que piden algo concreto ("arriendo", "contador", "tarjeta visa")
+    extras = [w for w in _palabras(re.sub(r'\b(que se|que tengo que|lo que)\b', ' ', t)) if w not in ESTRUCTURA and len(w) > 3 and not w.isdigit()]
+    libre = bool(re.search(r'\b(hueco|huecos|libre|disponible|disponibilidad|espacio)\b', t))
+    if libre:
+        extras = []
+        tipos = []
+        solo_pagos = False
+        nombre = None
+    pide_total = bool(re.search(r'\b(cuanto|cuanta|total|suma|sumar)\b', t)) and solo_pagos
+    proximo = bool(re.search(r'\b(proxim[oa]|siguiente|que sigue)\b', t)) and not proximo_mes and not re.search(r'\b(proximos|siguientes)\b', t)
     vencidos = bool(re.search(r'\b(vencid\w+|atrasad\w+|sin pagar|se me paso|se me pasaron|retrasad\w+)\b', t))
-    faltan = (bool(re.search(r'\b(me falta|me faltan|que falta|falta por|por hacer|pendientes?)\b', t)) and not (solo_pagos and re.search(r'\bpendientes?\b', t)) or tipos == ['tarea']) and not f.fecha and not re.search(r'\b(semana|mes)\b', t)
-    from calendar import monthrange
-
     pendientes_pago = solo_pagos and bool(re.search(r'\bpendientes?\b', t))
-    if vencidos or (faltan and solo_pagos and not pendientes_pago):
-        xs = [x for x in ocurrencias(usuario, *rango_dias(usuario, hoy - timedelta(days=90), 90), tipos=tipos or None, incluir_hechos=False) if x['vencido']]
-        nombre = ETIQUETA.get(tipos[0], 'cosas') if len(tipos) == 1 else 'cosas'
+    faltan = (bool(re.search(r'\b(me falta|me faltan|que falta|falta por|por hacer|pendientes?)\b', t)) and not pendientes_pago or tipos == ['tarea']) \
+        and not f.fecha and not f.fecha_limite and not re.search(r'\b(semana|mes)\b', t)
+
+    def atrasados(tp=None):
+        return [x for x in ocurrencias(usuario, *rango_dias(usuario, hoy - timedelta(days=90), 90), tipos=tp or None, incluir_hechos=False) if x['vencido']]
+
+    def filtrar(xs):
+        """Por momento del día ("en la tarde"), por hora exacta ("a las 10 am") y por palabras concretas ("arriendo")."""
+        for _, rx, h0, h1 in MOMENTO:
+            if re.search(rx, t):
+                xs = [x for x in xs if x['hora'] and h0 <= x['hora'].hour < h1]
+        if f.hora and not f.hora_aproximada:
+            xs = [x for x in xs if x['hora'] and x['hora'].hour == f.hora.hour]
+        if extras:
+            con = [x for x in xs if any(w[:5] in sin_tildes((x['titulo'] + ' ' + ' '.join(x['personas'])).lower()) for w in extras)]
+            xs = con
+        return xs
+
+    if vencidos or (faltan and solo_pagos):
+        xs = atrasados(tipos)
         if not xs:
-            return {'accion': 'consultar', 'respuesta': f'No tienes {nombre} vencidos. ¡Estás al día!', 'items': []}
+            return {'accion': 'consultar', 'respuesta': f'No tienes {nombre or "cosas"} vencidos. ¡Estás al día!', 'items': []}
         total = sum(x['monto'] or 0 for x in xs)
         cola = f' En total son {pesos(total)}.' if total and solo_pagos else ''
         return {'accion': 'consultar', 'respuesta': f'Tienes {len(xs)} vencido{"s" if len(xs) > 1 else ""}: ' + _unir(_lista(xs)) + '.' + cola, 'items': [como_json(x) for x in xs[:8]]}
 
     if faltan:
         # Lo que me falta por hacer: lo atrasado, lo de hoy y lo que no tiene fecha
-        atras = [x for x in ocurrencias(usuario, *rango_dias(usuario, hoy - timedelta(days=30), 30), tipos=tipos or None, incluir_hechos=False) if x['vencido']]
+        atras = atrasados(tipos)
         de_hoy = ocurrencias(usuario, *rango_dias(usuario, hoy, 1), tipos=tipos or None, incluir_hechos=False)
         sin = list(usuario.registros.filter(inicio__isnull=True, hecho_en__isnull=True).exclude(tipo__in=['dato', 'enlace'])[:6])
         partes = []
@@ -89,11 +130,20 @@ def _agenda(usuario, t, normal, ahora):
     # ¿De qué días hablas?
     if re.search(r'\bsemana\b', t):
         ini, fin, cuando = *rango_dias(usuario, hoy, 7), 'esta semana'
+    elif proximo_mes:
+        sig = (hoy.replace(day=1) + timedelta(days=32)).replace(day=1)
+        ini, fin = rango_dias(usuario, sig, monthrange(sig.year, sig.month)[1])
+        cuando = 'el próximo mes'
     elif re.search(r'\bmes\b', t):
         ini, fin, cuando = *rango_dias(usuario, hoy, monthrange(hoy.year, hoy.month)[1] - hoy.day + 1), 'este mes'
     elif f.fecha:
         ini, fin = rango_dias(usuario, f.fecha, 1)
         cuando = fecha_texto(f.fecha, hoy)
+    elif f.fecha_limite:
+        ini, fin = rango_dias(usuario, hoy, max(1, (f.fecha_limite - hoy).days + 1))
+        cuando = ('antes del ' + ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'][f.fecha_limite.weekday()]) if (f.fecha_limite - hoy).days < 7 else 'esas fechas'
+    elif proximo or extras:
+        ini, fin, cuando = *rango_dias(usuario, hoy, 400), 'lo que viene'
     elif tipos == ['cumpleanos']:
         ini, fin, cuando = *rango_dias(usuario, hoy, 60), 'los próximos dos meses'
     elif solo_pagos:
@@ -101,30 +151,70 @@ def _agenda(usuario, t, normal, ahora):
     else:
         ini, fin = rango_dias(usuario, hoy, 1)
         cuando = 'hoy'
-    xs = ocurrencias(usuario, ini, fin, tipos=tipos or None, incluir_hechos=False)
-    nombre = ETIQUETA.get(tipos[0], 'cosas') if len(tipos) == 1 else None
-    if not xs and pide_total:
-        return {'accion': 'consultar', 'respuesta': f'No debes nada para {cuando}. ¡Estás al día!', 'items': []}
+    xs = filtrar(ocurrencias(usuario, ini, fin, tipos=tipos or None, incluir_hechos=False))
+    if (pide_total or pendientes_pago) and not extras:
+        # Lo que debes = lo vencido que sigue sin pagar + lo que cae en esos días
+        xs = [x for x in atrasados(['pago']) if x not in xs] + xs
+    if libre:
+        momento = next((n for n, rx, *_ in MOMENTO if re.search(rx, t)), None)
+        donde = cuando + (' en la ' + momento if momento else '')
+        if not xs:
+            return {'accion': 'consultar', 'respuesta': f'Sí, tienes libre {donde}: no hay nada agendado.', 'items': []}
+        return {'accion': 'consultar', 'respuesta': f'{donde.capitalize()} ya tienes: ' + _unir(_lista(xs)) + '. El resto del tiempo lo tienes libre.', 'items': [como_json(x) for x in xs[:8]]}
+    if proximo and xs:
+        x = xs[0]
+        cuando_x = x['fecha_texto'] + (f" a las {x['hora_texto']}" if x['hora_texto'] and not x['hora_texto'].startswith('hacia') else (f" {x['hora_texto']}" if x['hora_texto'] else ''))
+        pref = {'cumpleanos': 'El próximo cumpleaños es', 'pago': 'El próximo pago es', 'cita': 'Tu próxima cita es'}.get(tipos[0] if len(tipos) == 1 else '', 'Lo próximo que tienes es')
+        monto = f" ({x['monto_texto']})" if x['monto_texto'] else ''
+        return {'accion': 'consultar', 'respuesta': f"{pref}: {x['titulo']}{monto}, {cuando_x.rstrip('.')}.", 'items': [como_json(x)]}
     if not xs:
+        ya = ' de eso' if extras else ''
+        if pide_total or pendientes_pago:
+            return {'accion': 'consultar', 'respuesta': f'No debes nada para {cuando}. ¡Estás al día!', 'items': []}
         if nombre:
-            return {'accion': 'consultar', 'respuesta': f'No tienes {nombre} para {cuando}.' if cuando.startswith(('hoy', 'mañana', 'pasado', 'el ', 'esta ', 'este ')) else f'No tienes {nombre} en {cuando}.', 'items': []}
+            return {'accion': 'consultar', 'respuesta': f'No tienes {nombre}{ya} para {cuando}.' if cuando.startswith(('hoy', 'mañana', 'pasado', 'el ', 'esta ', 'este ', 'antes', 'lo que')) else f'No tienes {nombre}{ya} en {cuando}.', 'items': []}
         libre = cuando in ('hoy', 'mañana', 'pasado mañana')
-        return {'accion': 'consultar', 'respuesta': f'No tienes nada para {cuando}. ¡Día libre!' if libre else f'No tienes nada agendado para {cuando}.', 'items': []}
+        return {'accion': 'consultar', 'respuesta': f'No tienes nada para {cuando}. ¡Día libre!' if libre and not extras else f'No tienes nada agendado{ya} para {cuando}.', 'items': []}
     total = sum(x['monto'] or 0 for x in xs)
     if solo_pagos:
-        cola = f' En total son {pesos(total)}.' if total else ''
-        if pide_total or pendientes_pago:
-            # Lo que debes = lo vencido que sigue sin pagar + lo que cae en esos días
-            atras = [x for x in ocurrencias(usuario, *rango_dias(usuario, hoy - timedelta(days=90), 90), tipos=['pago'], incluir_hechos=False) if x['vencido'] and x not in xs]
-            todos = atras + xs
-            total = sum(x['monto'] or 0 for x in todos)
-            ven = f' (incluye {len(atras)} vencido{"s" if len(atras) > 1 else ""})' if atras else ''
-            return {'accion': 'consultar', 'respuesta': f'Debes {pesos(total)} para {cuando}{ven}: ' + _unir(_lista(todos)) + '.' if total else 'Tienes ' + _unir(_lista(todos)) + '.',
-                    'items': [como_json(x) for x in todos[:8]]}
+        cola = f' En total son {pesos(total)}.' if total and len(xs) > 1 else ''
+        if pide_total:
+            ven = sum(1 for x in xs if x['vencido'])
+            incl = f' (incluye {ven} vencido{"s" if ven > 1 else ""})' if ven else ''
+            return {'accion': 'consultar', 'respuesta': (f'Debes {pesos(total)} para {cuando}{incl}: ' if total and not extras else 'Es: ') + _unir(_lista(xs)) + '.',
+                    'items': [como_json(x) for x in xs[:8]]}
         return {'accion': 'consultar', 'respuesta': f'Sí. Para {cuando} tienes {len(xs)} pago{"s" if len(xs) > 1 else ""}: ' + _unir(_lista(xs)) + '.' + cola,
                 'items': [como_json(x) for x in xs[:8]]}
     cabeza = f'Para {cuando} tienes: ' if not nombre else f'{ETIQUETA[tipos[0]].capitalize()} para {cuando}: '
     return {'accion': 'consultar', 'respuesta': cabeza + _unir(_lista(xs)) + '.', 'items': [como_json(x) for x in xs[:12]]}
+
+
+def _enlaces(usuario, t, ahora):
+    """"¿Qué enlaces guardé sobre recetas?", "¿qué guardé en descubrimientos la semana pasada?": solo mis descubrimientos."""
+    from organizar.models import Enlace
+    qs = usuario.enlaces.all()
+    desde = None
+    if re.search(r'\b(semana pasada|ultima semana|esta semana)\b', t):
+        desde = ahora - timedelta(days=14 if 'pasada' in t else 7)
+    elif re.search(r'\b(mes pasado|este mes)\b', t):
+        desde = ahora - timedelta(days=31 if 'este' in t else 62)
+    palabras = [w for w in _palabras(t) if w not in ('enlaces', 'enlace', 'descubrimientos', 'descubrimiento', 'guarde', 'guardado', 'guardados', 'semana', 'pasada', 'mes', 'ultima', 'links', 'link', 'sobre')]
+    if desde:
+        from django.utils import timezone as tz
+        qs = qs.filter(creado__gte=desde if tz.is_aware(desde) else tz.make_aware(desde))
+    xs = _buscar_enlaces_qs(qs, palabras) if palabras else list(qs[:8])
+    tema = ' sobre ' + ' '.join(palabras) if palabras else ''
+    if not xs:
+        return {'accion': 'consultar', 'respuesta': f'No tienes enlaces guardados{tema}.', 'items': []}
+    return {'accion': 'consultar', 'respuesta': f'Tienes {len(xs)} enlace{"s" if len(xs) > 1 else ""} guardado{"s" if len(xs) > 1 else ""}{tema}: ' + _unir([e.titulo or e.url for e in xs[:6]]) + '.',
+            'enlaces': [{'titulo': e.titulo or e.url, 'url': e.url, 'imagen': e.imagen, 'sitio': e.sitio} for e in xs[:6]], 'items': []}
+
+
+def _buscar_enlaces_qs(qs, palabras):
+    q = Q()
+    for w in palabras:
+        q |= Q(titulo__icontains=w[:5]) | Q(descripcion__icontains=w[:5]) | Q(lugar__icontains=w[:5]) | Q(nota__icontains=w[:5]) | Q(categoria__icontains=w[:5])
+    return list(qs.filter(q)[:10])
 
 
 def responder(usuario, frase, ahora):
@@ -180,17 +270,25 @@ def responder(usuario, frase, ahora):
                 return {'accion': 'consultar', 'respuesta': f"{x['titulo']}: {cuando.rstrip('.')}.", 'items': [como_json(x)]}
 
     # ¿Dónde dejé…?
-    m = re.search(r'\b(?:donde (?:deje|estan|esta|guarde|quedo|quedaron)) (?:mis |mi |las |los |el |la )?(.+)$', t)
+    m = re.search(r'\b(?:donde (?:deje|estan|esta|guarde|quedo|quedaron|puse|puso|meti|tengo|pongo|queda|quedan|anote|apunte)) (?:mis |mi |las |los |el |la )?(.+)$', t)
     if m:
         buscadas = _palabras(m.group(1))
+        mejor, puntos = None, 0
         for c in usuario.cosas.all():
-            n = sin_tildes(c.nombre)
-            if any(w[:5] in n for w in buscadas):
-                return {'accion': 'consultar', 'respuesta': f'{c.nombre}: {c.lugar}.', 'items': []}
+            n = sin_tildes(c.nombre.lower())
+            p = sum(1 for w in buscadas if w[:5] in n)
+            if p > puntos:
+                mejor, puntos = c, p
+        # Tiene que coincidir con casi todo lo que se pidió ("papeles del seguro del carro" no es "llaves del carro")
+        if mejor and puntos >= max(1, round(len(buscadas) * 0.67)):
+            return {'accion': 'consultar', 'respuesta': f'{mejor.nombre}: {mejor.lugar}.', 'items': []}
         datos = _buscar_registros(usuario, buscadas, tipos=['dato'])
         if datos:
             return {'accion': 'consultar', 'respuesta': datos[0].titulo + (f'. {datos[0].nota}' if datos[0].nota else '.'), 'items': []}
         return {'accion': 'consultar', 'respuesta': f'No tengo guardado dónde está eso. Cuando lo guardes, dime por ejemplo "las llaves del carro están en el cajón".', 'items': []}
+
+    if re.search(r'\b(enlaces?|descubrimientos?|links?)\b', t):
+        return _enlaces(usuario, t, ahora)
 
     # Todo lo de la agenda: pagos, citas, cumpleaños y pendientes de hoy, mañana, el viernes, esta semana, este mes, vencidos…
     if AGENDA.search(t):
@@ -208,6 +306,24 @@ def responder(usuario, frase, ahora):
         return {'accion': 'consultar', 'respuesta': 'Encontré esto: ' + _unir(partes) + '.',
                 'enlaces': [{'titulo': e.titulo or e.url, 'url': e.url, 'imagen': e.imagen, 'sitio': e.sitio} for e in enlaces[:5]], 'items': []}
     return {'accion': 'consultar', 'respuesta': 'No lo encuentro entre lo que me has contado.', 'items': [], 'sin_datos': True}
+
+
+def ya_hecho(usuario, t, ahora):
+    """"¿Ya pagué el recibo de la luz?": busca ese pago o pendiente y dice si ya está marcado como hecho."""
+    from datetime import timedelta as td
+    from organizar.agenda import como_json, ocurrencias, rango_dias
+    hoy = ahora.date()
+    objeto = re.sub(r'^ya (pague|pago|llame|hice|compre|envie|recogi|tome|renove|entregue|mande)\s*', '', t)
+    buscadas = _palabras(objeto)
+    xs = [x for x in ocurrencias(usuario, *rango_dias(usuario, hoy - td(days=45), 75), incluir_hechos=True)
+          if buscadas and all(w[:5] in sin_tildes((x['titulo']).lower()) for w in buscadas)]
+    if not xs:
+        return {'accion': 'consultar', 'respuesta': 'No encuentro eso entre lo que me has contado.', 'items': []}
+    # el más cercano a hoy
+    x = min(xs, key=lambda i: abs((i['fecha'] - hoy).days) if i['fecha'] else 999)
+    if x['hecho']:
+        return {'accion': 'consultar', 'respuesta': f"Sí, \"{x['titulo']}\" ya está marcado como hecho.", 'items': [como_json(x)]}
+    return {'accion': 'consultar', 'respuesta': f"Todavía no: \"{x['titulo']}\" sigue pendiente ({x['fecha_texto']}).", 'items': [como_json(x)]}
 
 
 def _mes(f):

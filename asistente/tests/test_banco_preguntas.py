@@ -62,7 +62,7 @@ CONSULTAS = [
     ('hay algún cumpleaños esta semana', ['laura']), ('tengo algún cumpleaños esta semana', ['laura']), ('cuándo cumple Laura', ['28']),
     ('cuándo es el cumpleaños de Laura', ['28']), ('qué cumpleaños hay este mes', ['laura']), ('quién cumple mañana', ['no tienes']),
     # Cuándo / a qué hora
-    ('cuándo es el dentista', ['dentista', 'viernes']), ('cuándo es la cita con el dentista', ['dentista']), ('cuándo es mi cita con el dentista', ['dentista']),
+    ('cuándo es el dentista', ['dentista', 'mañana']), ('cuándo es la cita con el dentista', ['dentista']), ('cuándo es mi cita con el dentista', ['dentista']),
     ('cuándo tengo el dentista', ['dentista']), ('a qué hora es el dentista', ['10']), ('a qué hora es la junta', ['4']),
     ('cuándo es la junta', ['junta']), ('cuándo es la reunión con el equipo', ['equipo']), ('cuándo vence la luz', ['luz']),
     ('Mañana debo pagar algo?', ['luz']), ('¿Qué tengo hoy?', ['junta']), ('¿Tengo algo el viernes?', ['dentista']),
@@ -88,6 +88,9 @@ def _bloquear_internet():
 
 class BancoDePreguntas(TestCase):
     def setUp(self):
+        reloj = mock.patch('django.utils.timezone.now', return_value=AHORA)  # el "hoy" de la prueba es el del banco, no el real
+        reloj.start()
+        self.addCleanup(reloj.stop)
         from organizar.models import Registro
         U = get_user_model()
         self.u = U.objects.create_user('banco@x.co', 'x12345678zz')

@@ -101,6 +101,9 @@ def es_pregunta_general(t):
     """t = frase normalizada (sin tildes). ¿Es una pregunta de conocimiento o actualidad y no algo de la persona?"""
     if PERSONAL.search(t):
         return False
+    from asistente.intencion import EMPIEZA_ACCION, ACCION_EN_FRASE, TIEMPO_INICIAL
+    if EMPIEZA_ACCION.match(TIEMPO_INICIAL.sub('', t).strip()) or ACCION_EN_FRASE.search(t):
+        return False  # una orden ("que no se me pase…", "ponme…") nunca es una pregunta de conocimiento
     return bool(PREGUNTA.search(t) or CLIMA.search(t) or MERCADO.search(t.strip(' .,!¿?')))
 
 

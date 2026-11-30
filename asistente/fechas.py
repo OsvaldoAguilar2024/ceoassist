@@ -210,6 +210,14 @@ def extraer(t, ahora):
             r.fecha = _dia_del_mes(hoy, d) or _dia_del_mes(hoy, 28)
             x.usar(*m.span())
             break
+    for m in x.buscar(r'\bel ' + DIA_RE + r'(?:,? y ' + DIA_RE + r')+'):
+        dias = sorted(set(_dia(w) for w in re.findall(DIA_RE, m.group(0))))
+        if len(dias) > 1 and not r.repeticion:
+            r.repeticion = 'FREQ=WEEKLY;BYDAY=' + ','.join(CODIGO[d] for d in dias)
+            r.fecha = min(_proximo_dia_semana(hoy, d, incluir_hoy=True) for d in dias)
+            r.dudas.append('Entendí que se repite cada semana esos días. Si es solo esta vez, quita la repetición.')
+            x.usar(*m.span())
+            break
     for m in x.buscar(r'\b(?:todos los|todas las|cada|los) ' + DIA_RE + r'((?:,? (?:y )?' + DIA_RE + r')*)'):
         if m.group(0).startswith('los ') and not m.group(1).endswith('s') and not m.group(2):
             continue  # "los" + día en singular no es repetición
@@ -322,6 +330,12 @@ def extraer(t, ahora):
     for m in x.buscar(r'\b(?:la )?(proxima|siguiente) semana|la semana (?:que viene|entrante)\b'):
         fecha(_proximo_dia_semana(hoy, 0), m)
         r.dudas.append('Dijiste "la próxima semana": puse el lunes.')
+    for m in x.buscar(r'\b(?:el )?(?:proximo mes|mes que viene|mes siguiente|otro mes)\b'):
+        fecha(_sumar_meses(hoy.replace(day=1), 1), m)
+        r.dudas.append('Dijiste "el próximo mes": puse el día 1. Cámbialo si es otro día.')
+    for m in x.buscar(r'\b(?:el )?(?:proximo trimestre|trimestre que viene|trimestre siguiente)\b'):
+        fecha(_sumar_meses(hoy.replace(day=1, month=((hoy.month - 1) // 3) * 3 + 1), 3), m)
+        r.dudas.append('Dijiste "el próximo trimestre": puse el primer día. Cámbialo si es otro día.')
     for m in x.buscar(r'\b(?:el )?(?:(?:dia )?(\d{1,2}) de |(\d{1,2}) )' + MES_RE + r'(?: (?:de |del )?(20\d\d))?\b'):
         d = int(m.group(1) or m.group(2))
         fecha(_fecha_con_mes(hoy, d, MESES[m.group(3)], int(m.group(4)) if m.group(4) else None), m)

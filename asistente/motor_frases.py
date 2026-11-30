@@ -75,7 +75,7 @@ def analizar(frase, ahora, contactos=(), medicamentos=()):
         'aviso_antes': f.aviso_antes, 'fecha_limite': f.fecha_limite.isoformat() if f.fecha_limite else None,
         'monto': e.monto, 'personas': [p[2] for p in e.personas], 'pregunta': f.sin_fecha or None,
         'dudas': list(f.dudas), 'origen': 'reglas', 'frase': frase.strip(), 'salud': e.salud,
-        'mascara': ent_mod.enmascarar(frase, e), 'pista_fecha': bool(PISTA_FECHA.search(compacta)) and not f.fecha,
+        'mascara': ent_mod.enmascarar(frase, e), 'pista_fecha': bool(PISTA_FECHA.search(compacta)) and not (f.fecha or f.fecha_limite),
         'marcas_personas': {f'[PERSONA_{i}]': (p[3] if len(p) == 4 and isinstance(p[2], int) else p[2]) for i, p in enumerate(e.personas + e.nuevas, 1)},
         'nuevas': [{'nombre': n, 'relacion': r} for _, _, n, r in e.nuevas],
     }
@@ -141,6 +141,11 @@ def entender(usuario, frase, ahora=None):
     if not frase:
         return {'accion': 'no_entendido', 'respuesta': 'No escuché nada. Intenta de nuevo.'}
     # Cambiar algo que ya está guardado ("cancela…", "pasa … al jueves", "ya pagué…"): siempre se confirma
+    # "¿Ya pagué el recibo de la luz?" (con o sin signos) es una pregunta: se contesta, no se marca nada como hecho
+    if re.match(r'^\W*ya (pague|pago|llame|hice|compre|envie|recogi|tome|renove|entregue|mande)\b', ' '.join(normalizar(frase)[0].split())) and \
+            ('?' in frase or '¿' in frase or re.match(r'^(me dices|dime|sabes|oye)\b', ' '.join(normalizar(frase)[0].split()))):
+        from .consultas import ya_hecho
+        return ya_hecho(usuario, ' '.join(normalizar(frase)[0].split()), ahora)
     from .editar import detectar
     cambio = detectar(usuario, frase, ahora)
     if cambio:

@@ -10,19 +10,20 @@ CONSULTA = re.compile(r'^(?:(?:y|oye|oiga|dime|me dices|me puedes decir|me podri
 CREAR = re.compile(r'\b(recuerdame|recuerdeme|recordarme|me recuerdas|me recuerda|recordar|no me dejes olvidar|no se me puede olvidar|no me puedo olvidar|que no se me olvide|'
                    r'agenda|agendame|agendar|programa|programame|anota|anotame|apunta|apuntame|guarda|guardame|pon|ponme|crea|agrega|'
                    r'tengo que|tengo|debo|hay que|necesito|quiero)\b')
-PAGO = re.compile(r'\b(pagar|pago|pagos|pagarle|abonar|abono|consignar|consignarle|transferir|transferirle|factura|recibo|cuota|tarjeta|arriendo|'
+PAGO = re.compile(r'\b(liquidar|nomina|girar|giro|pagar|pago|pagos|pagarle|abonar|abono|consignar|consignarle|transferir|transferirle|factura|recibo|cuota|tarjeta|arriendo|'
                   r'administracion|predial|impuesto|matricula|pension|servicios publicos|la luz|el agua|el gas|internet|celular|le debo|debo|deuda|prestamo|'
                   r'credito|seguro|soat|netflix|suscripcion)\b')
 CUMPLE = re.compile(r'\b(cumpleanos|cumple|aniversario|natalicio)\b')
-MEDICAMENTO = re.compile(r'\b(tomar(?:me)?|tomarse|tome)\b.*\b(pastilla\w*|capsula\w*|jarabe|gotas|medicamento\w*|remedio\w*|dosis|vitamina\w*|'
+MEDICAMENTO = re.compile(r'\b(tomar(?:me)?|tomarse|tome)\b.*\b(pastilla\w*|capsula\w*|jarabe|gotas|medicamento\w*|remedio\w*|dosis|'
                          r'losartan|metformina|insulina|omeprazol|acetaminofen|ibuprofeno|levotiroxina|atorvastatina)\b|\b(pastilla|medicamento|remedio)s? (?:de|del|para)\b')
 CITA = re.compile(r'\b(cita|reunion|junta|consulta|odontolog\w*|medic[oa]|doctor[a]?|dentista|almuerzo con|cena con|desayuno con|comida con|cafe con|'
                   r'entrevista|clase|evento|concierto|vuelo|partido|misa|boda|matrimonio|bautizo|grado|graduacion|fiesta|reservacion|reserva|'
-                  r'webinar|llamada con|videollamada|zoom|meet|teams|examen|control)\b')
+                  r'webinar|llamada con|videollamada|zoom|meet|teams|examen|control|sesion|masaje|desayuno|cena|almuerzo|turno|visita|audiencia|presentacion|charla|'
+                  r'entrenamiento|partida|revision|llamada|instalacion|taller|seminario|conferencia|terapia|fisioterapia|vacuna|peluqueria|corte de pelo|manicure|encuentro|asamblea|cafe)\b')
 ENLACE = re.compile(r'(https?://\S+|www\.\S+)')
 DATO = re.compile(r'\b(esta|estan|queda|quedan|guarde|deje|la clave|el codigo|la contrasena|el numero de|la placa|la talla|le gusta|le gustan|'
                   r'es alergic\w*|prefiere|su talla)\b')
-VERBOS_TAREA = re.compile(r'\b(llamar|llamarle|comprar|enviar|mandar|escribir|escribirle|revisar|recoger|llevar|traer|buscar|devolver|confirmar|'
+VERBOS_TAREA = re.compile(r'\b(llevarle|llevar|enviarle|entregarle|pasarle|devolverle|estudiar|pedir|cotizar|imprimir|cargar|redactar|descargar|cerrar|apagar|regar|tramitar|solicitar|felicitar|preparar|cuadrar|llamar|llamarle|comprar|enviar|mandar|escribir|escribirle|revisar|recoger|llevar|traer|buscar|devolver|confirmar|'
                           r'preguntar|reservar|renovar|cancelar|sacar|hacer|preparar|organizar|limpiar|arreglar|terminar|entregar|firmar|imprimir)\b')
 
 
@@ -32,19 +33,28 @@ TIEMPO_INICIAL = re.compile(r'^(?:(?:y|oye|oiga|dime|me dices|me puedes decir|me
                             r'(?:(?:hoy|manana|pasado manana|esta semana|la proxima semana|este mes|esta noche|esta tarde|esta manana|ahora|'
                             r'el (?:proximo )?(?:lunes|martes|miercoles|jueves|viernes|sabado|domingo)|este (?:lunes|martes|miercoles|jueves|viernes|sabado|domingo)|'
                             r'el \d{1,2}(?: de \w+)?|el dia \d{1,2}(?: de \w+)?|en \w+ dias|para (?:hoy|manana|el \w+))\s+)*')
-PALABRA_PREGUNTA = re.compile(r'^(?:que|cual|cuales|cuando|cuanto|cuantos|cuanta|cuantas|donde|quien|quienes|como (?:esta|estan|voy|tengo|va)|a que hora|hay(?! que)|habra|'
+PALABRA_PREGUNTA = re.compile(r'^(?:que|cual|cuales|cuando|cuanto|cuantos|cuanta|cuantas|donde|quien|quienes|como (?:esta|estan|voy|tengo|va|es que|se llama|se llamaba|se llamaban)|a que hora|hay(?! que)|habra|'
                               r'existe|alguien|algun|alguna|ya pague|ya esta|esta pagad\w+|vence|vencen|se vence|'
                               r'es verdad|sera que|tengo algo|tengo alguna|tengo algun)\b')
 VERBO_PROPIO = re.compile(r'^(?:debo|tengo|tendre|tendria|toca|me toca|me tocan|me falta|me faltan|me queda|me quedan|hay|voy a tener)\b')
-INDEFINIDO = re.compile(r'\b(algo|alguna|algun|algunos|algunas|nada|ningun\w*|cuanto|cuantos|cuantas|que|pendientes|vencimientos|citas|pagos|cuentas|facturas|reuniones|'
-                        r'eventos|compromisos|tareas|cosas|mucho|poco|plata|dinero)\b')
+INDEFINIDO = re.compile(r'\b(algo|alguna|algun|algunos|algunas|nada|ningun\w*|cuanto|cuantos|cuantas|pendientes|vencimientos|citas|pagos|cuentas|facturas|reuniones|'
+                        r'eventos|compromisos|tareas|cosas|hueco|huecos|espacio|tiempo libre)\b')
 EMPIEZA_ACCION = re.compile(r'^(?:recuerdame|recuerdeme|recordarme|agenda|agendame|anota|anotame|apunta|apuntame|guarda|guardame|pon|ponme|crea|agrega|programa|programame|'
-                            r'que no se me olvide|que me recuerden|no me dejes|necesito que|quiero que|quiero (?:pagar|llamar|comprar|ir))\b')
+                            r'que no se me olvide|que no se me pase|que no se me vaya a pasar|no vaya a ser que se me pase|no se me puede pasar|no se te olvide|no se te vaya a olvidar|que me recuerden|no me dejes|necesito que|quiero que|quiero (?:pagar|llamar|comprar|ir))\b')
+
+
+PREFIJO_ORDEN = re.compile(r'^(?:(?:recuerdame|recuerdeme|acuerdame|recordarme|me recuerdas|agendame|anotame|apuntame|ponme|pon|anota|apunta|guarda|crea|agrega|no me dejes olvidar|que no se me olvide|'
+                           r'no se me puede olvidar|tengo que|debo|hay que|necesito|quiero|un recordatorio para|recordatorio para|un recordatorio de|recordatorio de|recordatorio)\s+)+')
+
+
+ACCION_EN_FRASE = re.compile(r'\b(ponme|ponlo|ponla|recuerdame|recuerdamelo|acuerdame|anotame|anotalo|guardame|guardalo|agendame|avisame|apuntame)\b')
 
 
 def es_pregunta_propia(t):
     """¿Es una pregunta ("mañana debo pagar algo", "tengo citas el viernes", "qué me falta hacer") y no una orden de guardar?"""
     q = TIEMPO_INICIAL.sub('', t).strip()
+    if ACCION_EN_FRASE.search(t):
+        return False
     if EMPIEZA_ACCION.match(q) or EMPIEZA_ACCION.match(t):
         return False
     if PALABRA_PREGUNTA.match(q):
@@ -61,17 +71,35 @@ def intencion(t, tiene_fecha=False, tiene_monto=False):
     """t = frase compacta (normalizada). Devuelve (accion, tipo o None)."""
     if ENLACE.search(t):
         return 'crear', 'enlace'
-    if CONSULTA.search(t) and not re.match(r'^(recuerdame|agenda|anota|apunta|guarda)\b', t):
+    if CONSULTA.search(t) and not re.match(r'^(recuerdame|agenda|anota|apunta|guarda)\b', t) and not ACCION_EN_FRASE.search(t):
         return 'consultar', None
     if es_pregunta_propia(t):
         return 'consultar', None
-    if CUMPLE.search(t):
+    if re.match(r'^(?:oye )?(?:guardame|anotame|anota|apunta|guarda)\s+(?:este |ese |el )?(?:dato|dato que)\b', t):
+        return 'crear', 'dato'
+    if re.search(r'\b(tecnico|tecnica|mecanico|plomero|electricista)\b.*\b(vuelve|volvia|viene|vendra|llega|pasa|pasara)\b', t):
+        return 'crear', 'cita'
+    q = PREFIJO_ORDEN.sub('', t).strip()
+    primera = q.split(' ', 1)[0] if q else ''
+    # "Tarea: …" y "recuérdame <verbo de tarea> …": lo que cuenta es el verbo, no los sustantivos que lo acompañan
+    # ("confirmar asistencia a la boda" es una tarea, no una cita; "imprimir los tiquetes del vuelo" tampoco)
+    if re.match(r'^(tarea|pendiente|por hacer)\b', t) or re.search(r'\b(una tarea|tarea para)\b', t):
+        return 'crear', 'tarea'
+    if re.match(r'^(pagar|pago|paga|abonar|consignar|transferir|girar|liquidar|cancelar la cuota)\b', q) and (PAGO.search(t) or tiene_monto):
+        return 'crear', 'pago'
+    if VERBOS_TAREA.match(q) and not re.match(r'^(llamar|llama)\b.*\b(con|a las)\b.*\b(cita|reunion)\b', q) and not re.search(r'\bcumpleanos\b', t):
+        return 'crear', 'tarea'
+    if re.match(r'^(cita|reunion|junta|consulta|entrevista|audiencia|vuelo)\b', t):
+        return 'crear', 'cita'
+    if re.search(r'\b(cumpleanos|cumple)\b', t) or (re.search(r'\b(aniversario|natalicio)\b', t) and not VERBOS_TAREA.search(t)):
         return 'crear', 'cumpleanos'
     if MEDICAMENTO.search(t):
         return 'crear', 'medicamento'
     if PAGO.search(t) or (tiene_monto and re.search(r'\b(debo|deber|cobrar|pagar|pago)\b', t)):
         return 'crear', 'pago'
     if CITA.search(t):
+        return 'crear', 'cita'
+    if re.match(r'^(agenda|agendame|agendar|programa|programame|pon en la agenda|ponme|apartame|reservame|reserva)\b', t) and tiene_fecha:
         return 'crear', 'cita'
     if VERBOS_TAREA.search(t):
         return 'crear', 'tarea'

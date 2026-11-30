@@ -33,11 +33,16 @@ def sin_tildes(t):
     return ''.join(salida)
 
 
+_CORREO = re.compile(r'[a-z0-9._%+\-]+@[a-z0-9.\-]+\.[a-z]{2,}')
+
+
 def _limpiar_signos(t):
+    # Los correos se cuidan enteros (con su punto y su +): si no, "gerencia@empresa.com" queda partido y no se puede enmascarar
+    t = _CORREO.sub(lambda m: m.group(0).replace('.', '\x01').replace('+', '\x02').replace('%', '\x03'), t)
     # Se conservan $ : / y los puntos y comas que van entre cifras ("180.000", "3:30", "25/12")
-    t = re.sub(r'[^a-z0-9$:/.,@ñ_\-]', ' ', t)
+    t = re.sub(r'[^a-z0-9$:/.,@ñ_\-\x01\x02\x03 ]', ' ', t)
     t = re.sub(r'(?<![0-9])[.,]|[.,](?![0-9])', ' ', t)
-    return t
+    return t.replace('\x01', '.').replace('\x02', '+').replace('\x03', '%')
 
 
 def _valor_palabra(w):
