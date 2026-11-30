@@ -156,7 +156,7 @@ def titulares(pregunta, dias=2, pais=None):
 
 def relevantes(pregunta, items):
     """Solo los titulares que hablan de lo que se preguntó: comparten alguna palabra importante de la pregunta."""
-    claves = [w for w in sin_tildes(pregunta.lower()).replace('?', ' ').replace('¿', ' ').split() if w not in VACIAS and len(w) > 3 and w not in GENERICAS]
+    claves = [w for w in re.sub(r'[^a-z0-9ñ ]', ' ', sin_tildes(pregunta.lower())).split() if w not in VACIAS and len(w) > 3 and w not in GENERICAS]
     if not claves:
         return items
     raiz = lambda w: w[:max(4, len(w) - 2)]
