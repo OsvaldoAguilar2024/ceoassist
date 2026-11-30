@@ -188,3 +188,41 @@ class PersonasSolas(TestCase):
         r = self.c.get(f'/ceoassist/contactos/{c.id}')
         self.assertContains(r, 'Lo que tienes con Camila')
         self.assertContains(r, 'Reunión con Camila')
+
+
+class PanelPiloto(TestCase):
+    def setUp(self):
+        import json
+        self.json = json
+        self.u = Usuario.objects.create_user('pp@x.co', 'x12345678zz')
+        self.c = Client(HTTP_HOST='localhost')
+        self.c.force_login(self.u)
+
+    def _decir(self, frase, canal='texto'):
+        return self.c.post('/ceoassist/api/entender', data=self.json.dumps({'texto': frase, 'canal': canal}), content_type='application/json').json()
+
+    def test_registra_frases_sin_datos_personales_ni_salud(self):
+        from organizar.models import Frase
+        r = self._decir('almuerzo con mi socia Laura el jueves a la 1 pm', 'voz')
+        self.c.post('/ceoassist/api/guardar', data=self.json.dumps({'borradores': r['borradores']}), content_type='application/json')
+        self._decir('tomarme la losartán todos los días a las 8 am')
+        self._decir('¿qué tengo hoy?')
+        f = Frase.objects.order_by('creada')
+        self.assertEqual(f.count(), 3)
+        self.assertNotIn('Laura', f[0].texto)
+        self.assertIn('[persona]', f[0].texto)
+        self.assertTrue(f[0].guardada and f[0].canal == 'voz')
+        self.assertTrue(f[1].salud)
+        self.assertNotIn('losart', f[1].texto.lower())
+        self.assertEqual(f[2].accion, 'consultar')
+
+    def test_panel_solo_para_el_equipo_y_sin_salud(self):
+        self._decir('tomarme la losartán todos los días a las 8 am')
+        self._decir('¿qué tengo hoy?')
+        self.assertEqual(self.c.get('/ceoassist/equipo/').status_code, 302)
+        self.u.is_staff = True
+        self.u.save()
+        r = self.c.get('/ceoassist/equipo/')
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, 'Lo que más preguntan')
+        self.assertNotContains(r, 'losart')

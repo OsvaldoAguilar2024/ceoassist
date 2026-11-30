@@ -377,17 +377,11 @@ def salud_servidor(request):
 
 @login_required
 def equipo(request):
-    """Para el equipo: cuánto resuelven las reglas, cuánto la IA y qué corrige la gente (la lista de trabajo semanal)."""
+    """Panel del piloto (como el del equipo de AcompañApp): usuarios, consumo de IA, lo que más preguntan y lo que no entendió."""
     if not request.user.is_staff:
         return redirect('inicio')
-    from motor.models import LlamadaIA
-    hace7 = timezone.now() - timedelta(days=7)
-    origenes = dict(Registro.objects.filter(creado__gte=hace7).values_list('origen').annotate(n=Count('id')))
-    return render(request, 'app/equipo.html', {
-        'origenes': origenes, 'correcciones': Correccion.objects.all()[:40], 'llamadas': LlamadaIA.objects.select_related('usuario')[:40],
-        'ia_semana': LlamadaIA.objects.filter(creada__gte=hace7).count(),
-        'tokens_semana': LlamadaIA.objects.filter(creada__gte=hace7).aggregate(t=Sum('tokens'))['t'] or 0,
-        'usuarios': Registro._meta.get_field('usuario').related_model.objects.count(), 'activo': 'equipo'})
+    from .monitoreo import datos_panel
+    return render(request, 'app/equipo.html', {**datos_panel(), 'activo': 'equipo'})
 
 
 def manifiesto(request):

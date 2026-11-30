@@ -222,3 +222,24 @@ class Suscripcion(models.Model):
 
     def __str__(self):
         return self.nombre or self.endpoint[:40]
+
+
+class Frase(models.Model):
+    """Cada frase que le dicen al asistente, para el panel del piloto (como PreguntaIA de AcompañApp).
+    Nunca se guarda la frase tal cual: los nombres, montos y números salen enmascarados y las de salud no se guardan."""
+    ACCIONES = [('crear', 'Crear'), ('consultar', 'Pregunta'), ('no_entendido', 'No entendió')]
+    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='frases')
+    texto = models.CharField('frase sin datos personales', max_length=300)
+    clave = models.CharField(max_length=300, blank=True, db_index=True)  # para reconocer la misma pregunta
+    accion = models.CharField(max_length=14, choices=ACCIONES)
+    tipos = models.CharField(max_length=80, blank=True)
+    origen = models.CharField(max_length=8, blank=True)  # reglas | ia
+    canal = models.CharField(max_length=6, default='texto')  # voz | texto
+    entendida = models.BooleanField('la entendió', default=True)
+    salud = models.BooleanField(default=False)
+    guardada = models.BooleanField('la confirmó y quedó guardada', default=False)
+    corregida = models.BooleanField(default=False)
+    creada = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ['-creada']

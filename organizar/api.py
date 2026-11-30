@@ -32,7 +32,13 @@ def entender(request):
     if n > 500:
         return JsonResponse({'error': 'Por hoy ya fueron muchas frases. Mañana seguimos.'}, status=429)
     cache.set(llave, n + 1, 26 * 3600)
-    return JsonResponse(entender_frase(request.user, d.get('texto', '')))
+    r = entender_frase(request.user, d.get('texto', ''))
+    if (d.get('texto') or '').strip():
+        from .monitoreo import registrar
+        fid = registrar(request.user, d['texto'], r, d.get('canal'))
+        for b in r.get('borradores') or []:
+            b['frase_id'] = fid
+    return JsonResponse(r)
 
 
 def _normal(b):
@@ -111,6 +117,9 @@ def guardar(request):
             Correccion.objects.create(usuario=u, frase=b.get('frase') or '', propuesto=antes, guardado=ahora_, campos=','.join(cambios),
                                       origen=b.get('origen') or 'reglas')
         guardados.append({'id': r.id, 'tipo': r.tipo, 'titulo': r.titulo})
+        if isinstance(b.get('frase_id'), int):
+            from .models import Frase
+            Frase.objects.filter(pk=b['frase_id'], usuario=u).update(guardada=True, **({'corregida': True} if cambios else {}))
     return JsonResponse({'ok': True, 'guardados': guardados})
 
 
