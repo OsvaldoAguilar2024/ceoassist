@@ -327,10 +327,13 @@
   const camLeer = $('camLeer');
   function abrirCamara() { try { speechSynthesis.cancel(); } catch (_) {} camLeer.value = ''; camLeer.click(); }
   function pintarLectura(titulo, texto) {
-    mostrar(`<div class="p-5"><p class="mb-2 text-xs font-semibold tracking-wide uppercase text-plata-600">${esc(titulo)}</p>
+    mostrar(`<div class="relative p-5"><button type="button" class="absolute flex items-center justify-center w-9 h-9 text-xl text-gray-500 rounded-full top-2 right-2 hover:bg-plata-100 dark:hover:bg-gray-700" data-cerrar-lectura aria-label="Cerrar">×</button>
+      <p class="mb-2 pr-10 text-xs font-semibold tracking-wide uppercase text-plata-600">${esc(titulo)}</p>
       <p class="text-lg leading-relaxed whitespace-pre-line">${esc(texto)}</p>
       <div class="flex flex-wrap gap-2 mt-4"><button type="button" class="boton" data-releer>Escuchar otra vez</button>
-      <button type="button" class="boton-claro" data-callar>Detener</button><button type="button" class="boton-claro" data-otra-foto>Otra foto</button></div></div>`);
+      <button type="button" class="boton-claro" data-callar>Detener</button><button type="button" class="boton-claro" data-otra-foto>Otra foto</button>
+      <button type="button" class="boton-claro" data-cerrar-lectura>Cerrar</button></div></div>`);
+    resultado.querySelectorAll('[data-cerrar-lectura]').forEach((b) => { b.onclick = () => { try { speechSynthesis.cancel(); } catch (_) {} resultado.classList.add('hidden'); resultado.innerHTML = ''; }; });
     resultado.querySelector('[data-releer]').onclick = () => { porVoz = true; decir(texto); };
     resultado.querySelector('[data-callar]').onclick = () => { try { speechSynthesis.cancel(); } catch (_) {} };
     resultado.querySelector('[data-otra-foto]').onclick = abrirCamara;
