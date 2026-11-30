@@ -1,0 +1,177 @@
+"""Lo que llama la pantalla por detrás (JSON): entender una frase, guardar el borrador, marcar hecho, voz y avisos."""
+import json
+from datetime import date, datetime, time
+
+from django.contrib.auth.decorators import login_required
+from django.core.cache import cache
+from django.http import JsonResponse
+from django.utils import timezone
+from django.views.decorators.http import require_GET, require_POST
+
+from asistente.motor_frases import entender as entender_frase
+
+from .avisos import llaves_vapid
+from .models import Aviso, Contacto, Correccion, Enlace, Registro, Suscripcion, zona
+
+CAMPOS = ['tipo', 'titulo', 'fecha', 'hora', 'repeticion', 'aviso_antes', 'monto', 'fecha_limite']
+
+
+def _json(request):
+    try:
+        return json.loads(request.body or b'{}')
+    except ValueError:
+        return {}
+
+
+@login_required
+@require_POST
+def entender(request):
+    d = _json(request)
+    llave = f'entender:{request.user.pk}:{timezone.localdate().isoformat()}'
+    n = cache.get(llave, 0)
+    if n > 500:
+        return JsonResponse({'error': 'Por hoy ya fueron muchas frases. Mañana seguimos.'}, status=429)
+    cache.set(llave, n + 1, 26 * 3600)
+    return JsonResponse(entender_frase(request.user, d.get('texto', '')))
+
+
+def _normal(b):
+    return {k: (b.get(k) if b.get(k) not in ('', None) else None) for k in CAMPOS}
+
+
+@login_required
+@require_POST
+def guardar(request):
+    """Guarda los borradores que la persona confirmó. Si cambió algo frente a lo propuesto, queda una Corrección."""
+    d = _json(request)
+    u = request.user
+    tz = zona(u)
+    guardados = []
+    if d.get('autorizo_salud') and not u.salud_autorizada_en:
+        u.salud_autorizada_en = timezone.now()
+        u.save(update_fields=['salud_autorizada_en'])
+    for b, propuesto in zip(d.get('borradores', []), d.get('propuestos', []) or d.get('borradores', [])):
+        tipo = b.get('tipo') or 'tarea'
+        if tipo == 'enlace':
+            from .opengraph import categoria, leer
+            import re as _re
+            m = _re.search(r'(https?://\S+|www\.\S+)', b.get('frase') or b.get('titulo') or '')
+            if m:
+                url = m.group(1) if m.group(1).startswith('http') else 'https://' + m.group(1)
+                og = leer(url)
+                e = Enlace.objects.create(usuario=u, url=url, titulo=og['titulo'] or b.get('titulo', '')[:200], descripcion=og['descripcion'],
+                                          imagen=og['imagen'], sitio=og['sitio'], categoria=categoria(url + ' ' + og['titulo'] + ' ' + og['descripcion']),
+                                          nota=(b.get('frase') or '').replace(m.group(1), '').strip()[:500])
+                guardados.append({'id': e.id, 'tipo': 'enlace', 'titulo': e.titulo or e.url})
+            continue
+        if b.get('salud') and not u.salud_autorizada_en:
+            return JsonResponse({'error': 'Para guardar datos de salud necesito tu autorización.', 'pide_salud': True}, status=400)
+        f = date.fromisoformat(b['fecha']) if b.get('fecha') else None
+        h = time.fromisoformat(b['hora']) if b.get('hora') else None
+        r = Registro(usuario=u, tipo=tipo, titulo=(b.get('titulo') or 'Sin título')[:160],
+                     inicio=datetime.combine(f, h or time(0, 0), tzinfo=tz) if f else None, todo_el_dia=bool(f and not h),
+                     hora_aproximada=bool(b.get('hora_aproximada')) and bool(h), repeticion=b.get('repeticion') or '',
+                     aviso_antes=int(b.get('aviso_antes') or 0), fecha_limite=date.fromisoformat(b['fecha_limite']) if b.get('fecha_limite') else None,
+                     monto=int(float(b['monto'])) if b.get('monto') not in (None, '') else None, nota=(b.get('nota') or '')[:2000],
+                     frase_original=(b.get('frase') or '')[:1000], origen=b.get('origen') if b.get('origen') in ('reglas', 'ia') else 'manual')
+        try:
+            r.full_clean(exclude=['usuario'])
+        except Exception as e:
+            return JsonResponse({'error': 'Revisa los datos: ' + '; '.join(sum(getattr(e, 'message_dict', {'': [str(e)]}).values(), []))}, status=400)
+        r.save()
+        ids = [i for i in b.get('personas') or [] if isinstance(i, int)]
+        if ids:
+            contactos = list(Contacto.objects.filter(usuario=u, id__in=ids))
+            r.personas.set(contactos)
+            if tipo == 'cumpleanos' and f and len(contactos) == 1 and not contactos[0].cumpleanos:
+                contactos[0].cumpleanos = f
+                contactos[0].save(update_fields=['cumpleanos'])
+        antes, ahora_ = _normal(propuesto), _normal(b)
+        cambios = [k for k in CAMPOS if str(antes[k] or '') != str(ahora_[k] or '')]
+        if cambios:
+            Correccion.objects.create(usuario=u, frase=b.get('frase') or '', propuesto=antes, guardado=ahora_, campos=','.join(cambios),
+                                      origen=b.get('origen') or 'reglas')
+        guardados.append({'id': r.id, 'tipo': r.tipo, 'titulo': r.titulo})
+    return JsonResponse({'ok': True, 'guardados': guardados})
+
+
+@login_required
+@require_POST
+def hecho(request):
+    """Marca hecho (o deshace). En los que se repiten, solo esa vez."""
+    d = _json(request)
+    r = Registro.objects.filter(usuario=request.user, pk=d.get('id')).first()
+    if not r:
+        return JsonResponse({'error': 'No existe'}, status=404)
+    deshacer = bool(d.get('deshacer'))
+    if r.repeticion and d.get('ocurrencia'):
+        oc = datetime.fromisoformat(d['ocurrencia'])
+        a, _ = Aviso.objects.get_or_create(registro=r, ocurrencia=oc)
+        a.hecho = None if deshacer else timezone.now()
+        a.save(update_fields=['hecho'])
+    else:
+        r.hecho_en = None if deshacer else timezone.now()
+        r.save(update_fields=['hecho_en'])
+    return JsonResponse({'ok': True})
+
+
+@require_GET
+def vapid(request):
+    return JsonResponse({'llave': llaves_vapid()[0]})
+
+
+@login_required
+@require_POST
+def suscripcion(request):
+    d = _json(request)
+    s = d.get('suscripcion') or {}
+    ll = s.get('keys') or {}
+    if not (s.get('endpoint') and ll.get('p256dh') and ll.get('auth')):
+        return JsonResponse({'error': 'Suscripción incompleta'}, status=400)
+    Suscripcion.objects.update_or_create(endpoint=s['endpoint'], defaults={
+        'usuario': request.user, 'p256dh': ll['p256dh'], 'auth': ll['auth'], 'activa': True,
+        'nombre': (request.META.get('HTTP_USER_AGENT') or '')[:120]})
+    return JsonResponse({'ok': True})
+
+
+@login_required
+@require_POST
+def probar_aviso(request):
+    from .avisos import enviar
+    from django.conf import settings
+    r = enviar(request.user, {'titulo': 'CEO Assistant', 'texto': '¡Listo! Así te llegarán los recordatorios.', 'url': settings.PREFIJO + '/', 'tag': 'prueba'})
+    return JsonResponse({'resultado': r})
+
+
+@login_required
+@require_POST
+def escuchar(request):
+    """Voz por internet (Whisper en Groq) para navegadores sin reconocimiento de voz. Copiado de AcompañApp."""
+    import logging
+    import urllib.error
+    from motor.transcribir import EXT, MAX_BYTES, transcribir
+    log = logging.getLogger('ceo.voz')
+    tipo = (request.content_type or '').split(';')[0].strip().lower()
+    if not tipo.startswith('audio/'):
+        return JsonResponse({'error': 'Formato de audio no válido.'}, status=400)
+    audio = request.body
+    if not audio or len(audio) > MAX_BYTES:
+        return JsonResponse({'error': 'La grabación es muy larga. Intenta algo más corto.'}, status=400)
+    llave = f'escuchar:{request.user.pk}:{timezone.localdate().isoformat()}'
+    n = cache.get(llave, 0)
+    if n >= 150:
+        return JsonResponse({'error': 'Por hoy ya usaste mucho la voz. Puedes seguir escribiendo.'}, status=429)
+    cache.set(llave, n + 1, 26 * 3600)
+    nombres = ', '.join(c.nombre.split()[0] for c in request.user.contactos.all()[:15])
+    pista = 'Recordatorios, citas, pagos y tareas en español de Colombia.' + (f' Personas: {nombres}.' if nombres else '')
+    try:
+        texto = transcribir(audio, tipo, pista)
+    except RuntimeError:
+        return JsonResponse({'error': 'La voz por internet aún no está activada.'}, status=503)
+    except urllib.error.HTTPError as e:
+        log.warning('Groq %s: %s', e.code, e.read()[:300])
+        return JsonResponse({'error': 'No pude entender en este momento. Intenta de nuevo.'}, status=502)
+    except Exception as e:
+        log.warning('Groq: %s', e)
+        return JsonResponse({'error': 'No pude entender. Revisa el internet e intenta de nuevo.'}, status=502)
+    return JsonResponse({'texto': texto})

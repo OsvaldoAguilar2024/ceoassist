@@ -1,0 +1,249 @@
+// CEO Assistant: la pantalla de "Mi asistente". Voz (copiada de voz.js de AcompañApp), borrador "Esto entendí",
+// marcar hecho y activar avisos (Web Push).
+'use strict';
+(function () {
+  const P = (window.CEO && window.CEO.prefijo) || '';
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const csrf = () => { const m = document.cookie.match(/(?:^|; )ceo_csrf=([^;]+)/); return m ? decodeURIComponent(m[1]) : (window.CEO && window.CEO.csrf) || ''; };
+  async function post(url, datos, crudo) {
+    const r = await fetch(P + url, { method: 'POST', credentials: 'same-origin', headers: crudo ? { 'X-CSRFToken': csrf(), 'Content-Type': datos.type } : { 'X-CSRFToken': csrf(), 'Content-Type': 'application/json' }, body: crudo ? datos : JSON.stringify(datos || {}) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) { const e = new Error(j.error || 'No se pudo. Intenta de nuevo.'); e.datos = j; throw e; }
+    return j;
+  }
+
+  // ---------- Modo oscuro (flowbite-admin-dashboard) ----------
+  const tema = $('tema');
+  if (tema) tema.addEventListener('click', () => {
+    const oscuro = document.documentElement.classList.toggle('dark');
+    try { localStorage.setItem('color-theme', oscuro ? 'dark' : 'light'); } catch (_) {}
+  });
+
+  // ---------- Marcar hecho ----------
+  document.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-hecho]');
+    if (!b) return;
+    e.preventDefault();
+    b.disabled = true;
+    try { await post('/api/hecho', { id: +b.dataset.hecho, ocurrencia: b.dataset.ocurrencia || '', deshacer: !!b.dataset.deshacer }); location.reload(); }
+    catch (err) { b.disabled = false; alerta(err.message); }
+  });
+
+  function alerta(texto) {
+    const d = document.createElement('div');
+    d.className = 'fixed z-50 bottom-20 lg:bottom-6 left-1/2 -translate-x-1/2 px-4 py-3 text-sm text-white rounded-lg shadow-lg bg-primary-900';
+    d.textContent = texto; document.body.appendChild(d); setTimeout(() => d.remove(), 4200);
+  }
+  window.ceoAlerta = alerta;
+
+  // ---------- Service worker y avisos ----------
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register(P + '/sw.js', { scope: P + '/' }).catch(() => {});
+  const b64aU8 = (s) => { const p = '='.repeat((4 - (s.length % 4)) % 4); const r = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from([...r].map((c) => c.charCodeAt(0))); };
+  async function activarAvisos() {
+    const estado = $('estadoAvisos');
+    const esIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    const instalada = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+    if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+      estado.textContent = esIOS && !instalada ? 'En iPhone primero agrégala a la pantalla de inicio: Compartir → "Agregar a inicio". Después abre CEO Assistant desde ese ícono y toca este botón.' : 'Este navegador no permite avisos. Prueba con Chrome o Safari actualizado.';
+      return;
+    }
+    try {
+      const permiso = await Notification.requestPermission();
+      if (permiso !== 'granted') { estado.textContent = 'No diste permiso para los avisos. Puedes activarlo en los ajustes del navegador.'; return; }
+      const reg = await navigator.serviceWorker.register(P + '/sw.js', { scope: P + '/' });
+      await navigator.serviceWorker.ready;
+      const { llave } = await fetch(P + '/api/vapid').then((r) => r.json());
+      let sub = await reg.pushManager.getSubscription();
+      if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64aU8(llave) });
+      await post('/api/suscripcion', { suscripcion: sub.toJSON() });
+      await post('/api/probar-aviso', {});
+      estado.textContent = 'Listo: los avisos quedaron activos en este dispositivo. Te mandé uno de prueba.';
+    } catch (err) { estado.textContent = 'No se pudieron activar los avisos: ' + (err.message || err); }
+  }
+  const botonAvisos = $('activarAvisos');
+  if (botonAvisos) botonAvisos.addEventListener('click', activarAvisos);
+
+  // ---------- Mi asistente ----------
+  const form = $('asistente');
+  if (!form) return;
+  const campo = $('frase'), resultado = $('resultado');
+  let porVoz = false;
+
+  document.querySelectorAll('[data-ejemplo]').forEach((b) => b.addEventListener('click', () => { campo.value = b.dataset.ejemplo; porVoz = false; enviar(); }));
+  form.addEventListener('submit', (e) => { e.preventDefault(); porVoz = false; enviar(); });
+  if (location.hash === '#hablar') setTimeout(() => campo.focus(), 300);
+
+  function decir(texto) {
+    if (!porVoz || !('speechSynthesis' in window)) return;
+    try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(texto); u.lang = 'es-CO'; u.rate = 1.02; speechSynthesis.speak(u); } catch (_) {}
+  }
+
+  async function enviar() {
+    const texto = campo.value.trim();
+    if (!texto) { campo.focus(); return; }
+    mostrar(`<div class="p-5 flex items-center gap-3 text-sm text-gray-500"><span class="onda text-primary-700"><span></span><span></span><span></span></span> Entendiendo…</div>`);
+    try {
+      const r = await post('/api/entender', { texto });
+      if (r.accion === 'crear') pintarBorradores(r.borradores);
+      else pintarRespuesta(r);
+    } catch (err) { mostrar(`<div class="p-5 text-sm text-red-700">${esc(err.message)}</div>`); }
+  }
+
+  function mostrar(html) { resultado.innerHTML = html; resultado.classList.remove('hidden'); }
+
+  function pintarRespuesta(r) {
+    decir(r.respuesta || '');
+    const items = (r.items || []).map((x) => `<li class="flex items-center justify-between gap-3 py-2"><span class="text-sm"><b>${esc(x.titulo)}</b><br><span class="text-xs text-gray-500">${esc(x.fecha_texto)}${x.hora_texto ? ' · ' + esc(x.hora_texto) : ''}${x.repite ? ' · ' + esc(x.repite) : ''}</span></span>${x.monto_texto ? `<span class="text-sm font-semibold">${esc(x.monto_texto)}</span>` : ''}</li>`).join('');
+    const enlaces = (r.enlaces || []).map((e) => `<a href="${esc(e.url)}" target="_blank" rel="noopener" class="flex items-center gap-3 p-2 rounded-lg hover:bg-plata-100 dark:hover:bg-gray-700">${e.imagen ? `<img src="${esc(e.imagen)}" class="w-12 h-12 object-cover rounded" alt="">` : ''}<span class="text-sm">${esc(e.titulo)}<br><span class="text-xs text-gray-500">${esc(e.sitio || '')}</span></span></a>`).join('');
+    mostrar(`<div class="p-5">
+      <div class="flex gap-3"><img src="${P}/static/marca/simbolo.png" class="w-8 h-8 rounded-lg shrink-0" alt=""><p class="text-base">${esc(r.respuesta)}</p></div>
+      ${items ? `<ul class="mt-3 divide-y divide-plata-200 dark:divide-gray-700">${items}</ul>` : ''}${enlaces ? `<div class="mt-3 space-y-1">${enlaces}</div>` : ''}
+      <div class="mt-3 text-right"><button type="button" class="text-sm text-gray-500 hover:underline" data-cerrar>Cerrar</button></div></div>`);
+    resultado.querySelector('[data-cerrar]').onclick = () => { resultado.classList.add('hidden'); campo.value = ''; };
+  }
+
+  const TIPOS = [['cita', 'Cita'], ['tarea', 'Tarea'], ['pago', 'Pago'], ['cumpleanos', 'Cumpleaños'], ['medicamento', 'Medicamento'], ['dato', 'Dato para recordar'], ['enlace', 'Descubrimiento (enlace)']];
+  const REPETIR = [['', 'No se repite'], ['FREQ=DAILY', 'Todos los días'], ['FREQ=WEEKLY', 'Cada semana'], ['FREQ=WEEKLY;INTERVAL=2', 'Cada quince días'], ['FREQ=MONTHLY', 'Cada mes'], ['FREQ=YEARLY', 'Cada año']];
+  const AVISOS = [[0, 'A la hora'], [15, '15 min antes'], [30, '30 min antes'], [60, '1 hora antes'], [120, '2 horas antes'], [1440, '1 día antes'], [2880, '2 días antes'], [10080, '1 semana antes']];
+  const ETIQUETA = { cita: 'bg-primary-100 text-primary-800', pago: 'bg-amber-100 text-amber-800', cumpleanos: 'bg-pink-100 text-pink-800', medicamento: 'bg-emerald-100 text-emerald-800', tarea: 'bg-plata-200 text-gray-800', dato: 'bg-plata-200 text-gray-800', enlace: 'bg-primary-100 text-primary-800' };
+  const opciones = (lista, valor, extra) => {
+    const l = lista.slice(); if (extra && !l.some(([v]) => String(v) === String(extra[0]))) l.push(extra);
+    return l.map(([v, t]) => `<option value="${esc(v)}" ${String(v) === String(valor ?? '') ? 'selected' : ''}>${esc(t)}</option>`).join('');
+  };
+  const C = 'bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-primary-500 focus:border-primary-500 block w-full p-2 dark:bg-gray-700 dark:border-gray-600 dark:text-white';
+
+  let propuestos = [];
+  function pintarBorradores(bs) {
+    propuestos = JSON.parse(JSON.stringify(bs));
+    const salud = bs.some((b) => b.salud);
+    const tarjetas = bs.map((b, i) => `
+      <div class="p-4 border border-plata-200 rounded-xl dark:border-gray-700" data-i="${i}">
+        <div class="flex items-start gap-3">
+          <span class="etiqueta ${ETIQUETA[b.tipo] || 'bg-red-100 text-red-800'}">${esc((TIPOS.find(([v]) => v === b.tipo) || [0, '¿Qué es?'])[1])}</span>
+          <div class="flex-1 min-w-0">
+            <p class="font-semibold">${esc(b.titulo)}</p>
+            <p class="text-sm text-gray-600 dark:text-gray-300">${esc(b.resumen || 'Sin fecha')}</p>
+            ${b.pregunta ? `<p class="mt-1 text-sm font-medium text-amber-700">${esc(b.pregunta)}</p>` : ''}
+            ${(b.dudas || []).map((d) => `<p class="mt-1 text-xs text-gray-500">${esc(d)}</p>`).join('')}
+            ${b.origen === 'ia' ? '<p class="mt-1 text-[11px] text-plata-600">Completado con IA de respaldo</p>' : ''}
+          </div>
+          <button type="button" class="text-sm font-medium text-primary-700 hover:underline dark:text-primary-300" data-corregir="${i}">Corregir</button>
+        </div>
+        <div class="hidden grid grid-cols-2 gap-3 mt-4 sm:grid-cols-3" data-campos="${i}">
+          <label class="col-span-2 sm:col-span-3 text-xs">Qué es<input class="${C} mt-1" name="titulo" value="${esc(b.titulo)}"></label>
+          <label class="text-xs">Tipo<select class="${C} mt-1" name="tipo">${opciones(TIPOS, b.tipo)}</select></label>
+          <label class="text-xs">Fecha<input type="date" class="${C} mt-1" name="fecha" value="${esc(b.fecha || '')}"></label>
+          <label class="text-xs">Hora<input type="time" class="${C} mt-1" name="hora" value="${esc(b.hora || '')}"></label>
+          <label class="text-xs">Repetición<select class="${C} mt-1" name="repeticion">${opciones(REPETIR, b.repeticion || '', b.repeticion ? [b.repeticion, b.resumen.split(' · ')[0]] : null)}</select></label>
+          <label class="text-xs">Avisarme<select class="${C} mt-1" name="aviso_antes">${opciones(AVISOS, b.aviso_antes || 0, [b.aviso_antes || 0, (b.aviso_antes || 0) + ' min antes'])}</select></label>
+          <label class="text-xs">Monto (pesos)<input type="number" min="0" step="1" class="${C} mt-1" name="monto" value="${esc(b.monto ?? '')}"></label>
+          <label class="text-xs">A más tardar<input type="date" class="${C} mt-1" name="fecha_limite" value="${esc(b.fecha_limite || '')}"></label>
+        </div>
+      </div>`).join('');
+    mostrar(`<div class="p-5">
+      <div class="flex items-center gap-3 mb-3"><img src="${P}/static/marca/simbolo.png" class="w-8 h-8 rounded-lg" alt=""><h3 class="text-lg font-bold">Esto entendí</h3></div>
+      <div class="space-y-3">${tarjetas}</div>
+      ${salud ? `<label class="flex items-start gap-2 mt-3 text-xs text-gray-600 dark:text-gray-300"><input type="checkbox" id="autorizoSalud" class="mt-0.5 w-4 h-4 rounded border-gray-300"> Autorizo a CEO Assistant a guardar este dato de salud para recordármelo (Ley 1581). No se envía a ninguna IA.</label>` : ''}
+      <div class="flex flex-wrap items-center gap-2 mt-4">
+        <button type="button" class="boton" id="guardarBorrador">Sí, guardar</button>
+        <button type="button" class="boton-claro" id="cancelarBorrador">Cancelar</button>
+      </div></div>`);
+    decir('Esto entendí: ' + bs.map((b) => b.titulo + (b.resumen ? ', ' + b.resumen.replace(/ · /g, ', ') : '')).join('. ') + (bs.some((b) => b.pregunta) ? '. ' + bs.find((b) => b.pregunta).pregunta : ''));
+    resultado.querySelectorAll('[data-corregir]').forEach((b) => b.addEventListener('click', () => { resultado.querySelector(`[data-campos="${b.dataset.corregir}"]`).classList.toggle('hidden'); }));
+    $('cancelarBorrador').onclick = () => { resultado.classList.add('hidden'); };
+    $('guardarBorrador').onclick = guardar;
+  }
+
+  function leerBorradores() {
+    return propuestos.map((p, i) => {
+      const caja = resultado.querySelector(`[data-campos="${i}"]`);
+      const v = (n) => caja.querySelector(`[name="${n}"]`).value.trim();
+      const b = Object.assign({}, p, { titulo: v('titulo') || p.titulo, tipo: v('tipo'), fecha: v('fecha') || null, hora: v('hora') || null, repeticion: v('repeticion') || null,
+        aviso_antes: +v('aviso_antes') || 0, monto: v('monto') === '' ? null : +v('monto'), fecha_limite: v('fecha_limite') || null });
+      if (b.hora !== p.hora) b.hora_aproximada = false;
+      return b;
+    });
+  }
+
+  async function guardar() {
+    const boton = $('guardarBorrador');
+    boton.disabled = true; boton.textContent = 'Guardando…';
+    const borradores = leerBorradores();
+    const sinFecha = borradores.find((b) => b.repeticion && !b.fecha);
+    if (sinFecha) { alerta('Para repetir hace falta la primera fecha.'); boton.disabled = false; boton.textContent = 'Sí, guardar'; return; }
+    try {
+      await post('/api/guardar', { borradores, propuestos, autorizo_salud: !!($('autorizoSalud') && $('autorizoSalud').checked) });
+      mostrar(`<div class="p-5 flex items-center gap-3"><span class="flex items-center justify-center w-8 h-8 rounded-full bg-primary-900 text-white"><svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><path d="M5 13l4 4L19 7"/></svg></span><p class="font-medium">Listo, quedó guardado. Yo te aviso.</p></div>`);
+      decir('Listo. Yo te aviso.');
+      campo.value = '';
+      setTimeout(() => location.reload(), 1300);
+    } catch (err) {
+      boton.disabled = false; boton.textContent = 'Sí, guardar';
+      if (err.datos && err.datos.pide_salud && !$('autorizoSalud')) {
+        boton.insertAdjacentHTML('beforebegin', '<label class="flex items-start w-full gap-2 mb-2 text-xs"><input type="checkbox" id="autorizoSalud" class="mt-0.5 w-4 h-4 rounded"> Autorizo guardar este dato de salud (Ley 1581).</label>');
+      }
+      alerta(err.message);
+    }
+  }
+
+  // ---------- Voz: reconocimiento del navegador; si no hay, se graba y se entiende por internet (Whisper) ----------
+  const Reconocedor = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const mic = $('microfono'), capa = $('escuchando'), capaTexto = $('escuchandoTexto');
+  let reco = null, grab = null;
+  const cerrarCapa = () => { capa.classList.add('hidden'); mic.classList.remove('animate-pulse'); };
+  $('listo').addEventListener('click', () => { if (grab) grab.terminar(); else if (reco) try { reco.stop(); } catch (_) {} });
+  mic.addEventListener('click', () => {
+    if (reco || grab) { if (grab) grab.terminar(true); else try { reco.abort(); } catch (_) {} return; }
+    try { speechSynthesis.cancel(); } catch (_) {}
+    let porInternet = false; try { porInternet = !!localStorage.getItem('vozPorInternet'); } catch (_) {}
+    if (!Reconocedor || porInternet) { grabar(); return; }
+    capa.classList.remove('hidden'); capaTexto.textContent = 'Te escucho…'; mic.classList.add('animate-pulse');
+    const r = new Reconocedor(); reco = r;
+    r.lang = 'es-CO'; r.interimResults = true; r.continuous = false; r.maxAlternatives = 1;
+    let texto = '', silencio = null, arranco = false;
+    const terminar = () => { if (reco !== r) return; reco = null; clearTimeout(silencio); cerrarCapa(); try { r.abort(); } catch (_) {} if (texto.trim()) { campo.value = texto.trim(); porVoz = true; enviar(); } };
+    r.onaudiostart = () => { arranco = true; };
+    r.onresult = (e) => {
+      texto = Array.from(e.results).map((x) => x[0].transcript).join(' ');
+      capaTexto.textContent = '“' + texto + '”'; campo.value = texto;
+      clearTimeout(silencio); silencio = setTimeout(terminar, texto.split(/\s+/).length >= 5 ? 2600 : 1500);
+    };
+    r.onerror = (e) => {
+      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { reco = null; cerrarCapa(); alerta('Permite el micrófono para hablarme. También puedes escribir.'); return; }
+      if (!arranco && ['network', 'language-not-supported'].includes(e.error)) { reco = null; cerrarCapa(); try { localStorage.setItem('vozPorInternet', '1'); } catch (_) {} grabar(); return; }
+      terminar();
+    };
+    r.onend = terminar;
+    try { r.start(); } catch (_) { reco = null; cerrarCapa(); grabar(); }
+  });
+
+  async function grabar() {
+    if (!navigator.mediaDevices || !window.MediaRecorder) { alerta('Este navegador no permite la voz. Escríbeme.'); return; }
+    let flujo;
+    try { flujo = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: true, autoGainControl: true } }); }
+    catch (_) { alerta('Permite el micrófono para hablarme. También puedes escribir.'); return; }
+    const tipo = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'].find((t) => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) || '';
+    const rec = new MediaRecorder(flujo, tipo ? { mimeType: tipo } : {});
+    const trozos = []; let cancelado = false, hablo = false, ultima = Date.now(), ctx, an, datos;
+    const inicio = Date.now();
+    capa.classList.remove('hidden'); capaTexto.textContent = 'Te escucho… toca Listo cuando termines'; mic.classList.add('animate-pulse');
+    try { ctx = new (window.AudioContext || window.webkitAudioContext)(); an = ctx.createAnalyser(); an.fftSize = 1024; ctx.createMediaStreamSource(flujo).connect(an); datos = new Uint8Array(an.fftSize); } catch (_) { an = null; }
+    const nivel = () => { if (!an) return 0; an.getByteTimeDomainData(datos); let s = 0; for (const v of datos) { const x = (v - 128) / 128; s += x * x; } return Math.sqrt(s / datos.length); };
+    const reloj = setInterval(() => { const t = Date.now(); if (nivel() > 0.035) { hablo = true; ultima = t; } if ((hablo && t - ultima > 2200) || t - inicio > 30000 || (!hablo && an && t - inicio > 8000)) terminar(); }, 120);
+    function terminar(cancelar) { cancelado = !!cancelar; clearInterval(reloj); try { rec.stop(); } catch (_) {} }
+    grab = { terminar };
+    rec.ondataavailable = (e) => { if (e.data && e.data.size) trozos.push(e.data); };
+    rec.onstop = async () => {
+      flujo.getTracks().forEach((t) => t.stop()); try { ctx && ctx.close(); } catch (_) {}
+      grab = null;
+      if (cancelado) { cerrarCapa(); return; }
+      const blob = new Blob(trozos, { type: (rec.mimeType || tipo || 'audio/webm').split(';')[0] });
+      if (blob.size < 1200) { cerrarCapa(); alerta('No te escuché. Intenta de nuevo.'); return; }
+      capaTexto.textContent = 'Un momento…';
+      try { const j = await post('/api/escuchar', blob, true); cerrarCapa(); if (j.texto) { campo.value = j.texto; porVoz = true; enviar(); } else alerta('No te entendí. Intenta de nuevo.'); }
+      catch (err) { cerrarCapa(); alerta(err.message); }
+    };
+    rec.start(250);
+  }
+})();

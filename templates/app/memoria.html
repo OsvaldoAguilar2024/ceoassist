@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block titulo %}Mi memoria{% endblock %}
+{% block contenido %}
+<div class="mb-4"><h1 class="text-2xl font-extrabold text-primary-900 dark:text-white">Mi memoria</h1><p class="text-sm text-gray-500">Datos importantes, dónde quedaron las cosas y las personas de tu vida. Puedes revisar, editar o borrar todo.</p></div>
+<div class="grid grid-cols-1 gap-4 xl:grid-cols-3">
+  <section class="tarjeta">
+    <div class="flex items-center justify-between mb-2"><h3 class="text-lg font-bold">Personas</h3><a href="{% url 'contacto_nuevo' %}" class="text-sm font-medium text-primary-700 hover:underline dark:text-primary-300">+ Agregar</a></div>
+    {% if contactos %}<ul class="divide-y divide-plata-200 dark:divide-gray-700">{% for c in contactos %}
+      <li><a href="{% url 'contacto' c.id %}" class="flex items-center gap-3 py-2.5"><span class="flex items-center justify-center w-9 h-9 text-xs font-bold rounded-full plata-degradado text-primary-900">{{ c.iniciales }}</span><span class="min-w-0"><span class="block text-sm font-semibold truncate">{{ c.nombre }}</span><span class="block text-xs text-gray-500">{{ c.relacion }}{% if c.cumpleanos %}{% if c.relacion %} · {% endif %}cumple el {{ c.cumpleanos|date:"j \d\e F" }}{% endif %}</span></span></a></li>
+    {% endfor %}</ul>{% else %}<p class="text-sm text-gray-500">Agrega a las personas que más nombras: así entiendo “llamar a Juanca” y te recuerdo sus cumpleaños.</p>{% endif %}
+  </section>
+  <section class="tarjeta">
+    <h3 class="mb-2 text-lg font-bold">¿Dónde quedó…?</h3>
+    <form method="post" class="grid grid-cols-1 gap-2 mb-3">{% csrf_token %}{{ form_cosa.nombre }}{{ form_cosa.lugar }}<button class="boton">Guardar</button></form>
+    {% if cosas %}<ul class="divide-y divide-plata-200 dark:divide-gray-700">{% for c in cosas %}<li class="flex items-start justify-between gap-2 py-2.5"><span class="text-sm"><b>{{ c.nombre }}</b><br><span class="text-gray-500">{{ c.lugar }}</span></span><form method="post" action="{% url 'cosa_borrar' c.id %}">{% csrf_token %}<button class="text-xs text-gray-400 hover:text-red-600" aria-label="Borrar">{% include "_icono.html" with i="basura" c="w-4 h-4" %}</button></form></li>{% endfor %}</ul>{% endif %}
+  </section>
+  <section class="tarjeta">
+    <div class="flex items-center justify-between mb-2"><h3 class="text-lg font-bold">Datos guardados</h3><a href="{% url 'registro_nuevo' %}?tipo=dato&volver={% url 'memoria' %}" class="text-sm font-medium text-primary-700 hover:underline dark:text-primary-300">+ Agregar</a></div>
+    {% if datos %}<ul class="divide-y divide-plata-200 dark:divide-gray-700">{% for r in datos %}<li class="py-2.5"><a href="{% url 'registro' r.id %}?volver={% url 'memoria' %}" class="text-sm hover:underline">{{ r.titulo }}</a>{% if r.nota %}<p class="text-xs text-gray-500">{{ r.nota|truncatechars:90 }}</p>{% endif %}</li>{% endfor %}</ul>
+    {% else %}<p class="text-sm text-gray-500">Dime por ejemplo “las escrituras están en la caja fuerte” o “la talla de zapatos de Sofía es 34”.</p>{% endif %}
+  </section>
+</div>
+{% endblock %}

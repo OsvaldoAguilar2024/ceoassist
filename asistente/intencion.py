@@ -1,0 +1,51 @@
+"""Reglas de palabras clave: ¿crear o consultar?, y el tipo. Mismo patrón de entender() de AcompañApp, en Python."""
+import re
+
+TIPOS = ['cita', 'tarea', 'pago', 'cumpleanos', 'medicamento', 'dato', 'enlace']
+
+CONSULTA = re.compile(r'^(?:y |oye |oiga |dime |me dices |me puedes decir |sabes )?(?:que tengo|que hay|que me toca|tengo algo|tengo pendiente|que tengo pendiente|'
+                      r'cuales son|cual es|cual era|cuales eran|cuando es|cuando son|cuando tengo|cuando era|cuando cumple|cuanto debo|cuanto tengo que pagar|'
+                      r'donde deje|donde estan|donde esta|donde guarde|que habia guardado|que guarde|que pagos|mis pagos|mis pendientes|mis citas|'
+                      r'que me falta|que vence|que se vence|a que hora|que dia es|mi agenda|mi dia|como tengo|que cumpleanos|quien cumple|resumen)\b')
+CREAR = re.compile(r'\b(recuerdame|recuerdeme|recordarme|me recuerdas|me recuerda|recordar|no me dejes olvidar|no se me puede olvidar|no me puedo olvidar|que no se me olvide|'
+                   r'agenda|agendame|agendar|programa|programame|anota|anotame|apunta|apuntame|guarda|guardame|pon|ponme|crea|agrega|'
+                   r'tengo que|tengo|debo|hay que|necesito|quiero)\b')
+PAGO = re.compile(r'\b(pagar|pago|pagos|pagarle|abonar|abono|consignar|consignarle|transferir|transferirle|factura|recibo|cuota|tarjeta|arriendo|'
+                  r'administracion|predial|impuesto|matricula|pension|servicios publicos|la luz|el agua|el gas|internet|celular|le debo|debo|deuda|prestamo|'
+                  r'credito|seguro|soat|netflix|suscripcion)\b')
+CUMPLE = re.compile(r'\b(cumpleanos|cumple|aniversario|natalicio)\b')
+MEDICAMENTO = re.compile(r'\b(tomar(?:me)?|tomarse|tome)\b.*\b(pastilla\w*|capsula\w*|jarabe|gotas|medicamento\w*|remedio\w*|dosis|vitamina\w*|'
+                         r'losartan|metformina|insulina|omeprazol|acetaminofen|ibuprofeno|levotiroxina|atorvastatina)\b|\b(pastilla|medicamento|remedio)s? (?:de|del|para)\b')
+CITA = re.compile(r'\b(cita|reunion|junta|consulta|odontolog\w*|medic[oa]|doctor[a]?|dentista|almuerzo con|cena con|desayuno con|comida con|cafe con|'
+                  r'entrevista|clase|evento|concierto|vuelo|partido|misa|boda|matrimonio|bautizo|grado|graduacion|fiesta|reservacion|reserva|'
+                  r'webinar|llamada con|videollamada|zoom|meet|teams|examen|control)\b')
+ENLACE = re.compile(r'(https?://\S+|www\.\S+)')
+DATO = re.compile(r'\b(esta|estan|queda|quedan|guarde|deje|la clave|el codigo|la contrasena|el numero de|la placa|la talla|le gusta|le gustan|'
+                  r'es alergic\w*|prefiere|su talla)\b')
+VERBOS_TAREA = re.compile(r'\b(llamar|llamarle|comprar|enviar|mandar|escribir|escribirle|revisar|recoger|llevar|traer|buscar|devolver|confirmar|'
+                          r'preguntar|reservar|renovar|cancelar|sacar|hacer|preparar|organizar|limpiar|arreglar|terminar|entregar|firmar|imprimir)\b')
+
+
+def intencion(t, tiene_fecha=False, tiene_monto=False):
+    """t = frase compacta (normalizada). Devuelve (accion, tipo o None)."""
+    if ENLACE.search(t):
+        return 'crear', 'enlace'
+    if CONSULTA.search(t) and not re.match(r'^(recuerdame|agenda|anota|apunta|guarda)\b', t):
+        return 'consultar', None
+    if CUMPLE.search(t):
+        return 'crear', 'cumpleanos'
+    if MEDICAMENTO.search(t):
+        return 'crear', 'medicamento'
+    if PAGO.search(t) or (tiene_monto and re.search(r'\b(debo|deber|cobrar|pagar|pago)\b', t)):
+        return 'crear', 'pago'
+    if CITA.search(t):
+        return 'crear', 'cita'
+    if VERBOS_TAREA.search(t):
+        return 'crear', 'tarea'
+    if DATO.search(t) and not tiene_fecha:
+        return 'crear', 'dato'
+    if tiene_fecha:
+        return 'crear', 'tarea'
+    if CREAR.search(t):
+        return 'crear', None
+    return 'no_entendido', None

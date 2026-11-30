@@ -1,0 +1,18 @@
+{% extends "cuentas/base_simple.html" %}
+{% block titulo %}Crear cuenta{% endblock %}
+{% block formulario %}
+<h1 class="text-2xl font-extrabold text-primary-900 dark:text-white">Crear cuenta</h1>
+<p class="mt-1 text-sm text-gray-500">Eres la CEO de muchas cosas. Empecemos.</p>
+<form method="post" class="mt-6 space-y-4">{% csrf_token %}
+  {% for f in form %}
+    {% if f.name == 'acepto' %}
+      <label class="flex items-start gap-2 text-sm">{{ f }} <span>Acepto la <a href="{% url 'privacidad' %}" target="_blank" class="underline">política de tratamiento de datos</a>.</span></label>
+    {% else %}
+      <div><label for="{{ f.id_for_label }}" class="block mb-1.5 text-sm font-medium">{{ f.label }}</label>{{ f }}</div>
+    {% endif %}
+    {% for e in f.errors %}<p class="text-xs text-red-600">{{ e }}</p>{% endfor %}
+  {% endfor %}
+  <button class="w-full boton">Crear mi cuenta</button>
+  <p class="text-sm text-gray-500">¿Ya tienes cuenta? <a href="{% url 'entrar' %}" class="font-medium text-primary-700 hover:underline dark:text-primary-300">Entrar</a></p>
+</form>
+{% endblock %}

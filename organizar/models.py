@@ -1,0 +1,223 @@
+"""Todo lo que la persona organiza. Un solo modelo Registro para lo que tiene fecha (especificación v2), así el reloj
+de avisos, el calendario y las consultas recorren una sola tabla. Contacto, Cosa y Aviso vienen de AcompañApp."""
+from datetime import datetime, time, timedelta
+from zoneinfo import ZoneInfo
+
+from dateutil.rrule import rrulestr
+from django.conf import settings
+from django.core.exceptions import ValidationError
+from django.db import models
+from django.utils import timezone
+
+
+def zona(usuario):
+    try:
+        return ZoneInfo(usuario.zona_horaria or settings.TIME_ZONE)
+    except Exception:
+        return ZoneInfo(settings.TIME_ZONE)
+
+
+class Contacto(models.Model):
+    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='contactos')
+    nombre = models.CharField('nombre', max_length=80)
+    apodos = models.CharField('apodos o cómo le dices', max_length=160, blank=True, help_text='Separados por coma: mamá, la mona')
+    relacion = models.CharField('quién es', max_length=60, blank=True, help_text='Por ejemplo: mi hermano, mi socia')
+    telefono = models.CharField('celular', max_length=20, blank=True)
+    cumpleanos = models.DateField('cumpleaños', null=True, blank=True)
+    notas = models.TextField('notas', blank=True, help_text='Gustos, talla, alergias, ideas de regalo…')
+    creado = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['nombre']
+
+    def __str__(self):
+        return self.nombre
+
+    def nombres(self):
+        lista = [self.nombre, self.nombre.split()[0]] + [a.strip() for a in self.apodos.split(',') if a.strip()]
+        return list(dict.fromkeys(lista))
+
+    @property
+    def iniciales(self):
+        return ''.join(p[0] for p in self.nombre.split()[:2]).upper()
+
+
+class Registro(models.Model):
+    TIPOS = [('cita', 'Cita'), ('tarea', 'Tarea'), ('pago', 'Pago'), ('cumpleanos', 'Cumpleaños'),
+             ('medicamento', 'Medicamento'), ('dato', 'Dato')]
+    ORIGENES = [('reglas', 'Reglas'), ('ia', 'IA de respaldo'), ('manual', 'Manual')]
+    AVISO_POR_TIPO = {'pago': 1440, 'cita': 60, 'cumpleanos': 10080, 'medicamento': 0, 'tarea': 0, 'dato': 0}
+    ICONO = {'cita': 'calendario', 'tarea': 'check', 'pago': 'billete', 'cumpleanos': 'regalo', 'medicamento': 'pastilla', 'dato': 'nota'}
+    COLOR = {'cita': 'blue', 'tarea': 'slate', 'pago': 'amber', 'cumpleanos': 'pink', 'medicamento': 'emerald', 'dato': 'gray'}
+
+    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='registros')
+    tipo = models.CharField(max_length=12, choices=TIPOS, default='tarea')
+    titulo = models.CharField('qué es', max_length=160)
+    nota = models.TextField('nota', blank=True)
+    inicio = models.DateTimeField('fecha y hora', null=True, blank=True, help_text='Vacío = sin fecha todavía')
+    todo_el_dia = models.BooleanField('todo el día', default=False)
+    hora_aproximada = models.BooleanField('hora aproximada', default=False)
+    repeticion = models.CharField('repetición (RRULE)', max_length=200, blank=True)
+    aviso_antes = models.PositiveIntegerField('avisar antes (minutos)', default=0)
+    avisar = models.BooleanField('avisar en el celular', default=True)
+    fecha_limite = models.DateField('fecha límite', null=True, blank=True)
+    monto = models.DecimalField('monto (pesos)', max_digits=14, decimal_places=0, null=True, blank=True)
+    personas = models.ManyToManyField(Contacto, blank=True, related_name='registros')
+    hecho_en = models.DateTimeField('hecho', null=True, blank=True)
+    frase_original = models.TextField('lo que dijo la persona', blank=True)
+    origen = models.CharField(max_length=8, choices=ORIGENES, default='manual')
+    creado = models.DateTimeField(auto_now_add=True)
+    actualizado = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['inicio', 'creado']
+        indexes = [models.Index(fields=['usuario', 'tipo']), models.Index(fields=['usuario', 'inicio'])]
+
+    def __str__(self):
+        return self.titulo
+
+    def clean(self):
+        if self.repeticion:
+            try:
+                rrulestr(self.repeticion, dtstart=datetime(2026, 1, 1))
+            except Exception:
+                raise ValidationError({'repeticion': 'La repetición no es válida.'})
+        if self.repeticion and not self.inicio:
+            raise ValidationError({'inicio': 'Para repetir hace falta una primera fecha.'})
+
+    # ---------- Ocurrencias ----------
+    def _local(self):
+        tz = zona(self.usuario)
+        return timezone.localtime(self.inicio, tz).replace(tzinfo=None), tz
+
+    def ocurrencias(self, desde, hasta):
+        """Fechas y horas (con zona) de cada vez que ocurre entre desde y hasta (datetimes con zona)."""
+        if not self.inicio:
+            return []
+        if not self.repeticion:
+            return [self.inicio] if desde <= self.inicio < hasta else []
+        base, tz = self._local()
+        try:
+            regla = rrulestr(self.repeticion, dtstart=base)
+        except Exception:
+            return [self.inicio] if desde <= self.inicio < hasta else []
+        d = timezone.localtime(desde, tz).replace(tzinfo=None)
+        h = timezone.localtime(hasta, tz).replace(tzinfo=None)
+        return [x.replace(tzinfo=tz) for x in regla.between(d - timedelta(seconds=1), h, inc=True) if d <= x < h][:500]
+
+    def proxima(self, desde=None):
+        desde = desde or timezone.now()
+        if self.todo_el_dia:
+            desde = desde - timedelta(hours=23, minutes=59)
+        if not self.inicio:
+            return None
+        if not self.repeticion:
+            return self.inicio if self.inicio >= desde else None
+        base, tz = self._local()
+        try:
+            x = rrulestr(self.repeticion, dtstart=base).after(timezone.localtime(desde, tz).replace(tzinfo=None), inc=True)
+        except Exception:
+            return None
+        return x.replace(tzinfo=tz) if x else None
+
+    def momento_aviso(self, ocurrencia):
+        """Cuándo se avisa "a la hora": los de todo el día, a las 8 de la mañana."""
+        if self.todo_el_dia:
+            tz = zona(self.usuario)
+            return datetime.combine(timezone.localtime(ocurrencia, tz).date(), time(8, 0), tzinfo=tz)
+        return ocurrencia
+
+    @property
+    def icono(self):
+        return self.ICONO.get(self.tipo, 'nota')
+
+    @property
+    def color(self):
+        return self.COLOR.get(self.tipo, 'gray')
+
+    @property
+    def repite(self):
+        return bool(self.repeticion)
+
+    def repeticion_texto(self):
+        from asistente.textos import rrule_en_palabras
+        return rrule_en_palabras(self.repeticion)
+
+
+class Aviso(models.Model):
+    """Cada aviso que se manda por una ocurrencia (y si la persona marcó "Ya lo hice"). Como en AcompañApp."""
+    registro = models.ForeignKey(Registro, on_delete=models.CASCADE, related_name='avisos')
+    ocurrencia = models.DateTimeField()
+    previo = models.DateTimeField('aviso previo enviado', null=True, blank=True)
+    enviado = models.DateTimeField('aviso a la hora enviado', null=True, blank=True)
+    resultado = models.CharField(max_length=20, blank=True)
+    hecho = models.DateTimeField('marcó hecho', null=True, blank=True)
+
+    class Meta:
+        unique_together = [('registro', 'ocurrencia')]
+        ordering = ['-ocurrencia']
+
+
+class Enlace(models.Model):
+    """Mis descubrimientos: restaurantes, Reels, viajes, eventos. Título, imagen y sitio se leen de OpenGraph."""
+    CATEGORIAS = [('restaurante', 'Restaurante'), ('viaje', 'Viaje o lugar'), ('evento', 'Evento'), ('video', 'Video o Reel'),
+                  ('compra', 'Compra'), ('leer', 'Para leer'), ('otro', 'Otro')]
+    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='enlaces')
+    url = models.URLField(max_length=600)
+    titulo = models.CharField(max_length=200, blank=True)
+    descripcion = models.TextField(blank=True)
+    imagen = models.URLField(max_length=600, blank=True)
+    sitio = models.CharField(max_length=100, blank=True)
+    categoria = models.CharField(max_length=12, choices=CATEGORIAS, default='otro')
+    lugar = models.CharField('ciudad o lugar', max_length=80, blank=True)
+    nota = models.TextField(blank=True)
+    creado = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-creado']
+
+    def __str__(self):
+        return self.titulo or self.url
+
+
+class Cosa(models.Model):
+    """"¿Dónde dejé…?" Copiado de AcompañApp."""
+    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='cosas')
+    nombre = models.CharField('qué', max_length=60)
+    lugar = models.CharField('dónde está', max_length=240)
+    actualizado = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['nombre']
+
+    def __str__(self):
+        return self.nombre
+
+
+class Correccion(models.Model):
+    """Cada vez que la persona corrige el borrador: la lista de trabajo semanal para mejorar las reglas."""
+    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name='+')
+    frase = models.TextField()
+    propuesto = models.JSONField()
+    guardado = models.JSONField()
+    campos = models.CharField('campos que cambió', max_length=200)
+    origen = models.CharField(max_length=8)
+    creada = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-creada']
+        verbose_name_plural = 'correcciones'
+
+
+class Suscripcion(models.Model):
+    """Un navegador o celular donde la persona activó los avisos (Web Push)."""
+    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='suscripciones')
+    endpoint = models.TextField(unique=True)
+    p256dh = models.CharField(max_length=200)
+    auth = models.CharField(max_length=100)
+    nombre = models.CharField(max_length=120, blank=True)
+    creada = models.DateTimeField(auto_now_add=True)
+    activa = models.BooleanField(default=True)
+
+    def __str__(self):
+        return self.nombre or self.endpoint[:40]

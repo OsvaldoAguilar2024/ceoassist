@@ -1,0 +1,14 @@
+{% extends "cuentas/base_simple.html" %}
+{% block titulo %}Entrar{% endblock %}
+{% block formulario %}
+<h1 class="text-2xl font-extrabold text-primary-900 dark:text-white">Entrar</h1>
+<p class="mt-1 text-sm text-gray-500">Bienvenida de nuevo.</p>
+<form method="post" class="mt-6 space-y-4">{% csrf_token %}
+  {% if form.errors %}<div class="p-3 text-sm text-red-800 rounded-lg bg-red-50">El correo o la contraseña no coinciden.</div>{% endif %}
+  <div><label for="id_username" class="block mb-1.5 text-sm font-medium">Correo</label><input type="email" name="username" id="id_username" autocomplete="email" required class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-primary-500 focus:border-primary-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:text-white" value="{{ form.username.value|default:'' }}"></div>
+  <div><label for="id_password" class="block mb-1.5 text-sm font-medium">Contraseña</label><input type="password" name="password" id="id_password" autocomplete="current-password" required class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-primary-500 focus:border-primary-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:text-white"></div>
+  <input type="hidden" name="next" value="{{ next }}">
+  <button class="w-full boton">Entrar</button>
+  <p class="text-sm text-gray-500">¿Aún no tienes cuenta? <a href="{% url 'crear_cuenta' %}" class="font-medium text-primary-700 hover:underline dark:text-primary-300">Crear cuenta</a></p>
+</form>
+{% endblock %}

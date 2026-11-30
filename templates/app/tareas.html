@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block titulo %}Pendientes{% endblock %}
+{% block contenido %}
+<div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+  <div><h1 class="text-2xl font-extrabold text-primary-900 dark:text-white">Pendientes</h1><p class="text-sm text-gray-500">Tareas, llamadas y compromisos por cumplir.</p></div>
+  <a href="{% url 'registro_nuevo' %}?tipo=tarea&volver={% url 'tareas' %}" class="boton">+ Tarea</a>
+</div>
+<div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+  <section class="tarjeta"><h3 class="mb-1 text-lg font-bold">Con fecha</h3>{% if items %}<ul class="divide-y divide-plata-200 dark:divide-gray-700">{% for x in items %}{% include "_item.html" with mostrar_fecha=1 %}{% endfor %}</ul>{% else %}<p class="py-4 text-sm text-gray-500">Nada pendiente.</p>{% endif %}</section>
+  <section class="space-y-4">
+    <div class="tarjeta"><h3 class="mb-2 text-lg font-bold">Sin fecha</h3>{% if sin_fecha %}<ul class="divide-y divide-plata-200 dark:divide-gray-700">{% for r in sin_fecha %}<li class="flex items-center gap-3 py-2.5"><button type="button" data-hecho="{{ r.id }}" class="w-6 h-6 border-2 rounded-full border-plata-400 hover:border-primary-700" aria-label="Marcar hecho"></button><a href="{% url 'registro' r.id %}?volver={% url 'tareas' %}" class="text-sm">{{ r.titulo }}{% if r.fecha_limite %}<span class="block text-xs text-gray-500">A más tardar {{ r.fecha_limite|date:"j \d\e F" }}</span>{% endif %}</a></li>{% endfor %}</ul>{% else %}<p class="text-sm text-gray-500">Nada.</p>{% endif %}</div>
+    {% if hechas %}<div class="tarjeta"><h3 class="mb-2 text-lg font-bold">Hechas hace poco</h3><ul class="space-y-1">{% for r in hechas %}<li class="flex items-center gap-2 text-sm text-gray-500"><button type="button" data-hecho="{{ r.id }}" data-deshacer="1" class="w-5 h-5 rounded-full bg-primary-900 text-white text-[10px]">✓</button><span class="line-through">{{ r.titulo }}</span></li>{% endfor %}</ul></div>{% endif %}
+  </section>
+</div>
+{% endblock %}

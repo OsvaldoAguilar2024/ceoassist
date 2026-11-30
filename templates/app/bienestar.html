@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block titulo %}Mi bienestar{% endblock %}
+{% block contenido %}
+<div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+  <div><h1 class="text-2xl font-extrabold text-primary-900 dark:text-white">Mi bienestar</h1><p class="text-sm text-gray-500">Recordatorios de medicamentos según la pauta que tú registras. No reemplaza a tu médico ni cambia tratamientos.</p></div>
+  <a href="{% url 'registro_nuevo' %}?tipo=medicamento&volver={% url 'bienestar' %}" class="boton">+ Medicamento</a>
+</div>
+{% if not user.salud_autorizada_en %}
+<div class="p-4 mb-4 text-sm rounded-lg bg-primary-50 text-primary-900 dark:bg-gray-800 dark:text-primary-200">Para guardar medicamentos necesito tu autorización para tratar datos de salud. <form method="post" action="{% url 'ajustes_salud' %}" class="inline">{% csrf_token %}<button class="font-semibold underline">Autorizar</button></form></div>
+{% endif %}
+{% include "app/_lista.html" with titulo_proximos="Próximas tomas (2 semanas)" vacio="Dime “tomar losartán todos los días a las 7 de la mañana”." %}
+{% endblock %}

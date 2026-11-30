@@ -1,0 +1,97 @@
+{% extends "base.html" %}{% load static %}
+{% block titulo %}Mi asistente{% endblock %}
+{% block contenido %}
+<div class="grid grid-cols-1 gap-4 xl:grid-cols-3">
+  {# ---------- Mi asistente: la puerta de entrada ---------- #}
+  <section class="xl:col-span-2 xl:self-start overflow-hidden rounded-2xl marino-degradado text-white shadow-lg" id="hablar">
+    <div class="p-5 sm:p-8">
+      <div class="flex items-start justify-between gap-4">
+        <div>
+          <p class="text-sm text-plata-300">{{ hoy_texto }}</p>
+          <h1 class="mt-1 text-2xl sm:text-3xl font-extrabold texto-plata">{{ saludo }}.</h1>
+          <p class="mt-2 text-plata-200">{% if pendientes_hoy %}Hoy tienes {{ pendientes_hoy }} cosa{{ pendientes_hoy|pluralize }} pendiente{{ pendientes_hoy|pluralize }}. {% endif %}Cuéntame qué necesitas organizar.</p>
+        </div>
+        <img src="{% static 'marca/simbolo.png' %}" alt="" class="hidden sm:block w-16 h-16 rounded-xl opacity-90">
+      </div>
+
+      <form id="asistente" class="mt-6" autocomplete="off">
+        <label for="frase" class="sr-only">¿Qué necesitas organizar?</label>
+        <div class="flex items-center gap-2 p-2 bg-white rounded-2xl shadow-inner dark:bg-gray-800">
+          <button type="button" id="microfono" class="shrink-0 inline-flex items-center justify-center w-12 h-12 rounded-xl marino-degradado text-white hover:opacity-90 focus:ring-4 focus:ring-plata-300" aria-label="Hablar">
+            {% include "_icono.html" with i="microfono" c="w-6 h-6" %}
+          </button>
+          <input id="frase" name="frase" type="text" class="flex-1 min-w-0 border-0 bg-transparent text-gray-900 placeholder-gray-400 focus:ring-0 text-base dark:text-white" placeholder="Ej.: recuérdame pagar la luz el 15 de cada mes por 180 mil" maxlength="600">
+          <button type="submit" class="shrink-0 inline-flex items-center justify-center w-12 h-12 rounded-xl bg-plata-200 text-primary-900 hover:bg-plata-300" aria-label="Enviar">
+            {% include "_icono.html" with i="enviar" c="w-6 h-6" %}
+          </button>
+        </div>
+      </form>
+      <div id="escuchando" class="hidden mt-3 flex items-center gap-3 text-plata-200">
+        <span class="onda text-plata-300"><span></span><span></span><span></span><span></span><span></span></span>
+        <span id="escuchandoTexto">Te escucho…</span>
+        <button type="button" id="listo" class="ml-auto text-sm underline">Listo</button>
+      </div>
+      <div class="flex flex-wrap gap-2 mt-4" id="ejemplos">
+        {% for e in ejemplos|slice:":4" %}<button type="button" class="px-3 py-1.5 text-xs rounded-full bg-white/10 hover:bg-white/20 text-plata-100" data-ejemplo="{{ e }}">{{ e }}</button>{% endfor %}
+      </div>
+    </div>
+    <div id="resultado" class="hidden bg-white text-gray-900 dark:bg-gray-800 dark:text-white"></div>
+  </section>
+
+  {# ---------- Resumen ---------- #}
+  <section class="grid grid-cols-2 gap-4 xl:grid-cols-1">
+    <a href="{% url 'pagos' %}" class="tarjeta block hover:border-plata-400">
+      <div class="flex items-center justify-between"><p class="text-sm text-gray-500 dark:text-gray-400">Pagos próximos 30 días</p><span class="p-2 rounded-lg bg-amber-50 text-amber-700">{% include "_icono.html" with i="billete" %}</span></div>
+      <p class="mt-2 text-2xl font-bold font-marca text-primary-900 dark:text-white">{{ total_pagos|default:"$0" }}</p>
+      <p class="text-xs text-gray-500">{{ n_pagos }} pago{{ n_pagos|pluralize }} pendiente{{ n_pagos|pluralize }}</p>
+    </a>
+    <a href="{% url 'agenda' %}" class="tarjeta block hover:border-plata-400">
+      <div class="flex items-center justify-between"><p class="text-sm text-gray-500 dark:text-gray-400">Próximos 7 días</p><span class="p-2 rounded-lg bg-primary-50 text-primary-800">{% include "_icono.html" with i="calendario" %}</span></div>
+      <p class="mt-2 text-2xl font-bold font-marca text-primary-900 dark:text-white">{{ proximos|length }}</p>
+      <p class="text-xs text-gray-500">compromisos agendados</p>
+    </a>
+    <div class="col-span-2 xl:col-span-1 tarjeta">
+      <div class="flex items-center justify-between mb-1"><h3 class="font-bold">Avisos en este celular</h3>{% include "_icono.html" with i="campana" c="w-5 h-5 text-plata-600" %}</div>
+      <p class="text-sm text-gray-500 dark:text-gray-400" id="estadoAvisos">{% if tiene_avisos %}Activos. Te aviso aunque la app esté cerrada.{% else %}Actívalos para que te recuerde aunque no tengas la app abierta.{% endif %}</p>
+      <button type="button" class="mt-3 boton w-full" id="activarAvisos">{% include "_icono.html" with i="campana" c="w-4 h-4" %} {% if tiene_avisos %}Activar también aquí{% else %}Activar avisos{% endif %}</button>
+    </div>
+  </section>
+</div>
+
+<div class="grid grid-cols-1 gap-4 mt-4 lg:grid-cols-2 xl:grid-cols-3">
+  <section class="tarjeta">
+    <div class="flex items-center justify-between mb-2"><h3 class="text-lg font-bold">Hoy</h3><a href="{% url 'registro_nuevo' %}" class="text-sm font-medium text-primary-700 hover:underline dark:text-primary-300">+ Agregar</a></div>
+    {% if de_hoy %}<ul class="divide-y divide-plata-200 dark:divide-gray-700">{% for x in de_hoy %}{% include "_item.html" %}{% endfor %}</ul>
+    {% else %}<p class="py-6 text-sm text-center text-gray-500">Nada para hoy. ¡Disfruta!</p>{% endif %}
+  </section>
+
+  <section class="tarjeta">
+    <div class="flex items-center justify-between mb-2"><h3 class="text-lg font-bold">Lo que viene</h3><a href="{% url 'agenda' %}" class="text-sm font-medium text-primary-700 hover:underline dark:text-primary-300">Ver agenda</a></div>
+    {% if proximos %}<ul class="divide-y divide-plata-200 dark:divide-gray-700">{% for x in proximos %}{% include "_item.html" with mostrar_fecha=1 %}{% endfor %}</ul>
+    {% else %}<p class="py-6 text-sm text-center text-gray-500">No hay nada agendado esta semana.</p>{% endif %}
+  </section>
+
+  <section class="space-y-4">
+    <div class="tarjeta">
+      <div class="flex items-center justify-between mb-2"><h3 class="text-lg font-bold">Cumpleaños</h3><a href="{% url 'cumpleanos' %}" class="text-sm font-medium text-primary-700 hover:underline dark:text-primary-300">Ver todos</a></div>
+      {% if cumples %}<ul class="divide-y divide-plata-200 dark:divide-gray-700">{% for x in cumples %}
+        <li class="flex items-center gap-3 py-2.5"><span class="flex items-center justify-center w-9 h-9 rounded-full bg-pink-50 text-pink-700">{% include "_icono.html" with i="regalo" c="w-4 h-4" %}</span><div class="min-w-0"><p class="text-sm font-semibold truncate">{{ x.titulo }}</p><p class="text-xs text-gray-500">{{ x.fecha_texto|capfirst }}</p></div></li>
+      {% endfor %}</ul>{% else %}<p class="py-3 text-sm text-gray-500">Dime “el cumpleaños de mi mamá es el 15 de febrero” y te aviso una semana antes.</p>{% endif %}
+    </div>
+    {% if sin_fecha %}
+    <div class="tarjeta">
+      <h3 class="mb-2 text-lg font-bold">Pendientes sin fecha</h3>
+      <ul class="space-y-2">{% for r in sin_fecha %}<li><a href="{% url 'registro' r.id %}" class="flex items-center gap-2 text-sm hover:underline">{% include "_icono.html" with i="check" c="w-4 h-4 text-plata-500" %}{{ r.titulo }}{% if r.fecha_limite %}<span class="ml-auto text-xs text-gray-500">antes del {{ r.fecha_limite|date:"j M" }}</span>{% endif %}</a></li>{% endfor %}</ul>
+    </div>
+    {% endif %}
+  </section>
+</div>
+
+{% if not n_registros %}
+<div class="mt-4 tarjeta plata-degradado border-0">
+  <h3 class="text-lg font-bold text-primary-900">¿Cómo empiezo?</h3>
+  <p class="mt-1 text-sm text-primary-900/80">Háblame o escríbeme como le hablarías a una asistente: yo entiendo la fecha, la hora, si se repite y cuánto es. Antes de guardar te muestro lo que entendí para que lo confirmes.</p>
+  <div class="flex flex-wrap gap-2 mt-3">{% for e in ejemplos %}<button type="button" class="px-3 py-1.5 text-xs rounded-full bg-white text-primary-900 hover:bg-plata-100" data-ejemplo="{{ e }}">{{ e }}</button>{% endfor %}</div>
+</div>
+{% endif %}
+{% endblock %}

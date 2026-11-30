@@ -1,0 +1,59 @@
+"""Todo vive bajo /ceoassist (oatech.com.co/ceoassist). La raíz solo redirige, por si alguien entra a la dirección de Railway."""
+from django.conf import settings
+from django.contrib import admin
+from django.contrib.auth import views as auth_views
+from django.urls import include, path
+from django.views.generic import RedirectView
+
+from organizar import api, views
+
+admin.site.site_header = 'CEO Assistant · equipo'
+admin.site.site_title = 'CEO Assistant'
+
+app = [
+    path('', views.inicio, name='inicio'),
+    path('agenda/', views.agenda, name='agenda'),
+    path('pagos/', views.pagos, name='pagos'),
+    path('cumpleanos/', views.cumpleanos, name='cumpleanos'),
+    path('bienestar/', views.bienestar, name='bienestar'),
+    path('tareas/', views.tareas, name='tareas'),
+    path('descubrimientos/', views.descubrimientos, name='descubrimientos'),
+    path('descubrimientos/<int:pk>/borrar', views.enlace_borrar, name='enlace_borrar'),
+    path('memoria/', views.memoria, name='memoria'),
+    path('memoria/cosa/<int:pk>/borrar', views.cosa_borrar, name='cosa_borrar'),
+    path('contactos/nuevo', views.contacto, name='contacto_nuevo'),
+    path('contactos/<int:pk>', views.contacto, name='contacto'),
+    path('contactos/<int:pk>/borrar', views.contacto_borrar, name='contacto_borrar'),
+    path('registro/nuevo', views.registro, name='registro_nuevo'),
+    path('registro/<int:pk>', views.registro, name='registro'),
+    path('registro/<int:pk>/borrar', views.registro_borrar, name='registro_borrar'),
+    path('ajustes/', views.ajustes, name='ajustes'),
+    path('ajustes/salud', views.salud, name='ajustes_salud'),
+    path('ajustes/exportar', views.exportar, name='exportar'),
+    path('ajustes/borrar-cuenta', views.borrar_cuenta, name='borrar_cuenta'),
+    path('equipo/', views.equipo, name='equipo'),
+    path('privacidad/', views.privacidad, name='privacidad'),
+
+    path('entrar/', auth_views.LoginView.as_view(template_name='cuentas/entrar.html', redirect_authenticated_user=True), name='entrar'),
+    path('salir/', auth_views.LogoutView.as_view(), name='salir'),
+    path('crear-cuenta/', views.crear_cuenta, name='crear_cuenta'),
+
+    path('api/entender', api.entender),
+    path('api/guardar', api.guardar),
+    path('api/hecho', api.hecho),
+    path('api/escuchar', api.escuchar),
+    path('api/vapid', api.vapid),
+    path('api/suscripcion', api.suscripcion),
+    path('api/probar-aviso', api.probar_aviso),
+
+    path('manifest.webmanifest', views.manifiesto),
+    path('sw.js', views.sw),
+    path('salud', views.salud_servidor),
+    path('admin/', admin.site.urls),
+]
+
+urlpatterns = [
+    path(settings.PREFIJO.strip('/') + '/', include(app)),
+    path('salud', views.salud_servidor),
+    path('', RedirectView.as_view(url=settings.PREFIJO + '/', permanent=False)),
+]

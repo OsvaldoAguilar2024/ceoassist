@@ -1,0 +1,160 @@
+"""El flujo de una frase (especificación v2): segmentar → normalizar → fechas → entidades → intención → (IA de respaldo) → borrador.
+
+Una sola petición por frase: el navegador manda el texto y recibe el borrador "Esto entendí" o la respuesta a la consulta.
+Sin IA tarda milisegundos.
+"""
+import re
+from datetime import datetime, time
+
+from django.utils import timezone
+
+from . import entidades as ent_mod
+from . import fechas as fechas_mod
+from .intencion import intencion
+from .normalizar import normalizar, sin_tildes
+from .segmentar import segmentar
+from .textos import fecha_texto, hora_texto, minutos_texto, pesos, rrule_en_palabras
+
+ORDEN = re.compile(r'^\s*(?:(?:por favor|porfa|oye|oiga|hola|asistente|clara)\s*,?\s*)*'
+                   r'(?:(?:recuerdame|recuerdeme|recordarme|me recuerdas|me recuerda|recordar|no me dejes olvidar|no se me puede olvidar|no me puedo olvidar|'
+                   r'que no se me olvide|no olvides|agendame|agenda|agendar|anotame|anota|apuntame|apunta|guardame|guarda|programame|programa|ponme|pon|'
+                   r'crea|crear|agrega|agregar|registra|necesito|quiero|tengo que|debo|hay que)\b\s*)+'
+                   r'(?:(?:que|de|del|la|el|una|un|lo|por favor)\b\s*)*')
+SOBRANTE_FIN = re.compile(r'(?:\s+|^)(?:el|la|los|las|a|al|de|del|en|para|por|que|y|con|a las|a la|el dia|este|esta|desde|hasta|antes de|antes del|cada|todos los|avisame|recuerdamelo|me avisas|es|son|sera|era|queda)\s*$')
+SOBRANTE_INI = re.compile(r'^(?:y|que|de|el|la|para|por)\s+')
+PISTA_FECHA = re.compile(r'\b(quincena|semana|mes|antes de|despues de|proxim\w*|fin de|navidad|ano nuevo|semana santa|puente|vacaciones|'
+                         r'cuando|apenas|primeros dias|ultimos dias|inicio de|principio de|mitad de)\b')
+
+
+def _limpiar_titulo(original, tramos):
+    t = list(original)
+    for a, b in tramos:
+        for i in range(a, min(b, len(t))):
+            t[i] = ' '
+    titulo = ' '.join(''.join(t).split())
+    base = sin_tildes(titulo)
+    m = ORDEN.match(base)
+    if m and m.end() < len(titulo):
+        titulo = titulo[m.end():]
+    for _ in range(4):
+        b = sin_tildes(titulo)
+        m = SOBRANTE_FIN.search(b)
+        if m and m.start() > 0:
+            titulo = titulo[:m.start()]
+        m = SOBRANTE_INI.match(sin_tildes(titulo))
+        if m:
+            titulo = titulo[m.end():]
+    titulo = titulo.strip(' ,.;:-')
+    return titulo[:1].upper() + titulo[1:] if titulo else ''
+
+
+def _contactos(usuario):
+    return [(c.id, c.nombres()) for c in usuario.contactos.all()]
+
+
+def _medicamentos(usuario):
+    return list(usuario.registros.filter(tipo='medicamento').values_list('titulo', flat=True)[:30])
+
+
+def analizar(frase, ahora, contactos=(), medicamentos=()):
+    """Una parte de la frase → borrador por reglas (sin IA ni base de datos). Se puede probar sin Django."""
+    normal, montos_palabras = normalizar(frase)
+    f = fechas_mod.extraer(normal, ahora)
+    e = ent_mod.extraer(frase, normal, montos_palabras, contactos, f.tramos, medicamentos)
+    compacta = ' '.join(normal.split())
+    accion, tipo = intencion(compacta, tiene_fecha=bool(f.fecha or f.repeticion or f.fecha_limite), tiene_monto=bool(e.montos))
+    tramos = list(f.tramos)
+    # El monto sale del título, con el "por" o "de" que lo precede
+    for a, b, _ in e.montos:
+        pre = re.search(r'(?:\b(?:por|de|son|valor|con)\s+)$', normal[:a])
+        tramos.append((pre.start() if pre else a, b))
+    b = {
+        'accion': accion, 'tipo': tipo, 'titulo': _limpiar_titulo(frase, tramos) or frase.strip(),
+        'fecha': f.fecha.isoformat() if f.fecha else None, 'hora': f.hora.strftime('%H:%M') if f.hora else None,
+        'hora_aproximada': f.hora_aproximada, 'hora_supuesta': f.hora_supuesta, 'repeticion': f.repeticion or None,
+        'aviso_antes': f.aviso_antes, 'fecha_limite': f.fecha_limite.isoformat() if f.fecha_limite else None,
+        'monto': e.monto, 'personas': [p[2] for p in e.personas], 'pregunta': f.sin_fecha or None,
+        'dudas': list(f.dudas), 'origen': 'reglas', 'frase': frase.strip(), 'salud': e.salud,
+        'mascara': ent_mod.enmascarar(frase, e), 'pista_fecha': bool(PISTA_FECHA.search(compacta)) and not f.fecha,
+        'marcas_personas': {f'[PERSONA_{i}]': p[3] for i, p in enumerate(e.personas, 1)},
+    }
+    return completar(b)
+
+
+def completar(b):
+    """Valores por tipo: cumpleaños cada año, avisos por defecto, todo el día, preguntas que faltan."""
+    tipo = b.get('tipo')
+    if tipo == 'cumpleanos' and not b.get('repeticion'):
+        b['repeticion'] = 'FREQ=YEARLY'
+    if tipo == 'medicamento' and b.get('hora') and not b.get('repeticion'):
+        b['dudas'].append('¿Es todos los días? Si es así, elige "todos los días" en repetición.')
+    if b.get('aviso_antes') is None:
+        from organizar.models import Registro
+        b['aviso_antes'] = Registro.AVISO_POR_TIPO.get(tipo or 'tarea', 0)
+    if b.get('fecha_limite') and not b.get('fecha') and tipo != 'dato':
+        b['fecha'] = b['fecha_limite']  # se agenda el último día para poder avisar
+        if not b.get('aviso_antes'):
+            b['aviso_antes'] = 1440
+    b['todo_el_dia'] = bool(b.get('fecha') and not b.get('hora'))
+    if tipo == 'cita' and b.get('fecha') and not b.get('hora') and not b.get('pregunta'):
+        b['pregunta'] = '¿A qué hora es?'
+    if tipo == 'pago' and not b.get('fecha') and not b.get('fecha_limite') and not b.get('pregunta'):
+        b['pregunta'] = '¿Para qué día es el pago?'
+    if tipo == 'cumpleanos' and not b.get('fecha') and not b.get('pregunta'):
+        b['pregunta'] = '¿Qué día es el cumpleaños?'
+    if not tipo and not b.get('pregunta'):
+        b['pregunta'] = '¿Es una cita, una tarea, un pago o un dato para guardar?'
+    if b.get('hora_supuesta'):
+        b['dudas'].append(f'Puse la hora en la tarde ({b["hora"]}). Si es en la mañana, cámbiala.')
+    b['dudas'] = list(dict.fromkeys(b.get('dudas') or []))
+    return b
+
+
+def describir(b, hoy):
+    """Texto corto para la tarjeta: "Pago · el 15 de cada mes · $180.000 · te aviso un día antes"."""
+    partes = []
+    if b.get('repeticion'):
+        partes.append(rrule_en_palabras(b['repeticion']))
+        if b.get('fecha'):
+            partes.append('desde ' + fecha_texto(datetime.fromisoformat(b['fecha']).date(), hoy))
+    elif b.get('fecha'):
+        partes.append(fecha_texto(datetime.fromisoformat(b['fecha']).date(), hoy))
+    if b.get('hora'):
+        hh = time.fromisoformat(b['hora'])
+        partes.append(('hacia las ' if b.get('hora_aproximada') else 'a las ') + hora_texto(hh))
+    if b.get('fecha_limite'):
+        partes.append('a más tardar ' + fecha_texto(datetime.fromisoformat(b['fecha_limite']).date(), hoy))
+    if b.get('monto'):
+        partes.append(pesos(b['monto']))
+    if (b.get('fecha') or b.get('fecha_limite')) and b.get('tipo') != 'dato':
+        partes.append('te aviso ' + minutos_texto(b.get('aviso_antes') or 0))
+    return ' · '.join(partes)
+
+
+def entender(usuario, frase, ahora=None):
+    """Punto de entrada: devuelve {'accion': 'crear', 'borradores': [...]} o {'accion': 'consultar', ...}."""
+    from organizar.models import zona
+    tz = zona(usuario)
+    ahora = timezone.localtime(ahora or timezone.now(), tz).replace(tzinfo=None, second=0, microsecond=0)
+    frase = (frase or '').strip()[:600]
+    if not frase:
+        return {'accion': 'no_entendido', 'respuesta': 'No escuché nada. Intenta de nuevo.'}
+    contactos, meds = _contactos(usuario), _medicamentos(usuario)
+    partes = segmentar(frase)
+    primera = analizar(partes[0], ahora, contactos, meds)
+    if primera['accion'] == 'consultar' and len(partes) == 1:
+        from .consultas import responder
+        return responder(usuario, frase, ahora)
+    borradores = [primera] + [analizar(p, ahora, contactos, meds) for p in partes[1:]]
+    from .respaldo import completar_con_ia
+    for i, b in enumerate(borradores):
+        if b['accion'] == 'consultar':
+            b['accion'], b['tipo'] = 'crear', b['tipo'] or 'tarea'
+        necesita = (not b['tipo']) or (b['pista_fecha'] and not b['pregunta'])
+        if necesita and not b['salud']:
+            borradores[i] = completar_con_ia(usuario, b, ahora)
+    for b in borradores:
+        b['resumen'] = describir(b, ahora.date())
+        for k in ('mascara', 'pista_fecha', 'marcas_personas'):
+            b.pop(k, None)
+    return {'accion': 'crear', 'borradores': borradores}

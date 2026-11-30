@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block titulo %}Equipo{% endblock %}
+{% block contenido %}
+<h1 class="mb-4 text-2xl font-extrabold text-primary-900 dark:text-white">Equipo · cómo va el motor de frases</h1>
+<div class="grid grid-cols-2 gap-4 mb-4 md:grid-cols-5">
+  <div class="tarjeta"><p class="text-sm text-gray-500">Usuarios</p><p class="text-2xl font-bold">{{ usuarios }}</p></div>
+  <div class="tarjeta"><p class="text-sm text-gray-500">Por reglas (7 días)</p><p class="text-2xl font-bold">{{ origenes.reglas|default:0 }}</p></div>
+  <div class="tarjeta"><p class="text-sm text-gray-500">Con IA (7 días)</p><p class="text-2xl font-bold">{{ origenes.ia|default:0 }}</p></div>
+  <div class="tarjeta"><p class="text-sm text-gray-500">Llamadas a la IA</p><p class="text-2xl font-bold">{{ ia_semana }}</p></div>
+  <div class="tarjeta"><p class="text-sm text-gray-500">Tokens (7 días)</p><p class="text-2xl font-bold">{{ tokens_semana }}</p></div>
+</div>
+<div class="grid grid-cols-1 gap-4 xl:grid-cols-2">
+  <section class="tarjeta overflow-x-auto"><h3 class="mb-2 text-lg font-bold">Correcciones (lista de trabajo semanal)</h3>
+    <table class="w-full text-sm text-left"><thead class="text-xs text-gray-500 uppercase"><tr><th class="py-2">Frase</th><th>Cambió</th><th>Origen</th></tr></thead><tbody>
+    {% for c in correcciones %}<tr class="border-t border-plata-200 dark:border-gray-700"><td class="py-2 pr-3">{{ c.frase }}</td><td class="pr-3">{{ c.campos }}</td><td>{{ c.origen }}</td></tr>{% empty %}<tr><td colspan="3" class="py-4 text-gray-500">Sin correcciones todavía.</td></tr>{% endfor %}
+    </tbody></table></section>
+  <section class="tarjeta overflow-x-auto"><h3 class="mb-2 text-lg font-bold">Lo que salió a la IA</h3>
+    <table class="w-full text-sm text-left"><thead class="text-xs text-gray-500 uppercase"><tr><th class="py-2">Texto enviado</th><th>¿Sirvió?</th><th>Tokens</th></tr></thead><tbody>
+    {% for l in llamadas %}<tr class="border-t border-plata-200 dark:border-gray-700"><td class="py-2 pr-3">{{ l.enviado }}</td><td class="pr-3">{{ l.valida|yesno:"sí,no" }}</td><td>{{ l.tokens }}</td></tr>{% empty %}<tr><td colspan="3" class="py-4 text-gray-500">Ninguna llamada todavía.</td></tr>{% endfor %}
+    </tbody></table></section>
+</div>
+{% endblock %}

@@ -1,0 +1,120 @@
+from datetime import datetime
+
+from django import forms
+from django.contrib.auth import get_user_model
+from django.contrib.auth.forms import UserCreationForm
+from django.utils import timezone
+
+from asistente.textos import rrule_en_palabras
+
+from .models import Contacto, Cosa, Enlace, Registro, zona
+
+CLASE = ('bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-primary-500 focus:border-primary-500 '
+         'block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:text-white')
+REPETICIONES = [('', 'No se repite'), ('FREQ=DAILY', 'Todos los días'), ('FREQ=WEEKLY', 'Cada semana'),
+                ('FREQ=WEEKLY;INTERVAL=2', 'Cada quince días'), ('FREQ=MONTHLY', 'Cada mes (mismo día)'), ('FREQ=YEARLY', 'Cada año')]
+AVISOS = [(0, 'A la hora'), (15, '15 minutos antes'), (30, '30 minutos antes'), (60, '1 hora antes'), (120, '2 horas antes'),
+          (1440, '1 día antes'), (2880, '2 días antes'), (10080, '1 semana antes')]
+
+
+class Estilo:
+    def __init__(self, *a, **k):
+        super().__init__(*a, **k)
+        for f in self.fields.values():
+            w = f.widget
+            if isinstance(w, forms.CheckboxInput):
+                w.attrs['class'] = 'w-4 h-4 border-gray-300 rounded bg-gray-50 focus:ring-3 focus:ring-primary-300'
+            elif isinstance(w, forms.CheckboxSelectMultiple):
+                continue
+            else:
+                w.attrs['class'] = CLASE
+
+
+class RegistroForm(Estilo, forms.ModelForm):
+    fecha = forms.DateField(label='Fecha', required=False, widget=forms.DateInput(attrs={'type': 'date'}))
+    hora = forms.TimeField(label='Hora', required=False, widget=forms.TimeInput(attrs={'type': 'time'}))
+    repeticion = forms.ChoiceField(label='Repetición', choices=REPETICIONES, required=False)
+    aviso_antes = forms.TypedChoiceField(label='Avisarme', choices=AVISOS, coerce=int, initial=0)
+
+    class Meta:
+        model = Registro
+        fields = ['tipo', 'titulo', 'fecha', 'hora', 'repeticion', 'aviso_antes', 'avisar', 'monto', 'fecha_limite', 'personas', 'nota']
+        widgets = {'fecha_limite': forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'), 'nota': forms.Textarea(attrs={'rows': 3}),
+                   'personas': forms.CheckboxSelectMultiple}
+
+    def __init__(self, *a, usuario=None, **k):
+        super().__init__(*a, **k)
+        self.usuario = usuario
+        self.fields['personas'].queryset = Contacto.objects.filter(usuario=usuario)
+        self.fields['personas'].required = False
+        r = self.instance
+        if r and r.repeticion and r.repeticion not in dict(REPETICIONES):
+            self.fields['repeticion'].choices = REPETICIONES + [(r.repeticion, rrule_en_palabras(r.repeticion).capitalize())]
+        if r and r.aviso_antes not in dict(AVISOS):
+            self.fields['aviso_antes'].choices = AVISOS + [(r.aviso_antes, f'{r.aviso_antes} minutos antes')]
+        if r and r.pk and r.inicio:
+            local = timezone.localtime(r.inicio, zona(usuario))
+            self.initial['fecha'] = local.date()
+            self.initial['hora'] = None if r.todo_el_dia else local.time()
+
+    def clean(self):
+        c = super().clean()
+        if c.get('repeticion') and not c.get('fecha'):
+            self.add_error('fecha', 'Para repetir hace falta la primera fecha.')
+        return c
+
+    def save(self, commit=True):
+        r = super().save(commit=False)
+        r.usuario = self.usuario
+        f, h = self.cleaned_data.get('fecha'), self.cleaned_data.get('hora')
+        r.repeticion = self.cleaned_data.get('repeticion') or ''
+        r.todo_el_dia = bool(f and not h)
+        r.inicio = datetime.combine(f, h or datetime.min.time(), tzinfo=zona(self.usuario)) if f else None
+        if not r.pk:
+            r.origen = 'manual'
+        if commit:
+            r.save()
+            self.save_m2m()
+        return r
+
+
+class ContactoForm(Estilo, forms.ModelForm):
+    class Meta:
+        model = Contacto
+        fields = ['nombre', 'apodos', 'relacion', 'telefono', 'cumpleanos', 'notas']
+        widgets = {'cumpleanos': forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'), 'notas': forms.Textarea(attrs={'rows': 3})}
+
+
+class CosaForm(Estilo, forms.ModelForm):
+    class Meta:
+        model = Cosa
+        fields = ['nombre', 'lugar']
+
+
+class EnlaceForm(Estilo, forms.ModelForm):
+    class Meta:
+        model = Enlace
+        fields = ['url', 'categoria', 'lugar', 'nota']
+        widgets = {'nota': forms.Textarea(attrs={'rows': 2})}
+
+
+class RegistroUsuarioForm(Estilo, UserCreationForm):
+    acepto = forms.BooleanField(label='Acepto la política de tratamiento de datos', required=True)
+
+    class Meta:
+        model = get_user_model()
+        fields = ['nombre', 'correo']
+
+
+ZONAS = [('America/Bogota', 'Colombia (Bogotá)'), ('America/Mexico_City', 'México (CDMX)'), ('America/Lima', 'Perú (Lima)'),
+         ('America/Panama', 'Panamá'), ('America/Guayaquil', 'Ecuador'), ('America/Caracas', 'Venezuela'), ('America/Santiago', 'Chile'),
+         ('America/Argentina/Buenos_Aires', 'Argentina'), ('America/New_York', 'EE. UU. (Este)'), ('America/Los_Angeles', 'EE. UU. (Pacífico)'),
+         ('Europe/Madrid', 'España')]
+
+
+class PerfilForm(Estilo, forms.ModelForm):
+    zona_horaria = forms.ChoiceField(label='Zona horaria', choices=ZONAS)
+
+    class Meta:
+        model = get_user_model()
+        fields = ['nombre', 'trato', 'celular', 'zona_horaria']

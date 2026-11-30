@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block titulo %}Mis descubrimientos{% endblock %}
+{% block contenido %}
+<div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+  <div><h1 class="text-2xl font-extrabold text-primary-900 dark:text-white">Mis descubrimientos</h1><p class="text-sm text-gray-500">Restaurantes, lugares, viajes, Reels y enlaces para revisar con calma.</p></div>
+  <button data-modal-target="nuevoEnlace" data-modal-toggle="nuevoEnlace" class="boton" type="button">+ Guardar enlace</button>
+</div>
+<div class="flex flex-wrap items-center gap-2 mb-4">
+  <a href="?" class="etiqueta py-1.5 px-3 {% if not cat %}bg-primary-900 text-white{% else %}bg-white border border-plata-300{% endif %}">Todos</a>
+  {% for v, t in categorias %}<a href="?c={{ v }}" class="etiqueta py-1.5 px-3 {% if cat == v %}bg-primary-900 text-white{% else %}bg-white border border-plata-300 dark:bg-gray-800{% endif %}">{{ t }}</a>{% endfor %}
+  <form class="ml-auto"><input name="q" value="{{ q }}" placeholder="Buscar…" class="bg-white border border-plata-300 text-sm rounded-lg p-2 dark:bg-gray-800 dark:border-gray-600"></form>
+</div>
+{% if enlaces %}
+<div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">{% for e in enlaces %}
+  <article class="overflow-hidden bg-white border border-plata-200 rounded-xl shadow-sm dark:bg-gray-800 dark:border-gray-700 flex flex-col">
+    <a href="{{ e.url }}" target="_blank" rel="noopener" class="block aspect-[16/9] bg-plata-100 dark:bg-gray-700">{% if e.imagen %}<img src="{{ e.imagen }}" alt="" class="object-cover w-full h-full" loading="lazy" referrerpolicy="no-referrer">{% else %}<div class="flex items-center justify-center h-full text-plata-500">{% include "_icono.html" with i="enlace" c="w-10 h-10" %}</div>{% endif %}</a>
+    <div class="flex flex-col flex-1 p-4">
+      <p class="text-xs text-plata-600">{{ e.get_categoria_display }}{% if e.sitio %} · {{ e.sitio }}{% endif %}{% if e.lugar %} · {{ e.lugar }}{% endif %}</p>
+      <a href="{{ e.url }}" target="_blank" rel="noopener" class="mt-1 font-semibold hover:underline line-clamp-2">{{ e.titulo|default:e.url }}</a>
+      {% if e.descripcion %}<p class="mt-1 text-sm text-gray-500 line-clamp-2">{{ e.descripcion }}</p>{% endif %}
+      {% if e.nota %}<p class="mt-2 text-sm italic">“{{ e.nota }}”</p>{% endif %}
+      <form method="post" action="{% url 'enlace_borrar' e.id %}" class="pt-3 mt-auto text-right">{% csrf_token %}<button class="text-xs text-gray-500 hover:text-red-600">Borrar</button></form>
+    </div>
+  </article>{% endfor %}</div>
+{% else %}
+<div class="py-12 text-center tarjeta"><p class="text-gray-500">Pega aquí el enlace de un restaurante, un Reel o un viaje, o dímelo en Mi asistente: “guarda https://…”.</p></div>
+{% endif %}
+
+<div id="nuevoEnlace" tabindex="-1" aria-hidden="true" class="hidden overflow-y-auto fixed top-0 right-0 left-0 z-50 justify-center items-center w-full md:inset-0 h-full max-h-full">
+  <div class="relative p-4 w-full max-w-lg max-h-full"><div class="relative bg-white rounded-xl shadow dark:bg-gray-800 p-5">
+    <h3 class="mb-3 text-lg font-bold">Guardar un enlace</h3>
+    <form method="post" class="space-y-3">{% csrf_token %}
+      {% for f in form %}<div><label class="block mb-1 text-sm font-medium">{{ f.label }}</label>{{ f }}{% for e in f.errors %}<p class="mt-1 text-xs text-red-600">{{ e }}</p>{% endfor %}</div>{% endfor %}
+      <div class="flex gap-2"><button class="boton">Guardar</button><button type="button" class="boton-claro" data-modal-hide="nuevoEnlace">Cancelar</button></div>
+    </form>
+  </div></div>
+</div>
+{% endblock %}
