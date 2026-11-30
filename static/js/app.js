@@ -73,9 +73,17 @@
   document.querySelectorAll('[data-ejemplo]').forEach((b) => b.addEventListener('click', () => { campo.value = b.dataset.ejemplo; porVoz = false; enviar(); }));
   form.addEventListener('submit', (e) => { e.preventDefault(); porVoz = false; enviar(); });
 
+  // Habla y devuelve una promesa que se cumple cuando termina (o a los 6 s como máximo).
   function decir(texto) {
-    if (!porVoz || !('speechSynthesis' in window)) return;
-    try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(texto); u.lang = 'es-CO'; u.rate = 1.02; speechSynthesis.speak(u); } catch (_) {}
+    if (!porVoz || !('speechSynthesis' in window)) return Promise.resolve();
+    return new Promise((listo) => {
+      const fin = setTimeout(listo, 6000);
+      try {
+        speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(texto); u.lang = 'es-CO'; u.rate = 1.02;
+        u.onend = u.onerror = () => { clearTimeout(fin); listo(); };
+        speechSynthesis.speak(u);
+      } catch (_) { clearTimeout(fin); listo(); }
+    });
   }
 
   async function enviar() {
@@ -174,9 +182,10 @@
     try {
       await post('/api/guardar', { borradores, propuestos, autorizo_salud: !!($('autorizoSalud') && $('autorizoSalud').checked) });
       mostrar(`<div class="p-5 flex items-center gap-3"><span class="flex items-center justify-center w-8 h-8 rounded-full bg-primary-900 text-white"><svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><path d="M5 13l4 4L19 7"/></svg></span><p class="font-medium">Listo, quedó guardado. Yo te aviso.</p></div>`);
-      decir('Listo. Yo te aviso.');
       campo.value = '';
-      setTimeout(() => location.reload(), 1300);
+      // Recargar solo cuando termine de hablar, para no cortar la frase ni mover la pantalla a mitad.
+      await Promise.all([decir('Listo. Yo te aviso.'), new Promise((r) => setTimeout(r, 1500))]);
+      location.reload();
     } catch (err) {
       boton.disabled = false; boton.textContent = 'Sí, guardar';
       if (err.datos && err.datos.pide_salud && !$('autorizoSalud')) {

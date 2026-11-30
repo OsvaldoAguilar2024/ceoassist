@@ -21,10 +21,17 @@
     try { if (localStorage.getItem('color-theme') === 'dark' || (!('color-theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.classList.add('dark'); } catch (_) {}
     window.CEO = { prefijo: '{{ PREFIJO }}', csrf: '{{ csrf_token }}' };
   </script>
+  <style>
+    /* iPhone con la app instalada: la barra de estado (hora, batería) va encima de la página. */
+    :root { --arriba: env(safe-area-inset-top, 0px); }
+    #barraSuperior { padding-top: var(--arriba); }
+    #cuerpoApp, #sidebar { padding-top: calc(60px + var(--arriba)) !important; }
+    #hablar { scroll-margin-top: calc(70px + var(--arriba)); }
+  </style>
 </head>
 <body class="h-full bg-plata-50 dark:bg-gray-900 antialiased text-gray-900 dark:text-gray-100">
 {% block cuerpo %}
-<nav class="fixed z-30 w-full bg-white/95 backdrop-blur border-b border-plata-200 dark:bg-gray-800 dark:border-gray-700">
+<nav id="barraSuperior" class="fixed z-30 w-full bg-white/95 backdrop-blur border-b border-plata-200 dark:bg-gray-800 dark:border-gray-700">
   <div class="px-3 py-2.5 lg:px-5 lg:pl-3">
     <div class="flex items-center justify-between">
       <div class="flex items-center justify-start">
@@ -61,7 +68,7 @@
   </div>
 </nav>
 
-<div class="flex pt-[60px] overflow-hidden">
+<div id="cuerpoApp" class="flex pt-[60px] overflow-hidden">
   <aside id="sidebar" class="fixed top-0 left-0 z-40 w-64 h-screen pt-[60px] transition-transform -translate-x-full lg:translate-x-0" aria-label="Menú">
     <div class="h-full flex flex-col marino-degradado border-r border-primary-800">
       <div class="flex-1 px-3 pt-5 pb-4 overflow-y-auto">
