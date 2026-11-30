@@ -70,7 +70,7 @@ def _numeros(t):
         if clase is None:
             i += 1
             continue
-        total, actual, j, uso_mult, previa, solo_cifras = 0, 0, i, False, None, True
+        total, actual, j, uso_mult, previa, solo_cifras, ult = 0, 0, i, False, None, True, 0
         while j < len(fichas):
             w = fichas[j][2]
             if w == 'y' and previa == 'd' and j + 1 < len(fichas) and _valor_palabra(fichas[j + 1][2])[0] == 'u':
@@ -96,6 +96,7 @@ def _numeros(t):
                     total = (total + (actual or 1)) * v
                     actual = 0
                 uso_mult = True
+                ult = v
             else:
                 if previa == 'n':
                     break
@@ -106,6 +107,9 @@ def _numeros(t):
         if j == i:
             i += 1
             continue
+        if uso_mult and previa == 'm' and ult >= 1000 and j + 1 < len(fichas) and fichas[j][2] == 'y' and fichas[j + 1][2] == 'medio':
+            actual += ult // 2  # "un millón y medio", "2 millones y medio"
+            j += 2
         valor = total + actual
         ini, fin = fichas[i][0], fichas[j - 1][1]
         texto = str(valor)

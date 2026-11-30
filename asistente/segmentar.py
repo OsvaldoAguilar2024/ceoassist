@@ -9,9 +9,14 @@ VERBO = (r'(?:recuerdame|recordarme|agenda|agendame|anota|anotame|apunta|guarda|
 INFINITIVO = r'(?:\w+(?:ar|er|ir)(?:le|la|lo|les|me|se|nos)?\b)'
 # Con "y también / además / ah, y / luego" ya se sabe que viene otra orden: cualquier verbo en infinitivo la empieza.
 # Con un simple "y" solo se corta antes de un verbo de intención conocido (así "leche y pan" no se parte).
-VERBO_Y = (r'(?:agendar(?:le)?|programar|pagar(?:le|la|lo)?|transferir(?:le)?|enviar(?:le)?|mandar(?:le)?|llevar(?:le)?|llamar(?:le)?|preparar|pedir|cotizar|felicitar|'
-           r'comprar(?:le)?|recoger|revisar|confirmar|imprimir|reservar|renovar)\b|' + VERBO)
-CONECTOR = re.compile(r'(?:,\s*|\s+)(?:(?:y tambien|y ademas|ademas|ah,? y|y luego|y despues|tambien)\s+(?=' + INFINITIVO + r'|' + VERBO + r')|y\s+(?=' + VERBO_Y + r'))')
+VERBO_INF = (r'(?:agendar(?:le)?|programar|pagar(?:le|la|lo)?|transferir(?:le)?|enviar(?:le)?|mandar(?:le)?|llevar(?:le)?|llamar(?:le)?|preparar|pedir|cotizar|felicitar|'
+           r'comprar(?:le)?|recoger|revisar|confirmar|imprimir|reservar|renovar)\b')
+VERBO_Y = VERBO_INF + '|' + VERBO
+EVENTO = r'(?:almuerzo|cena|desayuno|clase|examen|consulta|junta|entrevista|vuelo|control|cafe|cumpleanos|cita|reunion|llamada|partido|misa|visita)\b'
+CONECTOR = re.compile(r'(?:,\s*|\s+)(?:(?:y tambien|y ademas|ademas|ah,? y|y luego|y despues|y de paso|de paso|tambien|luego|despues)\s+(?=' + INFINITIVO + r'|' + VERBO + r'|' + EVENTO + r')|y\s+(?=' + VERBO_Y + r'))'
+                      r'|,\s*(?!pagar(?:le|la|lo)\b)(?=' + VERBO_INF + r')'
+                      r'|\s+y\s+(?=(?:el |para el )?(?:lunes|martes|miercoles|jueves|viernes|sabado|domingo|manana|hoy|pasado manana) ' + INFINITIVO + r')'
+                      r'|\s+y\s+(?=a las? \w+ (?:' + EVENTO + r'|' + VERBO_INF + r'))')
 CONECTOR_PUNTO = re.compile(r'[.;]\s+(?=\S)')
 
 

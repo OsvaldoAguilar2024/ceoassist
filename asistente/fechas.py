@@ -15,6 +15,7 @@ CODIGO = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU']
 MESES = {'enero': 1, 'febrero': 2, 'marzo': 3, 'abril': 4, 'mayo': 5, 'junio': 6, 'julio': 7, 'agosto': 8,
          'septiembre': 9, 'setiembre': 9, 'octubre': 10, 'noviembre': 11, 'diciembre': 12}
 MES_RE = r'(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre)'
+MESES_NOMBRE = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
 ORDINAL = {'primer': 1, 'primero': 1, 'primera': 1, 'segundo': 2, 'segunda': 2, 'tercer': 3, 'tercero': 3, 'tercera': 3,
            'cuarto': 4, 'cuarta': 4, 'ultimo': -1, 'ultima': -1, 'penultimo': -2}
 ORD_RE = r'(primer|primero|primera|segundo|segunda|tercer|tercero|tercera|cuarto|cuarta|ultimo|ultima|penultimo)'
@@ -165,6 +166,7 @@ def _hora(h, mi, ep=None, ap=None):
 def extraer(t, ahora):
     """t = frase normalizada; ahora = datetime local de la persona."""
     hoy = ahora.date()
+    t = re.sub(r'(?<=\ba la )una\b', '1  ', t)  # "a la una" = 1 (mismo largo)
     x = _Texto(t)
     r = Resultado()
 
@@ -203,7 +205,12 @@ def extraer(t, ahora):
         r.fecha = _proximo_nth(hoy, d, n)
         x.usar(*m.span())
         break
-    for m in x.buscar(r'\b(?:el |los )?(\d{1,2}) (?:de )?(?:cada mes|todos los meses|de cada mes)\b|\b(?:cada|todos los) (\d{1,2}) (?:de cada mes|del mes)?\b(?! (?:horas?|dias?|semanas?|meses|minutos?))'):
+    for m in x.buscar(r'\b(?:el |los )?(primero|ultimo dia|ultimo) (?:de cada mes|de todos los meses|de mes)\b'):
+        r.repeticion = 'FREQ=MONTHLY;BYMONTHDAY=' + ('1' if m.group(1) == 'primero' else '-1')
+        r.fecha = _dia_del_mes(hoy, 1) if m.group(1) == 'primero' else date(hoy.year, hoy.month, calendar.monthrange(hoy.year, hoy.month)[1])
+        x.usar(*m.span())
+        break
+    for m in x.buscar(r'\b(?:el |los )?(\d{1,2}) (?:de )?(?:cada mes|todos los meses|de cada mes)\b|\b(?:cada|todos los) (\d{1,2})(?: (?:de cada mes|del mes))?\b(?! (?:horas?|dias?|semanas?|meses|minutos?))'):
         d = int(m.group(1) or m.group(2))
         if 1 <= d <= 31:
             r.repeticion = f'FREQ=MONTHLY;BYMONTHDAY={d}'
@@ -268,8 +275,8 @@ def extraer(t, ahora):
         r.fecha = cuando.date()
         x.usar(*m.span())
     patrones_hora = [
-        (r'\b(?:a las?|a eso de las?|tipo|como a las?|sobre las?|para las?|desde las?)?\s*(\d{1,2})(?::(\d{2}))?\s*(?:y (media|cuarto)|menos cuarto)?\s*' + EP, True),
-        (r'\b(?:a las?|a eso de las?|tipo|como a las?|sobre las?|para las?)\s+(\d{1,2})(?::(\d{2}))?(?:\s*(?:y (media|cuarto)|(menos cuarto)))?(?!\s*(?:de (?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)|dias|semanas|meses|horas|mil|pesos|/))', False),
+        (r'\b(?:a las?|a eso de las?|tipo|como a las?|sobre las?|para las?|desde las?)?\s*(\d{1,2})(?::(\d{2}))?\s*(?:y (media|cuarto|veinticinco|veinte|diez|cinco|\d{2})|menos cuarto)?\s*' + EP, True),
+        (r'\b(?:a las?|a eso de las?|tipo|como a las?|sobre las?|para las?)\s+(\d{1,2})(?::(\d{2}))?(?:\s*(?:y (media|cuarto|veinticinco|veinte|diez|\d{2})|(menos cuarto)))?(?!\s*(?:de (?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)|dias|semanas|meses|horas|mil|pesos|/))', False),
         (r'\b(\d{1,2}):(\d{2})\b', False),
     ]
     for patron, con_ep in patrones_hora:
@@ -280,6 +287,8 @@ def extraer(t, ahora):
                 mi = 30
             elif extra == 'cuarto':
                 mi = 15
+            elif extra:
+                mi = int(extra) if extra.isdigit() else {'cinco': 5, 'diez': 10, 'veinte': 20, 'veinticinco': 25}[extra]
             menos = 'menos cuarto' in m.group(0)
             gd = m.groupdict()
             hh, supuesta = _hora(h, mi, gd.get('ep'), gd.get('ap')) if con_ep else _hora(h, mi)
@@ -327,6 +336,9 @@ def extraer(t, ahora):
         else:
             f = _sumar_meses(hoy, 12 * n)
         fecha(f, m)
+    for m in x.buscar(r'\b(?:el )?' + DIA_RE + r' (?:de|en) (?:la )?(?:proxima|siguiente|otra) semana\b|\b(?:la )?(?:proxima|siguiente|otra) semana (?:el )?' + DIA_RE + r'\b|\bla semana (?:que viene|entrante) (?:el )?' + DIA_RE + r'\b'):
+        d = _dia(next(g for g in m.groups() if g))
+        fecha(_proximo_dia_semana(hoy, 0) + timedelta(days=d), m)
     for m in x.buscar(r'\b(?:la )?(proxima|siguiente) semana|la semana (?:que viene|entrante)\b'):
         fecha(_proximo_dia_semana(hoy, 0), m)
         r.dudas.append('Dijiste "la próxima semana": puse el lunes.')
@@ -336,8 +348,8 @@ def extraer(t, ahora):
     for m in x.buscar(r'\b(?:el )?(?:proximo trimestre|trimestre que viene|trimestre siguiente)\b'):
         fecha(_sumar_meses(hoy.replace(day=1, month=((hoy.month - 1) // 3) * 3 + 1), 3), m)
         r.dudas.append('Dijiste "el próximo trimestre": puse el primer día. Cámbialo si es otro día.')
-    for m in x.buscar(r'\b(?:el )?(?:(?:dia )?(\d{1,2}) de |(\d{1,2}) )' + MES_RE + r'(?: (?:de |del )?(20\d\d))?\b'):
-        d = int(m.group(1) or m.group(2))
+    for m in x.buscar(r'\b(?:el )?(?:(?:dia )?(\d{1,2}|primero) de |(\d{1,2}) )' + MES_RE + r'(?: (?:de |del )?(20\d\d))?\b'):
+        d = 1 if m.group(1) == 'primero' else int(m.group(1) or m.group(2))
         fecha(_fecha_con_mes(hoy, d, MESES[m.group(3)], int(m.group(4)) if m.group(4) else None), m)
     for m in x.buscar(r'\b(\d{1,2})/(\d{1,2})(?:/(\d{2,4}))?\b'):
         a = int(m.group(3)) if m.group(3) else None
@@ -348,7 +360,7 @@ def extraer(t, ahora):
         fecha(date(hoy.year, hoy.month, calendar.monthrange(hoy.year, hoy.month)[1]), m)
     for m in x.buscar(r'\bpasado manana\b'):
         fecha(hoy + timedelta(days=2), m)
-    for m in x.buscar(r'(?<!la )(?<!media )(?<!esta )(?<!por )(?<!de )\bmanana\b'):
+    for m in x.buscar(r'(?<!\bla )(?<!\bmedia )(?<!\besta )(?<!\bpor )(?<!\bde )\bmanana\b'):
         fecha(hoy + timedelta(days=1), m)
     for m in x.buscar(r'\b(?:hoy|el dia de hoy|esta (?=noche|tarde|manana))\b'):
         fecha(hoy, m)
@@ -363,7 +375,7 @@ def extraer(t, ahora):
             elif otra:
                 f = otra
         fecha(f, m)
-    for m in x.buscar(r'\b(?:el|para el|este|desde el) (?:dia )?(\d{1,2})\b(?! (?:de la|horas?|minutos?|dias?|semanas?|meses|mil|pesos|am|pm|y media|y cuarto))(?!:)'):
+    for m in x.buscar(r'\b(?:el|del|para el|este|desde el) (?:dia )?(\d{1,2})\b(?! (?:de la|horas?|minutos?|dias?|semanas?|meses|mil|pesos|am|pm|y media|y cuarto))(?!:)'):
         d = int(m.group(1))
         if 1 <= d <= 31:
             fecha(_dia_del_mes(hoy, d), m)

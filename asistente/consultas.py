@@ -54,7 +54,7 @@ ESTRUCTURA = set(('pago pagos pagar pague pagado debo deuda deudas vence vencen 
                   'viernes lunes martes miercoles jueves sabado domingo sigue lleva voy llevo mis mi tus tu '
                   'como resumen dia dias vienen viene vendran enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre '
                   'tomo tomar remedio remedios pastilla pastillas medicina vitamina vitaminas dime decir puedes sabes quiero favor porfa saber cuando cuales cual quien '
-                  'estan esta estoy semana proximos proximas siguientes ultimos algunos algunas ninguno ninguna nada agendados agendadas programados').split())
+                  'ahorita ahora oiga oye disculpe disculpa entonces pues ver ya vencer venciendo vencera venceran quedan queda cuantas cuantos estan esta estoy semana proximos proximas siguientes ultimos algunos algunas ninguno ninguna nada agendados agendadas programados').split())
 MOMENTO = (('manana', r'\b(en la manana|por la manana|de la manana|temprano)\b', 0, 12), ('tarde', r'\b(en la tarde|por la tarde|de la tarde)\b', 12, 19),
            ('noche', r'\b(en la noche|por la noche|de la noche)\b', 19, 24))
 
@@ -67,10 +67,17 @@ def _agenda(usuario, t, normal, ahora):
     from organizar.agenda import como_json, ocurrencias, rango_dias
     hoy = ahora.date()
     normal = re.sub(r'\bde (hoy|manana|pasado manana)\b', r'\1', normal)
+    t = re.sub(r'\b(?:ahorita|ahora|en este momento)\b', 'hoy', t)
+    normal = re.sub(r'\b(?:ahorita|ahora|en este momento)\b', 'hoy', normal)
+    # "qué debo hacer hoy" pregunta por todo lo de hoy, no solo por pagos
+    t = re.sub(r'\b(?:debo|tengo que|hay que|me toca|toca) hacer\b', 'que tengo', t)
+    normal = re.sub(r'\b(?:debo|tengo que|hay que|me toca|toca) hacer\b', 'que tengo', normal)
     tipos = [tp for tp, rx in TIPOS_PALABRAS if re.search(rx, t)]
     solo_pagos = tipos == ['pago']
     nombre = ETIQUETA.get(tipos[0], 'cosas') if len(tipos) == 1 else None
     f = fechas_mod.extraer(normal, ahora)
+    mm = re.search(r'\b(?:en|durante|para|de|del mes de)(?: el mes de)? ' + fechas_mod.MES_RE + r'\b(?! \d)', t)
+    mes_pedido = fechas_mod.MESES[mm.group(1)] if mm else None
     proximo_mes = bool(re.search(r'\b(proximo mes|mes que viene|mes siguiente)\b', t))
     sin_dia = not (f.fecha or f.fecha_limite) or proximo_mes
     # Palabras sueltas que piden algo concreto ("arriendo", "contador", "tarjeta visa")
@@ -136,6 +143,12 @@ def _agenda(usuario, t, normal, ahora):
         cuando = 'el próximo mes'
     elif re.search(r'\bmes\b', t):
         ini, fin, cuando = *rango_dias(usuario, hoy, monthrange(hoy.year, hoy.month)[1] - hoy.day + 1), 'este mes'
+    elif mes_pedido and not f.fecha:
+        n_mes = mes_pedido
+        anio = hoy.year + (1 if n_mes < hoy.month else 0)
+        primero = hoy if n_mes == hoy.month else hoy.replace(year=anio, month=n_mes, day=1)
+        ini, fin = rango_dias(usuario, primero, monthrange(primero.year, primero.month)[1] - primero.day + 1)
+        cuando = fechas_mod.MESES_NOMBRE[n_mes - 1]
     elif f.fecha:
         ini, fin = rango_dias(usuario, f.fecha, 1)
         cuando = fecha_texto(f.fecha, hoy)

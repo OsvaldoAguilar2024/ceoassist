@@ -51,7 +51,7 @@ RELACIONES = (r'mama|papa|madre|padre|hermano|hermana|esposo|esposa|marido|mujer
               r'amigo|amiga|socio|socia|jefe|jefa|asistente|secretaria|contador|contadora|abogado|abogada|conductor|chofer|'
               r'empleada|profesor|profesora|vecino|vecina|compadre|comadre')
 RELACION = re.compile(r'\b(mi|mis|a mi|de mi|con mi|para mi)\s+(' + RELACIONES + r')\b')
-CON_NOMBRE = re.compile(r'\b(?:con|a|de|para|llamar(?:le)? a|escribir(?:le)? a|cumpleanos de|cumple de)\s+$')
+CON_NOMBRE = re.compile(r'\b(?:con|a|de|para|llamar(?:le)? a|escribir(?:le)? a|cumpleanos de|cumple de)\s+(?:(?:el|la|los|las)\s+)?(?:(?:doctor|doctora|dr|dra|senor|senora|sr|sra|don|dona|profe|profesor|profesora|ingeniero|ingeniera|ing|licenciado|licenciada|lic|abogado|abogada|arquitecto|arquitecta|pastor|padre|madre|tio|tia)\s+)?$')
 NO_NOMBRES = {'el', 'la', 'los', 'las', 'mi', 'mis', 'un', 'una', 'hoy', 'manana', 'lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado',
               'domingo', 'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre',
               'diciembre', 'navidad', 'bogota', 'medellin', 'cali', 'cartagena', 'barranquilla', 'colombia', 'enel', 'claro', 'movistar',
@@ -87,8 +87,11 @@ def extraer(original, normal, montos_palabras, contactos=(), tramos_fecha=(), me
     for m in MONTO_PALABRA.finditer(normal):
         if libre(*m.span()):
             mult = {'mil': 1000, 'lucas': 1000, 'millon': 1_000_000, 'millones': 1_000_000, 'barras': 1_000_000}.get(m.group(2), 1)
-            e.montos.append((m.start(), m.end(), int(_numero(m.group(1)) * mult)))
-            usar(*m.span())
+            v, fin = _numero(m.group(1)) * mult, m.end()
+            if mult >= 1000 and normal[fin:fin + 8] == ' y medio':
+                v, fin = v + mult // 2, fin + 8
+            e.montos.append((m.start(), fin, int(v)))
+            usar(m.start(), fin)
     for m in MONTO_MIL_SOLO.finditer(normal):
         if libre(*m.span()):
             e.montos.append((m.start(), m.end(), 1000 if m.group(1) == 'mil' else 1_000_000))
