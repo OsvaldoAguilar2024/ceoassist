@@ -21,8 +21,8 @@ PREFIJO = '/' + os.environ.get('PREFIJO', 'ceoassist').strip('/')
 DOMINIOS = [d.strip() for d in os.environ.get('DOMINIOS', 'oatech.com.co,www.oatech.com.co').split(',') if d.strip()]
 if os.environ.get('RAILWAY_PUBLIC_DOMAIN'):
     DOMINIOS.append(os.environ['RAILWAY_PUBLIC_DOMAIN'])
-ALLOWED_HOSTS = DOMINIOS + ['localhost', '127.0.0.1', '.railway.internal', '.up.railway.app', 'healthcheck.railway.app']
-CSRF_TRUSTED_ORIGINS = [f'https://{d}' for d in DOMINIOS] + ['https://*.up.railway.app']
+ALLOWED_HOSTS = DOMINIOS + ['.oatech.com.co', 'localhost', '127.0.0.1', '.railway.internal', '.up.railway.app', 'healthcheck.railway.app']
+CSRF_TRUSTED_ORIGINS = [f'https://{d}' for d in DOMINIOS] + ['https://*.up.railway.app', 'https://*.oatech.com.co']
 
 SITIO_URL = os.environ.get('SITIO_URL') or ('http://localhost:8000' if DEBUG else 'https://oatech.com.co') + PREFIJO
 
