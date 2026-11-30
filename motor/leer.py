@@ -1,0 +1,84 @@
+"""'Léeme esto': la persona toma una foto (etiqueta, factura, carta, menú, letra pequeña) y CEO Assistant se la lee en voz alta.
+Copiado de AcompañApp (nucleo/leer.py). La foto se manda a la IA de Groq solo para leerla; no se guarda."""
+import base64
+import json
+import logging
+import re
+import urllib.error
+
+from django.conf import settings
+from django.contrib.auth.decorators import login_required
+from django.core.cache import cache
+from django.http import JsonResponse
+from django.utils import timezone
+from django.views.decorators.http import require_POST
+
+log = logging.getLogger(__name__)
+MAX_BYTES = 4 * 1024 * 1024
+VISION = ['qwen/qwen3.8-27b', 'meta-llama/llama-4-scout-17b-16e-instruct', 'meta-llama/llama-4-maverick-17b-128e-instruct']  # los que leen imágenes en Groq
+
+INSTRUCCIONES = """Eres el lector de CEO Assistant. Un usuario en Colombia te muestra una foto de algo que le cuesta leer (letra pequeña).
+Responde en español, en texto plano para leer en voz alta: sin asteriscos, sin viñetas, sin markdown. Trátalo de tú.
+Primero di en una frase qué es (por ejemplo: "Es una factura de la luz."). Luego lee lo importante tal como aparece:
+- Medicamento: nombre, concentración, cómo se toma y advertencias. Nunca cambies ni sugieras dosis.
+- Factura o recibo: de qué empresa, el valor a pagar y la fecha límite de pago.
+- Carta, mensaje, contrato o aviso: léelo completo.
+- Menú: los platos con sus precios.
+No inventes nada que no se vea. Si una parte no se lee bien, dilo. Si no hay texto, describe la imagen en una o dos frases."""
+
+
+def _modelo(clave):
+    from .ia import _pedir
+    ids = cache.get('groq-modelos-vision')
+    if ids is None:
+        ids = [m['id'] for m in _pedir('https://api.groq.com/openai/v1/models', clave).get('data', []) if m.get('active', True)]
+        cache.set('groq-modelos-vision', ids, 6 * 3600)
+    for m in VISION:
+        if m in ids:
+            return m
+    otro = next((i for i in ids if re.search(r'llama-4|vision|-vl|qwen3\.[6-9]|muse', i)), None)
+    if not otro:
+        log.warning('Groq no tiene modelos que lean imágenes. Disponibles: %s', ', '.join(ids))
+        raise RuntimeError('sin_modelo_vision')
+    return otro
+
+
+@login_required
+@require_POST
+def leer(request):
+    from .ia import URL, _log_error, _pedir
+    from .models import LlamadaIA
+    u = request.user
+    tipo = (request.content_type or '').split(';')[0].strip().lower()
+    datos = request.body
+    if not tipo.startswith('image/') or not datos or len(datos) > MAX_BYTES:
+        return JsonResponse({'error': 'No pude recibir la foto. Intenta tomarla otra vez.'}, status=400)
+    # Mismo cupo diario que la IA de respaldo (cada foto cuenta como una llamada)
+    if LlamadaIA.objects.filter(usuario=u, creada__date=timezone.localdate()).count() >= settings.IA_POR_DIA:
+        return JsonResponse({'error': 'Hoy ya usé mucho la inteligencia artificial. Mañana te leo más fotos.'}, status=429)
+    clave = getattr(settings, 'GROQ_API_KEY', '')
+    if not clave:
+        return JsonResponse({'error': 'El lector no está disponible en este momento.'}, status=503)
+    imagen = f'data:{tipo};base64,{base64.b64encode(datos).decode()}'
+    mensajes = [{'role': 'system', 'content': INSTRUCCIONES},
+                {'role': 'user', 'content': [{'type': 'text', 'text': 'Léeme esto, por favor.'},
+                                             {'type': 'image_url', 'image_url': {'url': imagen}}]}]
+    try:
+        modelo = _modelo(clave)
+        pide = {'model': modelo, 'messages': mensajes, 'temperature': 0, 'max_tokens': 900}
+        if 'qwen3' in modelo:
+            pide['reasoning_effort'] = 'none'  # que lea, sin "pensar" antes
+        j = _pedir(URL, clave, json.dumps(pide).encode())
+        tokens = int((j.get('usage') or {}).get('total_tokens') or 0)
+        texto = re.sub(r'<think>.*?</think>', '', j['choices'][0]['message']['content'] or '', flags=re.S).strip()
+    except urllib.error.HTTPError as e:
+        _log_error(e)
+        return JsonResponse({'error': 'No pude leer la foto en este momento. Intenta en un rato.'}, status=502)
+    except Exception as e:
+        log.warning('Léeme esto falló: %s', e)
+        return JsonResponse({'error': 'No pude leer la foto en este momento. Intenta en un rato.'}, status=502)
+    texto = re.sub(r'[*#_`]+', '', texto).strip() or 'No alcancé a ver texto en la foto. Tómala más cerca y con buena luz.'
+    log.info('Léeme esto: usuario %s, foto de %s KB, %s caracteres leídos con %s', u.pk, len(datos) // 1024, len(texto), modelo)
+    # Queda en el registro de llamadas a la IA (la foto no se guarda, solo el texto leído)
+    LlamadaIA.objects.create(usuario=u, enviado='📷 Léeme esta foto', respuesta=texto[:4000], valida=True, modelo=modelo, tokens=tokens)
+    return JsonResponse({'texto': texto})

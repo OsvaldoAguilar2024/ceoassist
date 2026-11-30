@@ -6,6 +6,7 @@ from django.urls import include, path
 from django.views.generic import RedirectView
 
 from organizar import api, views
+from motor import leer
 
 admin.site.site_header = 'CEO Assistant · equipo'
 admin.site.site_title = 'CEO Assistant'
@@ -42,6 +43,7 @@ app = [
     path('api/guardar', api.guardar),
     path('api/hecho', api.hecho),
     path('api/escuchar', api.escuchar),
+    path('api/leer', leer.leer),
     path('api/vapid', api.vapid),
     path('api/suscripcion', api.suscripcion),
     path('api/probar-aviso', api.probar_aviso),

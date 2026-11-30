@@ -103,6 +103,13 @@
   async function enviar() {
     const texto = campo.value.trim();
     if (!texto) { campo.focus(); return; }
+    if (/^(l[eé]e(me|lo)|l[eé]ame|me lees?|lee(r)? esto|l[eé]eme (esto|la|el|este|esta))/i.test(texto) && camLeer) {
+      campo.value = '';
+      mostrar(`<div class="p-5"><p class="mb-3">Tómale una foto a lo que quieres que te lea.</p><button type="button" class="boton" data-otra-foto>Tomar la foto</button></div>`);
+      resultado.querySelector('[data-otra-foto]').onclick = abrirCamara;
+      decir('Tómale una foto a lo que quieres que te lea.');
+      return;
+    }
     mostrar(`<div class="p-5 flex items-center gap-3 text-sm text-gray-500"><span class="onda text-primary-700"><span></span><span></span><span></span></span> Entendiendo…</div>`);
     try {
       const r = await post('/api/entender', { texto });
@@ -241,6 +248,59 @@
     r.onend = terminar;
     try { r.start(); } catch (_) { reco = null; cerrarCapa(); grabar(); }
   });
+
+  // ---------- Léeme esto (copiado de AcompañApp): una foto de la etiqueta, la factura o la carta, y te la leo en voz alta ----------
+  const camLeer = $('camLeer');
+  function abrirCamara() { try { speechSynthesis.cancel(); } catch (_) {} camLeer.value = ''; camLeer.click(); }
+  function achicarFoto(archivo) {
+    return new Promise((ok) => {
+      const img = new Image(), url = URL.createObjectURL(archivo);
+      img.onload = () => {
+        const max = 1600, k = Math.min(1, max / Math.max(img.width, img.height));
+        const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+        c.toBlob((b) => ok(b || archivo), 'image/jpeg', 0.85);
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); ok(archivo); };
+      img.src = url;
+    });
+  }
+  function pintarLectura(titulo, texto) {
+    mostrar(`<div class="p-5"><p class="mb-2 text-xs font-semibold tracking-wide uppercase text-plata-600">${esc(titulo)}</p>
+      <p class="text-lg leading-relaxed whitespace-pre-line">${esc(texto)}</p>
+      <div class="flex flex-wrap gap-2 mt-4"><button type="button" class="boton" data-releer>Escuchar otra vez</button>
+      <button type="button" class="boton-claro" data-callar>Detener</button><button type="button" class="boton-claro" data-otra-foto>Otra foto</button></div></div>`);
+    resultado.querySelector('[data-releer]').onclick = () => { porVoz = true; decir(texto); };
+    resultado.querySelector('[data-callar]').onclick = () => { try { speechSynthesis.cancel(); } catch (_) {} };
+    resultado.querySelector('[data-otra-foto]').onclick = abrirCamara;
+    porVoz = true; decir(texto);
+    resultado.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  async function leerFoto(archivo) {
+    mostrar(`<div class="p-5 flex items-center gap-3 text-sm text-gray-500"><span class="onda text-primary-700"><span></span><span></span><span></span></span> Un momento, estoy mirando la foto…</div>`);
+    let foto = archivo;
+    try { foto = await achicarFoto(archivo); } catch (_) {}
+    // Hasta 2 intentos: en iPhone a veces la conexión se corta justo al volver de la cámara ("Load failed")
+    for (let intento = 1; intento <= 2; intento++) {
+      const corte = new AbortController(), reloj = setTimeout(() => corte.abort(), 60000);
+      try {
+        const r = await fetch(P + '/api/leer', { method: 'POST', body: foto, signal: corte.signal, credentials: 'same-origin', headers: { 'X-CSRFToken': csrf(), 'Content-Type': foto.type || 'image/jpeg' } });
+        clearTimeout(reloj);
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok) { pintarLectura('No pude leerla', j.error || 'No pude leer la foto.'); return; }
+        pintarLectura('Esto dice', j.texto || 'No alcancé a ver texto en la foto.');
+        return;
+      } catch (_) {
+        clearTimeout(reloj);
+        if (intento < 2) await new Promise((ok) => setTimeout(ok, 1500));
+      }
+    }
+    pintarLectura('No pude leerla', 'Se cortó la conexión mientras leía la foto. Revisa el internet e intenta otra vez.');
+  }
+  if (camLeer) {
+    $('leeme').addEventListener('click', abrirCamara);
+    camLeer.addEventListener('change', (e) => { const f = e.target.files && e.target.files[0]; if (f) leerFoto(f); });
+  }
 
   // El micrófono de la barra de abajo empieza a escuchar de una vez (sin pasar por el de arriba).
   document.querySelectorAll('[data-hablar]').forEach((a) => a.addEventListener('click', (e) => {

@@ -1,30 +1,60 @@
 {% extends "base.html" %}
 {% block titulo %}Mi tiempo{% endblock %}
 {% block contenido %}
-<div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+<div class="flex flex-wrap items-center justify-between gap-3 mb-3">
   <div><h1 class="text-2xl font-extrabold text-primary-900 dark:text-white">Mi tiempo</h1><p class="text-sm text-gray-500">Citas, reuniones, pagos, cumpleaños y todo lo que tiene fecha.</p></div>
-  <div class="flex items-center gap-2">
-    <a href="?mes={{ anterior }}" class="boton-claro" aria-label="Mes anterior">‹</a>
-    <span class="px-2 font-marca font-bold">{{ titulo_mes }}</span>
-    <a href="?mes={{ siguiente }}" class="boton-claro" aria-label="Mes siguiente">›</a>
-    <a href="{% url 'registro_nuevo' %}?volver={% url 'agenda' %}" class="boton">+ Nuevo</a>
-  </div>
+  <a href="{% url 'registro_nuevo' %}?fecha={{ d|date:'Y-m-d' }}&volver={{ request.get_full_path|urlencode }}" class="boton">+ Nuevo</a>
 </div>
+
+{# Día / Semana / Mes (como AcompañApp) #}
+<div class="grid grid-cols-3 gap-1 p-1 mb-3 rounded-xl bg-plata-100 dark:bg-gray-800" role="tablist">
+  {% for v, t in vistas %}<a role="tab" aria-selected="{% if vista == v %}true{% else %}false{% endif %}" href="?vista={{ v }}&tipo={{ tipo }}" class="py-2 text-sm font-semibold text-center rounded-lg {% if vista == v %}bg-primary-900 text-white shadow{% else %}text-primary-900 dark:text-gray-300{% endif %}">{{ t }}</a>{% endfor %}
+</div>
+{# Filtro por tipo #}
+<div class="flex gap-2 pb-1 mb-3 overflow-x-auto" role="group" aria-label="Mostrar">
+  {% for c in chips %}<a href="?vista={{ vista }}&d={{ d|date:'Y-m-d' }}&tipo={{ c.clave }}" aria-pressed="{% if c.on %}true{% else %}false{% endif %}" class="shrink-0 px-3.5 py-1.5 text-sm font-semibold rounded-full border {% if c.on %}bg-primary-900 border-primary-900 text-white{% else %}bg-white border-plata-300 text-primary-900 dark:bg-gray-800 dark:border-gray-600 dark:text-gray-200{% endif %}">{{ c.nombre }}</a>{% endfor %}
+</div>
+{# Anterior / título / siguiente / hoy #}
+<div class="flex items-center gap-2 mb-4">
+  <a href="?vista={{ vista }}&d={{ antes }}&tipo={{ tipo }}" class="boton-claro" aria-label="Anterior">‹</a>
+  <h2 class="flex-1 text-lg font-bold text-center font-marca">{{ titulo_cal }}</h2>
+  <a href="?vista={{ vista }}&d={{ despues }}&tipo={{ tipo }}" class="boton-claro" aria-label="Siguiente">›</a>
+  {% if not es_hoy %}<a href="?vista={{ vista }}&tipo={{ tipo }}" class="boton">Hoy</a>{% endif %}
+</div>
+
 <div class="grid grid-cols-1 gap-4 xl:grid-cols-3">
-  <section class="xl:col-span-2 tarjeta !p-0 overflow-hidden">
-    <div class="grid grid-cols-7 text-xs font-semibold text-center text-plata-600 border-b border-plata-200 dark:border-gray-700">{% for d in dias_semana %}<div class="py-2">{{ d }}</div>{% endfor %}</div>
-    {% for semana in semanas %}<div class="grid grid-cols-7 border-b border-plata-200 last:border-0 dark:border-gray-700">{% for d in semana %}
-      <a href="{% url 'registro_nuevo' %}?fecha={{ d.fecha|date:'Y-m-d' }}&volver={% url 'agenda' %}" class="block min-h-[72px] sm:min-h-[96px] p-1.5 border-r border-plata-200 last:border-0 dark:border-gray-700 hover:bg-plata-50 dark:hover:bg-gray-700 {% if not d.del_mes %}bg-plata-50/60 text-gray-400 dark:bg-gray-900/40{% endif %}">
-        <span class="inline-flex items-center justify-center w-6 h-6 text-xs rounded-full {% if d.hoy %}bg-primary-900 text-white font-bold{% endif %}">{{ d.fecha.day }}</span>
-        <div class="mt-1 space-y-0.5">{% for x in d.items|slice:":3" %}<p class="truncate text-[10px] sm:text-[11px] px-1 rounded {% if x.tipo == 'pago' %}bg-amber-100 text-amber-900{% elif x.tipo == 'cumpleanos' %}bg-pink-100 text-pink-900{% elif x.tipo == 'cita' %}bg-primary-100 text-primary-900{% elif x.tipo == 'medicamento' %}bg-emerald-100 text-emerald-900{% else %}bg-plata-200 text-gray-800{% endif %} {% if x.hecho %}line-through opacity-60{% endif %}">{{ x.titulo }}</p>{% endfor %}
-        {% if d.items|length > 3 %}<p class="text-[10px] text-gray-500">+{{ d.items|length|add:"-3" }} más</p>{% endif %}</div>
-      </a>{% endfor %}</div>{% endfor %}
+  <section class="xl:col-span-2">
+  {% if vista == 'mes' %}
+    <div class="tarjeta !p-0 overflow-hidden">
+      <div class="grid grid-cols-7 text-xs font-semibold text-center text-plata-600 border-b border-plata-200 dark:border-gray-700">{% for n in dias_semana %}<div class="py-2">{{ n }}</div>{% endfor %}</div>
+      {% for semana in semanas %}<div class="grid grid-cols-7 border-b border-plata-200 last:border-0 dark:border-gray-700">{% for c in semana %}
+        <a href="?vista=dia&d={{ c.fecha|date:'Y-m-d' }}&tipo={{ tipo }}" aria-label="Ver el {{ c.largo }}" class="block min-h-[72px] sm:min-h-[96px] p-1.5 border-r border-plata-200 last:border-0 dark:border-gray-700 hover:bg-plata-50 dark:hover:bg-gray-700 {% if c.fuera %}bg-plata-50/60 text-gray-400 dark:bg-gray-900/40{% endif %} {% if c.pasado %}opacity-45{% endif %}">
+          <span class="inline-flex items-center justify-center w-6 h-6 text-xs rounded-full {% if c.hoy %}bg-primary-900 text-white font-bold{% endif %}">{{ c.fecha.day }}</span>
+          <div class="mt-1 space-y-0.5">{% for x in c.items|slice:":3" %}<p class="truncate text-[10px] sm:text-[11px] px-1 rounded {% if x.tipo == 'pago' %}bg-amber-100 text-amber-900{% elif x.tipo == 'cumpleanos' %}bg-pink-100 text-pink-900{% elif x.tipo == 'cita' %}bg-primary-100 text-primary-900{% elif x.tipo == 'medicamento' %}bg-emerald-100 text-emerald-900{% else %}bg-plata-200 text-gray-800{% endif %} {% if x.hecho %}line-through opacity-60{% endif %}">{{ x.titulo }}</p>{% endfor %}
+          {% if c.items|length > 3 %}<p class="text-[10px] text-gray-500">+{{ c.items|length|add:"-3" }} más</p>{% endif %}</div>
+        </a>{% endfor %}</div>{% endfor %}
+    </div>
+    <p class="mt-2 text-xs text-gray-500">Toca un día para ver su detalle.</p>
+  {% elif vista == 'semana' %}
+    <div class="space-y-3">{% for c in celdas %}
+      <div class="tarjeta {% if c.hoy %}ring-2 ring-primary-900 dark:ring-plata-300{% endif %}">
+        <div class="flex items-center justify-between mb-1">
+          <a href="?vista=dia&d={{ c.fecha|date:'Y-m-d' }}&tipo={{ tipo }}" class="font-bold hover:underline">{{ c.largo|capfirst }}</a>
+          {% if c.items %}<span class="text-xs text-gray-500">{{ c.hechos }}/{{ c.items|length }} hecho{{ c.items|length|pluralize }}</span>{% else %}<a href="{% url 'registro_nuevo' %}?fecha={{ c.fecha|date:'Y-m-d' }}&volver={{ request.get_full_path|urlencode }}" class="text-xs font-medium text-primary-700 hover:underline dark:text-primary-300">+ Agregar</a>{% endif %}
+        </div>
+        {% if c.items %}<ul class="divide-y divide-plata-200 dark:divide-gray-700">{% for x in c.items %}{% include "_item.html" %}{% endfor %}</ul>{% else %}<p class="py-1 text-sm text-gray-400">Libre</p>{% endif %}
+      </div>{% endfor %}
+    </div>
+  {% else %}
+    {% if bloques %}<div class="space-y-3">{% for b in bloques %}
+      <div class="tarjeta"><h3 class="mb-1 text-sm font-bold tracking-wide uppercase text-plata-600">{{ b.nombre }} <span class="ml-1 font-normal normal-case text-gray-400">· {{ b.items|length }}</span></h3>
+        <ul class="divide-y divide-plata-200 dark:divide-gray-700">{% for x in b.items %}{% include "_item.html" %}{% endfor %}</ul></div>
+    {% endfor %}</div>
+    {% else %}<div class="py-8 text-center tarjeta"><p class="text-gray-500">{% if tipo %}No hay nada de este tipo ese día.{% else %}No hay nada agendado este día.{% endif %}</p></div>{% endif %}
+    <a href="{% url 'registro_nuevo' %}?fecha={{ d|date:'Y-m-d' }}&volver={{ request.get_full_path|urlencode }}" class="block mt-3 text-center boton-claro">+ Agregar algo este día</a>
+  {% endif %}
   </section>
   <section class="space-y-4">
-    <div class="tarjeta">
-      <h3 class="mb-1 text-lg font-bold">Lo que viene este mes</h3>
-      {% if lista %}<ul class="divide-y divide-plata-200 dark:divide-gray-700">{% for x in lista %}{% include "_item.html" with mostrar_fecha=1 %}{% endfor %}</ul>{% else %}<p class="py-4 text-sm text-gray-500">Nada agendado.</p>{% endif %}
-    </div>
     {% if sin_fecha %}<div class="tarjeta"><h3 class="mb-2 text-lg font-bold">Sin fecha todavía</h3><ul class="space-y-2">{% for r in sin_fecha %}<li><a class="text-sm hover:underline" href="{% url 'registro' r.id %}">{{ r.titulo }}</a></li>{% endfor %}</ul></div>{% endif %}
   </section>
 </div>

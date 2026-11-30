@@ -55,35 +55,74 @@ def inicio(request):
 
 @login_required
 def agenda(request):
+    """Mi tiempo, con Día / Semana / Mes y filtro por tipo (igual que el calendario de AcompañApp).
+    Tocar un día del mes abre ese día. Semana y Día arrancan hoy, así no se ve lo que ya pasó."""
     u = request.user
     hoy = _hoy(u)
+    vista = request.GET.get('vista') or request.COOKIES.get('ceo_vista') or 'semana'
+    if vista not in ('dia', 'semana', 'mes'):
+        vista = 'semana'
+    tipo = request.GET.get('tipo', request.COOKIES.get('ceo_tipo', ''))
+    tipos_validos = dict(Registro.TIPOS)
+    if tipo not in tipos_validos:
+        tipo = ''
     try:
-        a, m = [int(x) for x in request.GET.get('mes', '').split('-')]
-        primero = date(a, m, 1)
+        d = date.fromisoformat(request.GET.get('d', ''))
     except ValueError:
-        primero = hoy.replace(day=1)
-    dias_mes = calendar.monthrange(primero.year, primero.month)[1]
-    inicio_grilla = primero - timedelta(days=primero.weekday())
-    total = ((primero.weekday() + dias_mes + 6) // 7) * 7
-    ini, fin = rango_dias(u, inicio_grilla, total)
-    todo = ocurrencias(u, ini, fin)
+        d = hoy
+    filtro = [tipo] if tipo else None
+
+    if vista == 'mes':
+        primero = d.replace(day=1)
+        dias_mes = calendar.monthrange(primero.year, primero.month)[1]
+        inicio = primero - timedelta(days=primero.weekday())
+        total = ((primero.weekday() + dias_mes + 6) // 7) * 7
+        antes = (primero - timedelta(days=1)).replace(day=1)
+        despues = (primero + timedelta(days=32)).replace(day=1)
+        titulo = f'{MESES[primero.month - 1].capitalize()} {primero.year}'
+        es_hoy = primero == hoy.replace(day=1)
+    elif vista == 'semana':
+        inicio, total = d, 7
+        antes, despues = d - timedelta(days=7), d + timedelta(days=7)
+        fin_sem = d + timedelta(days=6)
+        titulo = f'{d.day} {MESES[d.month - 1][:3]}. – {fin_sem.day} {MESES[fin_sem.month - 1][:3]}.'
+        es_hoy = d == hoy
+    else:
+        inicio, total = d, 1
+        antes, despues = d - timedelta(days=1), d + timedelta(days=1)
+        titulo = 'Hoy' if d == hoy else ('Mañana' if d == hoy + timedelta(days=1) else ('Ayer' if d == hoy - timedelta(days=1) else fecha_texto(d, hoy).capitalize()))
+        es_hoy = d == hoy
+
+    todo = ocurrencias(u, *rango_dias(u, inicio, total), tipos=filtro)
     por_dia = {}
     for x in todo:
         por_dia.setdefault(x['fecha'], []).append(x)
-    semanas, fila = [], []
+    celdas = []
     for i in range(total):
-        d = inicio_grilla + timedelta(days=i)
-        fila.append({'fecha': d, 'del_mes': d.month == primero.month, 'hoy': d == hoy, 'items': por_dia.get(d, [])})
-        if len(fila) == 7:
-            semanas.append(fila)
-            fila = []
-    anterior = (primero - timedelta(days=1)).replace(day=1)
-    siguiente = (primero + timedelta(days=32)).replace(day=1)
-    lista = [x for x in todo if x['fecha'] >= hoy and x['fecha'].month == primero.month] if primero.month == hoy.month else [x for x in todo if x['fecha'].month == primero.month]
-    return render(request, 'app/agenda.html', {
-        'semanas': semanas, 'titulo_mes': f'{MESES[primero.month - 1].capitalize()} {primero.year}', 'lista': lista,
-        'anterior': anterior.strftime('%Y-%m'), 'siguiente': siguiente.strftime('%Y-%m'), 'activo': 'agenda',
-        'dias_semana': ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'], 'sin_fecha': pendientes_sin_fecha(u)})
+        f = inicio + timedelta(days=i)
+        items = por_dia.get(f, [])
+        celdas.append({'fecha': f, 'hoy': f == hoy, 'pasado': f < hoy, 'fuera': vista == 'mes' and f.month != d.month,
+                       'items': items, 'largo': fecha_texto(f, hoy), 'hechos': sum(1 for x in items if x['hecho'])})
+    bloques = []
+    if vista == 'dia':
+        items = celdas[0]['items']
+        for nombre, cond in (('Todo el día', lambda x: not x['hora']), ('Mañana', lambda x: x['hora'] and x['hora'].hour < 12),
+                             ('Tarde', lambda x: x['hora'] and 12 <= x['hora'].hour < 18), ('Noche', lambda x: x['hora'] and x['hora'].hour >= 18)):
+            it = [x for x in items if cond(x)]
+            if it:
+                bloques.append({'nombre': nombre, 'items': it})
+    chips = [{'clave': '', 'nombre': 'Todo', 'on': not tipo}] + [
+        {'clave': k, 'nombre': {'cumpleanos': 'Cumpleaños', 'medicamento': 'Medicamentos', 'cita': 'Citas', 'pago': 'Pagos', 'tarea': 'Tareas', 'dato': 'Datos'}[k], 'on': tipo == k}
+        for k, _ in Registro.TIPOS if k != 'dato']
+    r = render(request, 'app/agenda.html', {
+        'vista': vista, 'vistas': [('dia', 'Día'), ('semana', 'Semana'), ('mes', 'Mes')], 'tipo': tipo, 'chips': chips, 'd': d, 'titulo_cal': titulo, 'es_hoy': es_hoy,
+        'antes': antes.isoformat(), 'despues': despues.isoformat(), 'celdas': celdas, 'bloques': bloques,
+        'semanas': [celdas[i:i + 7] for i in range(0, len(celdas), 7)] if vista == 'mes' else [],
+        'activo': 'agenda', 'dias_semana': ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'], 'sin_fecha': pendientes_sin_fecha(u)})
+    # Recuerda la última vista y el filtro (como AcompañApp)
+    r.set_cookie('ceo_vista', vista, max_age=31536000, path=settings.PREFIJO + '/', samesite='Lax')
+    r.set_cookie('ceo_tipo', tipo, max_age=31536000, path=settings.PREFIJO + '/', samesite='Lax')
+    return r
 
 
 def _lista_tipo(request, tipos, plantilla, activo, dias=62, extra=None):

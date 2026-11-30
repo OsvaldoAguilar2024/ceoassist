@@ -30,3 +30,57 @@ class FormularioRegistro(TestCase):
         r = self.c.post('/ceoassist/registro/nuevo', {'tipo': 'tarea', 'titulo': 'Llamar', 'aviso_antes': '0'})
         self.assertEqual(r.status_code, 302)
         self.assertIsNone(Registro.objects.get().inicio)
+
+
+class MiTiempo(TestCase):
+    def setUp(self):
+        from datetime import datetime, timedelta
+        from django.utils import timezone
+        self.u = Usuario.objects.create_user('t@x.co', 'x12345678zz')
+        self.c = Client(HTTP_HOST='localhost')
+        self.c.force_login(self.u)
+        ahora = timezone.localtime(timezone.now())
+        self.hoy = ahora.date()
+        Registro.objects.create(usuario=self.u, tipo='pago', titulo='Pagar luz', inicio=ahora.replace(hour=9, minute=0) + timedelta(days=1))
+        Registro.objects.create(usuario=self.u, tipo='cita', titulo='Odontólogo', inicio=ahora.replace(hour=15, minute=0) + timedelta(days=1))
+        Registro.objects.create(usuario=self.u, tipo='cita', titulo='Reunión vieja', inicio=ahora.replace(hour=15, minute=0) - timedelta(days=3))
+
+    def test_semana_empieza_hoy_y_no_muestra_lo_pasado(self):
+        r = self.c.get('/ceoassist/agenda/?vista=semana')
+        self.assertContains(r, 'Pagar luz')
+        self.assertNotContains(r, 'Reunión vieja')
+
+    def test_dia_con_filtro(self):
+        from datetime import timedelta
+        manana = (self.hoy + timedelta(days=1)).isoformat()
+        r = self.c.get(f'/ceoassist/agenda/?vista=dia&d={manana}&tipo=pago')
+        self.assertContains(r, 'Pagar luz')
+        self.assertNotContains(r, 'Odontólogo')
+        self.assertContains(r, 'Mañana')
+
+    def test_mes_enlaza_cada_dia(self):
+        r = self.c.get('/ceoassist/agenda/?vista=mes&tipo=')
+        self.assertContains(r, f'?vista=dia&d={self.hoy.isoformat()}')
+        # recuerda la vista elegida
+        self.assertEqual(self.c.get('/ceoassist/agenda/').context['vista'], 'mes')
+
+
+class LeemeEsto(TestCase):
+    def setUp(self):
+        self.u = Usuario.objects.create_user('l@x.co', 'x12345678zz')
+        self.c = Client(HTTP_HOST='localhost')
+        self.c.force_login(self.u)
+
+    def test_lee_la_foto(self):
+        from unittest import mock
+        from django.test import override_settings
+        respuesta = {'choices': [{'message': {'content': 'Es una factura de la luz. **Total** a pagar: 180.000 pesos.'}}], 'usage': {'total_tokens': 50}}
+        with override_settings(GROQ_API_KEY='x'), mock.patch('motor.leer._modelo', return_value='meta-llama/llama-4-scout-17b-16e-instruct'), \
+                mock.patch('motor.ia._pedir', return_value=respuesta):
+            r = self.c.post('/ceoassist/api/leer', data=b'\xff\xd8' + b'0' * 2000, content_type='image/jpeg')
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.json()['texto'], 'Es una factura de la luz. Total a pagar: 180.000 pesos.')
+
+    def test_rechaza_lo_que_no_es_imagen(self):
+        r = self.c.post('/ceoassist/api/leer', data=b'hola', content_type='text/plain')
+        self.assertEqual(r.status_code, 400)

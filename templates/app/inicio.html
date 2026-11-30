@@ -31,6 +31,11 @@
         <span id="escuchandoTexto">Te escucho…</span>
         <button type="button" id="listo" class="ml-auto text-sm underline">Listo</button>
       </div>
+      <input type="file" id="camLeer" accept="image/*" capture="environment" class="hidden">
+      <button type="button" id="leeme" class="flex items-center w-full gap-3 px-4 py-3 mt-4 text-left rounded-xl bg-white/15 hover:bg-white/25 text-white sm:w-auto">
+        {% include "_icono.html" with i="camara" c="w-6 h-6 shrink-0" %}
+        <span><span class="block font-semibold">Léeme esto</span><span class="block text-xs text-plata-300">Tómale una foto a la letra pequeña y te la leo</span></span>
+      </button>
       <div class="flex flex-wrap gap-2 mt-4" id="ejemplos">
         {% for e in ejemplos|slice:":4" %}<button type="button" class="px-3 py-1.5 text-xs rounded-full bg-white/10 hover:bg-white/20 text-plata-100" data-ejemplo="{{ e }}">{{ e }}</button>{% endfor %}
       </div>
