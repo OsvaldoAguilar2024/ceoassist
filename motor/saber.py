@@ -61,14 +61,16 @@ MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto
 
 DINERO = re.compile(r'\b(dolar|dolares|euro|euros|trm|peso|pesos|precio|inflacion|tasa|gasolina|salario minimo|bolsa|acciones)\b')
 # Fecha y hora: se contestan con el reloj, sin internet ni IA (en AcompañApp lo hace la app antes de preguntar al servidor)
-RELOJ = re.compile(r'\b(que dia es(?: hoy)?|que dia es hoy|que fecha es(?: hoy)?|que fecha tenemos|a cuantos estamos|en que dia estamos|que dia estamos|'
-                   r'que dia de la semana es(?: hoy)?|que hora es|que horas son|me das la hora|me dices la hora|dime la hora|dime la fecha|la fecha de hoy|la hora actual)\b')
+RELOJ = re.compile(r'^(?:(?:oye|oiga|dime|por favor|me puedes decir|me podrias decir|me dices|sabes)\s+)*(?:y )?'
+                   r'(?:que dia es(?: hoy)?|que fecha es(?: hoy)?|que fecha tenemos|a cuantos estamos|en que dia estamos|que dia estamos|'
+                   r'que dia de la semana es(?: hoy)?|que hora es|que horas son|me das la hora|me dices la hora|dime la hora|la hora|la hora actual|la fecha|la fecha de hoy|'
+                   r'que dia es hoy)(?:\s+(?:ahora|ahorita|en este momento|por favor))?\s*$')
 
 
 def reloj(usuario, t):
     """Fecha u hora de hoy en la zona horaria de la persona, o None si no la pregunta."""
     import zoneinfo
-    m = RELOJ.search(t)
+    m = RELOJ.search(t.strip(' ?¿.!'))
     if not m:
         return None
     try:
@@ -86,7 +88,7 @@ GENERICAS = set('dia dias hoy mundo gente cosa cosas tiempo ahora semana pregunt
 # Palabras que marcan una pregunta de conocimiento y no un recordatorio
 PREGUNTA = re.compile(r'^(?:(?:y|a|en(?!\s+cuanto\s+(?!esta|vale|cerro|amanecio|va\b))|pues|entonces|oye|oiga|hola|dime|me dices|me puedes decir|puedes decirme|sabes|sabes si|quiero saber|quisiera saber|cuentame|explicame|'
                       r'busca(?:me)?|investiga|averigua|consulta)\s+)*(?:quien|quienes|que|cual|cuales|cuando|donde|como|cuanto|cuantos|cuanta|cuantas|'
-                      r'por que|para que|a que hora|en que|de que|va a|hay|es verdad|es cierto)\b')
+                      r'por que|para que|a que hora|en que|de que|va a|hay(?! que)|es verdad|es cierto)\b')
 # Por voz no llegan los signos de pregunta: "el dólar hoy", "precio del dólar", "y el euro" también son preguntas
 MERCADO = re.compile(r'^(?:(?:y|oye|dime|y entonces)\s+)?(?:(?:el|la|los|las)\s+)?(?:(?:precio|valor|cotizacion|tasa|cierre|noticias?)\s+(?:del?|de la|de los)?\s*)?'
                      r'(?:dolar|dolares|euro|euros|trm|bitcoin|peso|pesos|bolsa|acciones|petroleo|oro|cafe|inflacion|noticias|clima|tiempo)'

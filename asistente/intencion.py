@@ -3,7 +3,7 @@ import re
 
 TIPOS = ['cita', 'tarea', 'pago', 'cumpleanos', 'medicamento', 'dato', 'enlace']
 
-CONSULTA = re.compile(r'^(?:y |oye |oiga |dime |me dices |me puedes decir |sabes )?(?:que tengo|que hay|que me toca|tengo algo|tengo pendiente|que tengo pendiente|'
+CONSULTA = re.compile(r'^(?:(?:y|oye|oiga|dime|me dices|me puedes decir|me podrias decir|sabes|por favor|quisiera saber|quiero saber|necesito saber|una pregunta|a ver) )*(?:que tengo|que hay|que me toca|tengo algo|tengo pendiente|que tengo pendiente|'
                       r'cuales son|cual es|cual era|cuales eran|cuando es|cuando son|cuando tengo|cuando era|cuando cumple|cuanto debo|cuanto tengo que pagar|'
                       r'donde deje|donde estan|donde esta|donde guarde|que habia guardado|que guarde|que pagos|mis pagos|mis pendientes|mis citas|'
                       r'que se de|que sabes de|que sabemos de|que le gusta a|que le gusta al|que tengo con|que tengo pendiente con|que me falta|que vence|que se vence|a que hora|que dia es|mi agenda|mi dia|como tengo|que cumpleanos|quien cumple|resumen)\b')
@@ -26,11 +26,44 @@ VERBOS_TAREA = re.compile(r'\b(llamar|llamarle|comprar|enviar|mandar|escribir|es
                           r'preguntar|reservar|renovar|cancelar|sacar|hacer|preparar|organizar|limpiar|arreglar|terminar|entregar|firmar|imprimir)\b')
 
 
+# Una pregunta sobre lo propio se CONSULTA, nunca crea un registro. Por voz no llegan los "¿?", así que se reconoce por la forma:
+# empieza con una palabra de pregunta, o con "debo / tengo / hay / me toca / me falta" seguida de algo indefinido ("algo", "citas", "pendientes").
+TIEMPO_INICIAL = re.compile(r'^(?:(?:y|oye|oiga|dime|me dices|me puedes decir|me podrias decir|sabes|a ver|entonces|pues|por favor|una pregunta|quiero saber|quisiera saber|necesito saber)\s+)*'
+                            r'(?:(?:hoy|manana|pasado manana|esta semana|la proxima semana|este mes|esta noche|esta tarde|esta manana|ahora|'
+                            r'el (?:proximo )?(?:lunes|martes|miercoles|jueves|viernes|sabado|domingo)|este (?:lunes|martes|miercoles|jueves|viernes|sabado|domingo)|'
+                            r'el \d{1,2}(?: de \w+)?|el dia \d{1,2}(?: de \w+)?|en \w+ dias|para (?:hoy|manana|el \w+))\s+)*')
+PALABRA_PREGUNTA = re.compile(r'^(?:que|cual|cuales|cuando|cuanto|cuantos|cuanta|cuantas|donde|quien|quienes|como (?:esta|estan|voy|tengo|va)|a que hora|hay(?! que)|habra|'
+                              r'existe|alguien|algun|alguna|ya pague|ya esta|esta pagad\w+|vence|vencen|se vence|'
+                              r'es verdad|sera que|tengo algo|tengo alguna|tengo algun)\b')
+VERBO_PROPIO = re.compile(r'^(?:debo|tengo|tendre|tendria|toca|me toca|me tocan|me falta|me faltan|me queda|me quedan|hay|voy a tener)\b')
+INDEFINIDO = re.compile(r'\b(algo|alguna|algun|algunos|algunas|nada|ningun\w*|cuanto|cuantos|cuantas|que|pendientes|vencimientos|citas|pagos|cuentas|facturas|reuniones|'
+                        r'eventos|compromisos|tareas|cosas|mucho|poco|plata|dinero)\b')
+EMPIEZA_ACCION = re.compile(r'^(?:recuerdame|recuerdeme|recordarme|agenda|agendame|anota|anotame|apunta|apuntame|guarda|guardame|pon|ponme|crea|agrega|programa|programame|'
+                            r'que no se me olvide|que me recuerden|no me dejes|necesito que|quiero que|quiero (?:pagar|llamar|comprar|ir))\b')
+
+
+def es_pregunta_propia(t):
+    """¿Es una pregunta ("mañana debo pagar algo", "tengo citas el viernes", "qué me falta hacer") y no una orden de guardar?"""
+    q = TIEMPO_INICIAL.sub('', t).strip()
+    if EMPIEZA_ACCION.match(q) or EMPIEZA_ACCION.match(t):
+        return False
+    if PALABRA_PREGUNTA.match(q):
+        return True
+    if VERBO_PROPIO.match(q):
+        # "debo pagar la luz el 15" crea; "debo pagar algo mañana" pregunta. "tengo que llamar…" crea siempre.
+        if re.match(r'^(?:tengo|debo|hay) que\b', q):
+            return bool(re.search(r'\b(algo|alguna|algun\w*|nada|ningun\w*)\b', q))
+        return bool(INDEFINIDO.search(q))
+    return False
+
+
 def intencion(t, tiene_fecha=False, tiene_monto=False):
     """t = frase compacta (normalizada). Devuelve (accion, tipo o None)."""
     if ENLACE.search(t):
         return 'crear', 'enlace'
     if CONSULTA.search(t) and not re.match(r'^(recuerdame|agenda|anota|apunta|guarda)\b', t):
+        return 'consultar', None
+    if es_pregunta_propia(t):
         return 'consultar', None
     if CUMPLE.search(t):
         return 'crear', 'cumpleanos'
