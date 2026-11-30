@@ -56,10 +56,33 @@ Para esta pregunta tienes ÚNICAMENTE este resumen de Wikipedia en español sobr
 {resumen}
 Responde solo con lo que dice el resumen, en 2 a 5 frases, y empieza con "Según Wikipedia". Si el resumen no responde la pregunta, di que no lo encontraste."""
 FUENTES = {'noticias': 'Google Noticias', 'wikipedia': 'Wikipedia', 'clima': 'Open-Meteo', 'festivos': 'Calendario de festivos',
-           'diccionario': 'Wikcionario', 'wikidata': 'Wikidata', 'memoria': 'Respuesta ya dada antes', 'divisas': 'Tasa de cambio oficial o de referencia', 'ia': 'IA', 'sin_noticias': 'IA (sin noticias sobre eso)'}
+           'diccionario': 'Wikcionario', 'wikidata': 'Wikidata', 'memoria': 'Respuesta ya dada antes', 'divisas': 'Tasa de cambio oficial o de referencia', 'reloj': '', 'ia': 'IA', 'sin_noticias': 'IA (sin noticias sobre eso)'}
 MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
 
 DINERO = re.compile(r'\b(dolar|dolares|euro|euros|trm|peso|pesos|precio|inflacion|tasa|gasolina|salario minimo|bolsa|acciones)\b')
+# Fecha y hora: se contestan con el reloj, sin internet ni IA (en AcompañApp lo hace la app antes de preguntar al servidor)
+RELOJ = re.compile(r'\b(que dia es(?: hoy)?|que dia es hoy|que fecha es(?: hoy)?|que fecha tenemos|a cuantos estamos|en que dia estamos|que dia estamos|'
+                   r'que dia de la semana es(?: hoy)?|que hora es|que horas son|me das la hora|me dices la hora|dime la hora|dime la fecha|la fecha de hoy|la hora actual)\b')
+
+
+def reloj(usuario, t):
+    """Fecha u hora de hoy en la zona horaria de la persona, o None si no la pregunta."""
+    import zoneinfo
+    m = RELOJ.search(t)
+    if not m:
+        return None
+    try:
+        ahora = timezone.now().astimezone(zoneinfo.ZoneInfo(getattr(usuario, 'zona_horaria', '') or 'America/Bogota'))
+    except Exception:
+        ahora = timezone.localtime()
+    dias = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo']
+    if 'hora' in m.group(0) and 'fecha' not in m.group(0):
+        h = ahora.hour % 12 or 12
+        return f'Son las {h}:{ahora.minute:02d} {"de la mañana" if ahora.hour < 12 else "de la tarde" if ahora.hour < 18 else "de la noche"}.'
+    return f'Hoy es {dias[ahora.weekday()]} {ahora.day} de {MESES[ahora.month - 1]} de {ahora.year}.'
+
+
+GENERICAS = set('dia dias hoy mundo gente cosa cosas tiempo ahora semana pregunto pregunta preguntar preguntarte oiga ayuda ayudar puedes podria favor quisiera'.split())
 # Palabras que marcan una pregunta de conocimiento y no un recordatorio
 PREGUNTA = re.compile(r'^(?:(?:y|a|en(?!\s+cuanto\s+(?!esta|vale|cerro|amanecio|va\b))|pues|entonces|oye|oiga|hola|dime|me dices|me puedes decir|puedes decirme|sabes|sabes si|quiero saber|quisiera saber|cuentame|explicame|'
                       r'busca(?:me)?|investiga|averigua|consulta)\s+)*(?:quien|quienes|que|cual|cuales|cuando|donde|como|cuanto|cuantos|cuanta|cuantas|'
@@ -129,6 +152,18 @@ def titulares(pregunta, dias=2, pais=None):
         if len(items) >= 8:
             break
     return items
+
+
+def relevantes(pregunta, items):
+    """Solo los titulares que hablan de lo que se preguntó: comparten alguna palabra importante de la pregunta."""
+    claves = [w for w in sin_tildes(pregunta.lower()).replace('?', ' ').replace('¿', ' ').split() if w not in VACIAS and len(w) > 3 and w not in GENERICAS]
+    if not claves:
+        return items
+    raiz = lambda w: w[:max(4, len(w) - 2)]
+    return [x for x in items if any(raiz(c) in sin_tildes(x['titulo'].lower()) for c in claves)]
+
+
+NO_ENCONTRE = re.compile(r'no (encontre|encontr[eé]|hay|tengo|vi)\b.{0,40}(informacion|noticias?|datos?|nada)|no (lo )?s[eé]\b', re.I)
 
 
 def wikipedia(pregunta):
@@ -209,6 +244,9 @@ def responder(usuario, frase):
                 'fuente_texto': FUENTES.get(fuente, ''), 'conocimiento': True}
 
     # 1) Fuentes exactas, sin IA ni cupo
+    r_ = reloj(usuario, t)
+    if r_:
+        return salida(r_, 'reloj')
     from . import fuentes
     from . import divisas
     from .pais import de as pais_de
@@ -253,6 +291,7 @@ def responder(usuario, frase):
             except Exception as e:
                 log.info('Sin titulares: %s', e)
                 items = []
+            items = relevantes(pregunta, items)
             if items:
                 fuente = 'noticias'
                 enlaces = [{'titulo': f"{x['fuente']}: {x['titulo']}", 'url': x['url']} for x in items[:3] if x.get('url')]
@@ -279,6 +318,9 @@ def responder(usuario, frase):
         else:
             texto = ia._groq([{'role': 'system', 'content': sistema}, {'role': 'user', 'content': pregunta}])
         texto = _limpiar(texto) or 'No lo sé con seguridad.'
+        if fuente == 'noticias' and NO_ENCONTRE.search(texto[:120]):
+            # Si no encontró la respuesta, no se muestran titulares sueltos que no la contestan
+            fuente, enlaces = 'sin_noticias', []
     except Exception as e:
         log.warning('IA no respondió: %s', e)
         return salida('En este momento no pude buscar la respuesta. Intenta en un rato.', 'error', False)

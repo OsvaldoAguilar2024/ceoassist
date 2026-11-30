@@ -24,7 +24,7 @@ class LlamadaIA(models.Model):
     fuente = models.CharField(max_length=20, blank=True, default='frases')
     creada = models.DateTimeField(auto_now_add=True)
 
-    SIN_CUPO = ('divisas', 'clima', 'festivos', 'diccionario', 'wikidata', 'memoria', 'limite')  # no gastan IA: no cuentan en el cupo diario
+    SIN_CUPO = ('reloj', 'divisas', 'clima', 'festivos', 'diccionario', 'wikidata', 'memoria', 'limite')  # no gastan IA: no cuentan en el cupo diario
 
     @classmethod
     def usos_hoy(cls, usuario):

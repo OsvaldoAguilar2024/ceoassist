@@ -402,6 +402,37 @@ class PreguntasDeConocimiento(TestCase):
         dj.assert_not_called()
         self.assertEqual(r['fuente'], 'noticias')
 
+    def test_fecha_y_hora_se_contestan_con_el_reloj(self):
+        """"¿Qué día es hoy?" no sale a internet ni a la IA, ni muestra titulares ni fuente."""
+        from unittest import mock
+        with mock.patch('motor.saber.titulares') as tit, mock.patch('motor.ia._groq') as groq:
+            for f in ['¿Qué día es hoy?', 'qué día es hoy', 'a cuántos estamos', 'qué fecha es hoy', 'en qué día estamos']:
+                r = self._decir(f)
+                self.assertEqual(r['fuente'], 'reloj', f)
+                self.assertRegex(r['respuesta'], r'^Hoy es (lunes|martes|miércoles|jueves|viernes|sábado|domingo) \d+ de \w+ de 20\d\d\.$')
+                self.assertFalse(r.get('enlaces'))
+                self.assertEqual(r['fuente_texto'], '')
+            h = self._decir('qué hora es')
+            self.assertEqual(h['fuente'], 'reloj')
+            self.assertRegex(h['respuesta'], r'^Son las \d{1,2}:\d\d ')
+        tit.assert_not_called(); groq.assert_not_called()
+
+    def test_noticias_sin_relacion_no_se_muestran(self):
+        from unittest import mock
+        from django.utils import timezone
+        notas = [{'titulo': 'Jóvenes de Rugby por la Vida se gozaron un día especial', 'fuente': 'Alcaldía de Cali', 'fecha': timezone.now(), 'url': 'https://x.co/1'}]
+        # ninguna habla de lo preguntado: se descartan y no hay titulares sueltos
+        with mock.patch('motor.saber.titulares', return_value=notas), mock.patch('motor.ia._groq', return_value='No encontré esa información en las noticias de hoy.'), \
+                mock.patch('motor.fuentes.dato_exacto', return_value=None), mock.patch('motor.fuentes.significado', return_value=None), mock.patch('motor.fuentes.responder_festivo', return_value=None):
+            r = self._decir('cómo le fue hoy al Junior')
+        self.assertEqual(r['fuente'], 'sin_noticias')
+        self.assertEqual(r['enlaces'], [])
+        # relevantes pero la IA dice que no encontró: tampoco se muestran
+        notas2 = [{'titulo': 'Junior anuncia nuevo estadio', 'fuente': 'El Heraldo', 'fecha': timezone.now(), 'url': 'https://x.co/2'}]
+        with mock.patch('motor.saber.titulares', return_value=notas2), mock.patch('motor.ia._groq', return_value='No encontré esa información en las noticias recientes.'):
+            r = self._decir('cómo le fue hoy al Junior')
+        self.assertEqual((r['fuente'], r['enlaces']), ('sin_noticias', []))
+
     def test_lo_tuyo_sigue_primero(self):
         Registro.objects.create(usuario=self.u, tipo='tarea', titulo='Llamar al banco')
         self.assertEqual(self._decir('recuérdame llamar a Juan el viernes')['accion'], 'crear')
