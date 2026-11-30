@@ -72,7 +72,6 @@
 
   document.querySelectorAll('[data-ejemplo]').forEach((b) => b.addEventListener('click', () => { campo.value = b.dataset.ejemplo; porVoz = false; enviar(); }));
   form.addEventListener('submit', (e) => { e.preventDefault(); porVoz = false; enviar(); });
-  if (location.hash === '#hablar') setTimeout(() => campo.focus(), 300);
 
   function decir(texto) {
     if (!porVoz || !('speechSynthesis' in window)) return;
@@ -190,7 +189,9 @@
   // ---------- Voz: reconocimiento del navegador; si no hay, se graba y se entiende por internet (Whisper) ----------
   const Reconocedor = window.SpeechRecognition || window.webkitSpeechRecognition;
   const mic = $('microfono'), capa = $('escuchando'), capaTexto = $('escuchandoTexto');
-  let reco = null, grab = null;
+  let reco = null, grab = null, auto = false;
+  // Si el navegador no deja abrir el micrófono sin un toque, en vez de un error se deja listo para escribir.
+  const sinPermiso = () => { if (auto) { auto = false; campo.focus(); return; } alerta('Permite el micrófono para hablarme. También puedes escribir.'); };
   const cerrarCapa = () => { capa.classList.add('hidden'); mic.classList.remove('animate-pulse'); };
   $('listo').addEventListener('click', () => { if (grab) grab.terminar(); else if (reco) try { reco.stop(); } catch (_) {} });
   mic.addEventListener('click', () => {
@@ -210,7 +211,7 @@
       clearTimeout(silencio); silencio = setTimeout(terminar, texto.split(/\s+/).length >= 5 ? 2600 : 1500);
     };
     r.onerror = (e) => {
-      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { reco = null; cerrarCapa(); alerta('Permite el micrófono para hablarme. También puedes escribir.'); return; }
+      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { reco = null; cerrarCapa(); sinPermiso(); return; }
       if (!arranco && ['network', 'language-not-supported'].includes(e.error)) { reco = null; cerrarCapa(); try { localStorage.setItem('vozPorInternet', '1'); } catch (_) {} grabar(); return; }
       terminar();
     };
@@ -218,11 +219,20 @@
     try { r.start(); } catch (_) { reco = null; cerrarCapa(); grabar(); }
   });
 
+  // El micrófono de la barra de abajo empieza a escuchar de una vez (sin pasar por el de arriba).
+  document.querySelectorAll('[data-hablar]').forEach((a) => a.addEventListener('click', (e) => {
+    e.preventDefault(); $('hablar').scrollIntoView({ behavior: 'smooth', block: 'start' }); mic.click();
+  }));
+  if (location.hash === '#hablar') {
+    history.replaceState(null, '', location.pathname + location.search);
+    setTimeout(() => { $('hablar').scrollIntoView({ block: 'start' }); auto = true; mic.click(); setTimeout(() => { auto = false; }, 4000); }, 250);
+  }
+
   async function grabar() {
     if (!navigator.mediaDevices || !window.MediaRecorder) { alerta('Este navegador no permite la voz. Escríbeme.'); return; }
     let flujo;
     try { flujo = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: true, autoGainControl: true } }); }
-    catch (_) { alerta('Permite el micrófono para hablarme. También puedes escribir.'); return; }
+    catch (_) { sinPermiso(); return; }
     const tipo = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'].find((t) => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) || '';
     const rec = new MediaRecorder(flujo, tipo ? { mimeType: tipo } : {});
     const trozos = []; let cancelado = false, hablo = false, ultima = Date.now(), ctx, an, datos;
