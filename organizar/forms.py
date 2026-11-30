@@ -63,13 +63,34 @@ class RegistroForm(Estilo, forms.ModelForm):
             self.add_error('fecha', 'Para repetir hace falta la primera fecha.')
         return c
 
-    def save(self, commit=True):
-        r = super().save(commit=False)
+    def _post_clean(self):
+        # Fecha y hora se combinan en `inicio` antes de que el modelo valide (si no, la
+        # validación de "repetir sin fecha" apunta a un campo que el formulario no tiene).
+        cd = getattr(self, 'cleaned_data', {})
+        f, h = cd.get('fecha'), cd.get('hora')
+        r = self.instance
         r.usuario = self.usuario
-        f, h = self.cleaned_data.get('fecha'), self.cleaned_data.get('hora')
-        r.repeticion = self.cleaned_data.get('repeticion') or ''
         r.todo_el_dia = bool(f and not h)
         r.inicio = datetime.combine(f, h or datetime.min.time(), tzinfo=zona(self.usuario)) if f else None
+        super()._post_clean()
+
+    def _update_errors(self, errors):
+        # Los errores del modelo sobre `inicio` se muestran en el campo Fecha.
+        d = getattr(errors, 'error_dict', None)
+        if d and 'inicio' in d:
+            d.setdefault('fecha', [])
+            if not self.has_error('fecha'):
+                d['fecha'] += d['inicio']
+            del d['inicio']
+            if not d['fecha']:
+                del d['fecha']
+            if not d:
+                return
+        super()._update_errors(errors)
+
+    def save(self, commit=True):
+        r = super().save(commit=False)
+        r.repeticion = self.cleaned_data.get('repeticion') or ''
         if not r.pk:
             r.origen = 'manual'
         if commit:
