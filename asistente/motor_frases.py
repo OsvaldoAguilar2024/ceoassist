@@ -148,9 +148,18 @@ def entender(usuario, frase, ahora=None):
     contactos, meds = _contactos(usuario), _medicamentos(usuario)
     partes = segmentar(frase)
     primera = analizar(partes[0], ahora, contactos, meds)
+    # Preguntas de conocimiento o actualidad ("¿quién juega el Monday Night?", "¿va a llover?"): se buscan y se responden,
+    # nunca se vuelven recordatorios. Lo de la persona (su agenda, sus datos) se busca primero en lo suyo.
+    from motor.saber import es_pregunta_general, responder as saber
+    general = es_pregunta_general(' '.join(normalizar(frase)[0].split()))
     if primera['accion'] == 'consultar' and len(partes) == 1:
         from .consultas import responder
-        return responder(usuario, frase, ahora)
+        r = responder(usuario, frase, ahora)
+        if r.get('sin_datos') and general:
+            return saber(usuario, frase)
+        return r
+    if general and not primera['salud']:
+        return saber(usuario, frase)
     borradores = [primera] + [analizar(p, ahora, contactos, meds) for p in partes[1:]]
     from .respaldo import completar_con_ia
     for i, b in enumerate(borradores):

@@ -311,3 +311,39 @@ class CumpleanosConRegalo(TestCase):
         regalo = u.registros.get(tipo='tarea')
         self.assertEqual(regalo.titulo, 'Buscar regalo para Ana')
         self.assertEqual((regalo.inicio.month, regalo.repeticion), (2, 'FREQ=YEARLY'))
+
+
+class PreguntasDeConocimiento(TestCase):
+    def setUp(self):
+        import json
+        self.json = json
+        self.u = Usuario.objects.create_user('pc@x.co', 'x12345678zz')
+        self.c = Client(HTTP_HOST='localhost')
+        self.c.force_login(self.u)
+
+    def _decir(self, frase):
+        return self.c.post('/ceoassist/api/entender', data=self.json.dumps({'texto': frase}), content_type='application/json').json()
+
+    def test_actualidad_con_noticias_y_no_crea_recordatorio(self):
+        from unittest import mock
+        from django.utils import timezone
+        from motor.models import LlamadaIA
+        from organizar.models import Contacto
+        Contacto.objects.create(usuario=self.u, nombre='Camila')
+        notas = [{'titulo': 'Chiefs reciben a Bills en el Monday Night', 'fuente': 'ESPN', 'fecha': timezone.now(), 'url': 'https://x.co/n'}]
+        with mock.patch('motor.saber.titulares', return_value=notas) as tit, mock.patch('motor.ia._groq', return_value='Según ESPN, juegan Chiefs y Bills.') as groq, \
+                mock.patch('motor.fuentes.dato_exacto', return_value=None), mock.patch('motor.fuentes.significado', return_value=None), \
+                mock.patch('motor.fuentes.responder_festivo', return_value=None):
+            r = self._decir('Dime quién juega en NFL Monday Night')
+            self._decir('oye quién juega hoy, le pregunto Camila')
+        self.assertEqual((r['accion'], r['fuente']), ('consultar', 'noticias'))
+        self.assertIn('ESPN', r['respuesta'])
+        self.assertFalse(self.u.registros.exists())
+        self.assertNotIn('Camila', tit.call_args_list[1][0][0])  # los nombres de tus personas no salen
+        self.assertEqual(LlamadaIA.objects.filter(usuario=self.u, fuente='noticias').count(), 2)
+
+    def test_lo_tuyo_sigue_primero(self):
+        Registro.objects.create(usuario=self.u, tipo='tarea', titulo='Llamar al banco')
+        self.assertEqual(self._decir('recuérdame llamar a Juan el viernes')['accion'], 'crear')
+        r = self._decir('¿qué tengo hoy?')
+        self.assertNotIn('fuente', r)

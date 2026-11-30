@@ -54,7 +54,7 @@ def leer(request):
     if not tipo.startswith('image/') or not datos or len(datos) > MAX_BYTES:
         return JsonResponse({'error': 'No pude recibir la foto. Intenta tomarla otra vez.'}, status=400)
     # Mismo cupo diario que la IA de respaldo (cada foto cuenta como una llamada)
-    if LlamadaIA.objects.filter(usuario=u, creada__date=timezone.localdate()).count() >= settings.IA_POR_DIA:
+    if LlamadaIA.usos_hoy(u) >= settings.IA_POR_DIA:
         return JsonResponse({'error': 'Hoy ya usé mucho la inteligencia artificial. Mañana te leo más fotos.'}, status=429)
     clave = getattr(settings, 'GROQ_API_KEY', '')
     if not clave:
@@ -80,7 +80,7 @@ def leer(request):
     texto = re.sub(r'[*#_`]+', '', texto).strip() or 'No alcancé a ver texto en la foto. Tómala más cerca y con buena luz.'
     log.info('Léeme esto: usuario %s, foto de %s KB, %s caracteres leídos con %s', u.pk, len(datos) // 1024, len(texto), modelo)
     # Queda en el registro de llamadas a la IA (la foto no se guarda, solo el texto leído)
-    LlamadaIA.objects.create(usuario=u, enviado='📷 Léeme esta foto', respuesta=texto[:4000], valida=True, modelo=modelo, tokens=tokens)
+    LlamadaIA.objects.create(usuario=u, enviado='📷 Léeme esta foto', respuesta=texto[:4000], valida=True, fuente='foto', modelo=modelo, tokens=tokens)
     return JsonResponse({'texto': texto})
 
 
@@ -103,7 +103,7 @@ def lugar(request):
     datos = request.body
     if not tipo.startswith('image/') or not datos or len(datos) > MAX_BYTES:
         return JsonResponse({'error': 'No pude recibir la captura. Intenta otra vez.'}, status=400)
-    if LlamadaIA.objects.filter(usuario=u, creada__date=timezone.localdate()).count() >= settings.IA_POR_DIA:
+    if LlamadaIA.usos_hoy(u) >= settings.IA_POR_DIA:
         return JsonResponse({'error': 'Hoy ya usé mucho la inteligencia artificial. Mañana leo más capturas.'}, status=429)
     clave = getattr(settings, 'GROQ_API_KEY', '')
     if not clave:
@@ -132,7 +132,7 @@ def lugar(request):
         limpio['categoria'] = 'otro'
     if limpio['web'] and not re.match(r'https?://', limpio['web']):
         limpio['web'] = 'https://' + limpio['web'].lstrip('/')
-    LlamadaIA.objects.create(usuario=u, enviado='📷 Captura de un lugar', respuesta=json.dumps(limpio, ensure_ascii=False)[:4000],
+    LlamadaIA.objects.create(usuario=u, fuente='lugar', enviado='📷 Captura de un lugar', respuesta=json.dumps(limpio, ensure_ascii=False)[:4000],
                              valida=bool(limpio['nombre']), modelo=modelo, tokens=tokens)
     if not limpio['nombre']:
         return JsonResponse({'error': 'No alcancé a ver el nombre del lugar en la captura. Prueba con una donde se vea el nombre o la cuenta.'}, status=422)

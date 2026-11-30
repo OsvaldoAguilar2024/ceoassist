@@ -27,7 +27,7 @@ Ya se sabe esto (no lo contradigas): {sabido}"""
 
 def _usos_hoy(usuario):
     from motor.models import LlamadaIA
-    return LlamadaIA.objects.filter(usuario=usuario, creada__date=timezone.localdate()).count()
+    return LlamadaIA.usos_hoy(usuario)
 
 
 def _valida(item, ahora, mascara):

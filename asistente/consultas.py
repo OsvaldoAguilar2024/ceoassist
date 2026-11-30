@@ -138,7 +138,7 @@ def responder(usuario, frase, ahora):
         partes += [r.titulo for r in registros[:5]]
         return {'accion': 'consultar', 'respuesta': 'Encontré esto: ' + _unir(partes) + '.',
                 'enlaces': [{'titulo': e.titulo or e.url, 'url': e.url, 'imagen': e.imagen, 'sitio': e.sitio} for e in enlaces[:5]], 'items': []}
-    return {'accion': 'consultar', 'respuesta': 'No lo encuentro entre lo que me has contado.', 'items': []}
+    return {'accion': 'consultar', 'respuesta': 'No lo encuentro entre lo que me has contado.', 'items': [], 'sin_datos': True}
 
 
 def _mes(f):

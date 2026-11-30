@@ -246,8 +246,9 @@
     const items = (r.items || []).map((x) => `<li class="flex items-center justify-between gap-3 py-2"><span class="text-sm"><b>${esc(x.titulo)}</b><br><span class="text-xs text-gray-500">${esc(x.fecha_texto)}${x.hora_texto ? ' · ' + esc(x.hora_texto) : ''}${x.repite ? ' · ' + esc(x.repite) : ''}</span></span>${x.monto_texto ? `<span class="text-sm font-semibold">${esc(x.monto_texto)}</span>` : ''}</li>`).join('');
     const enlaces = (r.enlaces || []).map((e) => `<a href="${esc(e.url)}" target="_blank" rel="noopener" class="flex items-center gap-3 p-2 rounded-lg hover:bg-plata-100 dark:hover:bg-gray-700">${e.imagen ? `<img src="${esc(e.imagen)}" class="w-12 h-12 object-cover rounded" alt="">` : ''}<span class="text-sm">${esc(e.titulo)}<br><span class="text-xs text-gray-500">${esc(e.sitio || '')}</span></span></a>`).join('');
     mostrar(`<div class="p-5">
-      <div class="flex gap-3"><img src="${P}/static/marca/simbolo.png" class="w-8 h-8 rounded-lg shrink-0" alt=""><p class="text-base">${esc(r.respuesta)}</p></div>
+      <div class="flex gap-3"><img src="${P}/static/marca/simbolo.png" class="w-8 h-8 rounded-lg shrink-0" alt=""><p class="text-base whitespace-pre-line">${esc(r.respuesta)}</p></div>
       ${items ? `<ul class="mt-3 divide-y divide-plata-200 dark:divide-gray-700">${items}</ul>` : ''}${enlaces ? `<div class="mt-3 space-y-1">${enlaces}</div>` : ''}
+      ${r.fuente_texto ? `<p class="mt-2 text-xs text-plata-600">Fuente: ${esc(r.fuente_texto)}</p>` : ''}
       <div class="mt-3 text-right"><button type="button" class="text-sm text-gray-500 hover:underline" data-cerrar>Cerrar</button></div></div>`);
     resultado.querySelector('[data-cerrar]').onclick = () => { resultado.classList.add('hidden'); campo.value = ''; };
   }

@@ -20,7 +20,16 @@ class LlamadaIA(models.Model):
     valida = models.BooleanField('la respuesta pasó las revisiones', default=False)
     modelo = models.CharField(max_length=80, blank=True)
     tokens = models.PositiveIntegerField(default=0)
+    # frases | foto | lugar | ia | noticias | sin_noticias | wikipedia | clima | festivos | diccionario | wikidata | memoria | error
+    fuente = models.CharField(max_length=20, blank=True, default='frases')
     creada = models.DateTimeField(auto_now_add=True)
+
+    SIN_CUPO = ('clima', 'festivos', 'diccionario', 'wikidata', 'memoria', 'limite')  # no gastan IA: no cuentan en el cupo diario
+
+    @classmethod
+    def usos_hoy(cls, usuario):
+        from django.utils import timezone
+        return cls.objects.filter(usuario=usuario, creada__date=timezone.localdate()).exclude(fuente__in=cls.SIN_CUPO).count()
 
     class Meta:
         ordering = ['-creada']

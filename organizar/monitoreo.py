@@ -41,8 +41,8 @@ def registrar(usuario, frase, r, canal):
         else:
             entendida = False
         f = Frase.objects.create(usuario=usuario, texto=texto, clave=clave, accion=r.get('accion') or 'no_entendido',
-                                 tipos=','.join(sorted({b.get('tipo') or '?' for b in bs} | ({'cambio:' + r['cambio']} if r.get('cambio') else set())))[:80],
-                                 origen='ia' if any(b.get('origen') == 'ia' for b in bs) else 'reglas', canal='voz' if canal == 'voz' else 'texto',
+                                 tipos=','.join(sorted({b.get('tipo') or '?' for b in bs} | ({'cambio:' + r['cambio']} if r.get('cambio') else set()) | ({'saber:' + r['fuente']} if r.get('conocimiento') else set())))[:80],
+                                 origen='ia' if (any(b.get('origen') == 'ia' for b in bs) or r.get('fuente') in ('ia', 'noticias', 'wikipedia', 'sin_noticias')) else 'reglas', canal='voz' if canal == 'voz' else 'texto',
                                  entendida=entendida, salud=salud or any(b.get('salud') for b in bs))
         if f.salud and not salud:
             f.texto, f.clave = '🩺 Frase de salud (no se guarda)', ''
