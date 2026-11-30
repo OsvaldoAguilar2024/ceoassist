@@ -215,6 +215,9 @@
           <div class="flex-1 min-w-0">
             <p class="font-semibold">${esc(b.titulo)}</p>
             <p class="text-sm text-gray-600 dark:text-gray-300">${esc(b.resumen || 'Sin fecha')}</p>
+            ${(b.quienes || []).length ? `<p class="mt-1 text-sm text-gray-600 dark:text-gray-300">👤 ${b.quienes.map((q) => q.nueva
+              ? `<span data-nueva="${i}:${esc(q.nombre)}">${esc(q.nombre)} <span class="text-xs text-plata-600">(la agrego a tus personas · <button type="button" class="underline" data-no-persona>no es una persona</button>)</span></span>`
+              : esc(q.nombre)).join(', ')}</p>` : ''}
             ${b.pregunta ? `<p class="mt-1 text-sm font-medium text-amber-700">${esc(b.pregunta)}</p>` : ''}
             ${(b.dudas || []).map((d) => `<p class="mt-1 text-xs text-gray-500">${esc(d)}</p>`).join('')}
             ${b.origen === 'ia' ? '<p class="mt-1 text-[11px] text-plata-600">Completado con IA de respaldo</p>' : ''}
@@ -245,6 +248,14 @@
     $('cancelarBorrador').onclick = () => { resultado.classList.add('hidden'); };
     $('guardarBorrador').onclick = guardar;
   }
+
+  // "No es una persona" (p. ej. una empresa): no se crea en Mi memoria
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-no-persona]'); if (!b) return;
+    const caja = b.closest('[data-nueva]'); const [i, nombre] = [caja.dataset.nueva.split(':')[0], caja.dataset.nueva.slice(caja.dataset.nueva.indexOf(':') + 1)];
+    const p = propuestos[+i]; if (p) p.nuevas = (p.nuevas || []).filter((n) => n.nombre !== nombre);
+    caja.textContent = nombre;
+  });
 
   function leerBorradores() {
     return propuestos.map((p, i) => {

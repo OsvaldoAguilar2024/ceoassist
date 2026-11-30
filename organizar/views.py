@@ -241,10 +241,17 @@ def contacto(request, pk=None):
                                         inicio=datetime.combine(_proxima_fecha_anual(c.cumpleanos, _hoy(request.user)), datetime.min.time(), tzinfo=zona(request.user)),
                                         todo_el_dia=True, aviso_antes=10080, origen='manual')
             r.personas.add(c)
-        messages.success(request, 'Contacto guardado.')
-        return redirect('memoria')
-    return render(request, 'app/form.html', {'form': form, 'titulo': c.nombre if c else 'Nuevo contacto', 'activo': 'memoria',
-                                             'borrar': reverse_lazy_str('contacto_borrar', c.pk) if c else ''})
+        messages.success(request, 'Guardado.')
+        return redirect('contacto', c.pk)
+    if not c:
+        return render(request, 'app/form.html', {'form': form, 'titulo': 'Nueva persona', 'activo': 'memoria', 'borrar': ''})
+    # Ficha: lo que solo tú sabes de la persona y lo que tienes pendiente con ella (no es otra agenda de contactos)
+    hoy = _hoy(request.user)
+    ids = set(c.registros.values_list('id', flat=True))
+    viene = [x for x in ocurrencias(request.user, *rango_dias(request.user, hoy, 90)) if x['id'] in ids and not x['hecho']][:10]
+    return render(request, 'app/persona.html', {'c': c, 'form': form, 'viene': viene, 'datos': c.registros.filter(tipo='dato').order_by('-creado'),
+                                                'sin_fecha': c.registros.filter(inicio__isnull=True, hecho_en__isnull=True).exclude(tipo='dato'),
+                                                'activo': 'memoria', 'borrar': reverse_lazy_str('contacto_borrar', c.pk)})
 
 
 def _proxima_fecha_anual(f, hoy):

@@ -41,6 +41,28 @@ def responder(usuario, frase, ahora):
     t = ' '.join(normal.split())
     hoy = ahora.date()
 
+    # Lo que sé de una persona: "¿qué sé de María?", "¿qué le gusta a mi mamá?", "¿qué tengo con Camila?"
+    m = re.search(r'(?:que se de|que sabes de|que sabemos de|que le gusta (?:a|al)|que tengo (?:pendiente )?con) (?:mi |la |el )?(.+?)\??$', t)
+    if m:
+        quien = m.group(1).strip()
+        c = next((c for c in usuario.contactos.all() if any(sin_tildes(n.lower()) == quien or sin_tildes(n.lower()).replace('mi ', '') == quien
+                                                              for n in c.nombres())), None)
+        if not c:
+            return {'accion': 'consultar', 'respuesta': f'Todavía no sé nada de {quien}. Cuando me hables de esa persona, la guardo.', 'items': []}
+        partes = [f'{c.nombre}' + (f', tu {c.relacion}' if c.relacion else '') + '.']
+        if c.cumpleanos:
+            partes.append(f'Cumple el {c.cumpleanos.day} de {_mes(c.cumpleanos)}.')
+        if c.notas:
+            partes.append(c.notas.strip().rstrip('.') + '.')
+        for r in c.registros.filter(tipo='dato').order_by('-creado')[:5]:
+            partes.append(r.titulo.rstrip('.') + '.')
+        xs = [x for x in ocurrencias(usuario, *rango_dias(usuario, hoy, 60)) if c in x['registro'].personas.all() and not x['hecho']][:6]
+        if xs:
+            partes.append('Lo que viene con ' + c.nombre.split()[0] + ': ' + '; '.join(f"{x['titulo']} ({x['fecha_texto']})" for x in xs) + '.')
+        elif len(partes) == 1:
+            partes.append('No tengo más datos todavía.')
+        return {'accion': 'consultar', 'respuesta': ' '.join(partes), 'items': [como_json(x) for x in xs]}
+
     # Cumpleaños de alguien
     m = re.search(r'(?:cumpleanos|cumple) (?:de|del) (?:mi |la |el )?(.+)$|cuando cumple (?:anos )?(?:mi |la |el )?(.+)$', t)
     if m:

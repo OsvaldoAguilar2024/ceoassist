@@ -142,3 +142,49 @@ class SinMedicamentosPorDefecto(TestCase):
         self.assertNotContains(r, 'Tomar losartán')
         self.assertEqual(r.context['n_semana'], 1)
         self.assertContains(r, '?vista=semana&tipo=')
+
+
+class PersonasSolas(TestCase):
+    def setUp(self):
+        self.u = Usuario.objects.create_user('p2@x.co', 'x12345678zz')
+        self.c = Client(HTTP_HOST='localhost')
+        self.c.force_login(self.u)
+
+    def _decir_y_guardar(self, frase):
+        import json
+        r = self.c.post('/ceoassist/api/entender', data=json.dumps({'texto': frase}), content_type='application/json').json()
+        self.c.post('/ceoassist/api/guardar', data=json.dumps({'borradores': r['borradores']}), content_type='application/json')
+        return r
+
+    def test_se_crea_sola_y_se_reconoce_despues(self):
+        from organizar.models import Contacto
+        r = self._decir_y_guardar('almuerzo con mi socia Laura el jueves a la 1 pm')
+        self.assertEqual(r['borradores'][0]['quienes'], [{'nombre': 'Laura', 'nueva': True}])
+        laura = Contacto.objects.get(usuario=self.u)
+        self.assertEqual((laura.nombre, laura.relacion), ('Laura', 'socia'))
+        self.assertEqual(laura.registros.count(), 1)
+        # La segunda vez ya la conoce, por nombre o por "mi socia", y no la duplica
+        r2 = self._decir_y_guardar('llamar a mi socia el viernes')
+        self.assertEqual(r2['borradores'][0]['quienes'], [{'nombre': 'Laura'}])
+        self.assertEqual(Contacto.objects.filter(usuario=self.u).count(), 1)
+        self.assertEqual(laura.registros.count(), 2)
+
+    def test_cumpleanos_queda_en_la_persona_y_se_pregunta(self):
+        import json
+        from organizar.models import Contacto
+        self._decir_y_guardar('el cumpleaños de mi mamá es el 15 de febrero')
+        mama = Contacto.objects.get(usuario=self.u)
+        self.assertEqual((mama.nombre, mama.cumpleanos.month, mama.cumpleanos.day), ('Mamá', 2, 15))
+        mama.notas = 'Le gustan las orquídeas'
+        mama.save()
+        r = self.c.post('/ceoassist/api/entender', data=json.dumps({'texto': '¿qué sé de mi mamá?'}), content_type='application/json').json()
+        self.assertIn('15 de febrero', r['respuesta'])
+        self.assertIn('orquídeas', r['respuesta'])
+
+    def test_ficha(self):
+        from organizar.models import Contacto
+        self._decir_y_guardar('reunión con Camila el martes a las 3 pm')
+        c = Contacto.objects.get(usuario=self.u)
+        r = self.c.get(f'/ceoassist/contactos/{c.id}')
+        self.assertContains(r, 'Lo que tienes con Camila')
+        self.assertContains(r, 'Reunión con Camila')

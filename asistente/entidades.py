@@ -35,6 +35,7 @@ def _numero(txt):
 class Entidades:
     montos: list = field(default_factory=list)      # [(ini, fin, valor)]
     personas: list = field(default_factory=list)    # [(ini, fin, contacto_id, nombre)]
+    nuevas: list = field(default_factory=list)      # [(ini, fin, nombre, relacion)] personas que aún no están en Mi memoria
     numeros: list = field(default_factory=list)     # [(ini, fin)]
     correos: list = field(default_factory=list)
     salud: bool = False
@@ -42,6 +43,20 @@ class Entidades:
     @property
     def monto(self):
         return self.montos[0][2] if self.montos else None
+
+
+# Personas nuevas: "mi hermano", "mi socia Camila", "con Camila", "cumpleaños de María" (la persona se crea sola al guardar)
+RELACIONES = (r'mama|papa|madre|padre|hermano|hermana|esposo|esposa|marido|mujer|novio|novia|pareja|hijo|hija|abuelo|abuela|nieto|nieta|'
+              r'tio|tia|primo|prima|sobrino|sobrina|suegro|suegra|cunado|cunada|yerno|nuera|padrino|madrina|ahijado|ahijada|'
+              r'amigo|amiga|socio|socia|jefe|jefa|asistente|secretaria|contador|contadora|abogado|abogada|conductor|chofer|'
+              r'empleada|profesor|profesora|vecino|vecina|compadre|comadre')
+RELACION = re.compile(r'\b(mi|mis|a mi|de mi|con mi|para mi)\s+(' + RELACIONES + r')\b')
+CON_NOMBRE = re.compile(r'\b(?:con|a|de|para|llamar(?:le)? a|escribir(?:le)? a|cumpleanos de|cumple de)\s+$')
+NO_NOMBRES = {'el', 'la', 'los', 'las', 'mi', 'mis', 'un', 'una', 'hoy', 'manana', 'lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado',
+              'domingo', 'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre',
+              'diciembre', 'navidad', 'bogota', 'medellin', 'cali', 'cartagena', 'barranquilla', 'colombia', 'enel', 'claro', 'movistar',
+              'tigo', 'netflix', 'spotify', 'bancolombia', 'davivienda', 'nequi', 'daviplata', 'eps', 'dian', 'zoom', 'teams', 'google',
+              'whatsapp', 'instagram', 'uber', 'rappi', 'epm', 'codensa', 'vanti'}
 
 
 def extraer(original, normal, montos_palabras, contactos=(), tramos_fecha=(), medicamentos=()):
@@ -93,6 +108,28 @@ def extraer(original, normal, montos_palabras, contactos=(), tramos_fecha=(), me
                 e.personas.append((m.start(), m.end(), cid, original[m.start():m.end()]))
                 usar(*m.span())
 
+    # Personas que todavía no están guardadas: "mi hermano (Juan)", o un nombre propio después de "con/a/de/para"
+    for m in RELACION.finditer(normal):
+        a, b = m.start(2), m.end(2)
+        if not libre(a, b):
+            continue
+        rel = original[a:b].strip().lower()
+        nombre, fin = rel.capitalize(), b
+        sig = re.match(r'\s+([A-ZÁÉÍÓÚÑ][a-záéíóúñ]+(?:\s+[A-ZÁÉÍÓÚÑ][a-záéíóúñ]+)?)', original[b:])
+        if sig and sin_tildes(sig.group(1).split()[0].lower()) not in NO_NOMBRES:
+            nombre, fin = sig.group(1), b + sig.end()
+        e.nuevas.append((m.start(), fin, nombre, rel))
+        usar(m.start(), fin)
+    for m in re.finditer(r'(?<=\s)([A-ZÁÉÍÓÚÑ][a-záéíóúñ]{2,}(?:\s+[A-ZÁÉÍÓÚÑ][a-záéíóúñ]{2,})?)', original):
+        a, b = m.span()
+        palabras = [sin_tildes(x.lower()) for x in m.group(1).split()]
+        if palabras[0] in NO_NOMBRES or not libre(a, b) or not CON_NOMBRE.search(normal[:a]):
+            continue
+        if len(palabras) == 2 and palabras[1] in NO_NOMBRES:
+            b = a + len(m.group(1).split()[0])
+        e.nuevas.append((a, b, original[a:b], ''))
+        usar(a, b)
+
     # Correos y números que identifican (celulares, cédulas, cuentas, tarjetas)
     for m in CORREO.finditer(normal):
         if libre(*m.span()):
@@ -115,7 +152,7 @@ def extraer(original, normal, montos_palabras, contactos=(), tramos_fecha=(), me
 def enmascarar(original, ent):
     """La frase como sale a la IA: con marcadores en lugar de montos, personas, números y correos."""
     cambios = [(a, b, f'[MONTO_{i}]') for i, (a, b, _) in enumerate(ent.montos, 1)]
-    cambios += [(a, b, f'[PERSONA_{i}]') for i, (a, b, *_ ) in enumerate(ent.personas, 1)]
+    cambios += [(a, b, f'[PERSONA_{i}]') for i, (a, b, *_ ) in enumerate(ent.personas + ent.nuevas, 1)]
     cambios += [(a, b, f'[NUMERO_{i}]') for i, (a, b) in enumerate(ent.numeros, 1)]
     cambios += [(a, b, f'[CORREO_{i}]') for i, (a, b) in enumerate(ent.correos, 1)]
     t = original

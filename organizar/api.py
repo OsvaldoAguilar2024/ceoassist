@@ -39,6 +39,24 @@ def _normal(b):
     return {k: (b.get(k) if b.get(k) not in ('', None) else None) for k in CAMPOS}
 
 
+def _personas_nuevas(u, nuevas):
+    """Las personas que nombró y aún no estaban en Mi memoria se crean solas (nombre y relación; nada de formularios)."""
+    from asistente.normalizar import sin_tildes
+    salida = []
+    for n in (nuevas or [])[:5]:
+        nombre = str((n or {}).get('nombre') or '').strip()[:80]
+        rel = str((n or {}).get('relacion') or '').strip()[:60]
+        if not nombre:
+            continue
+        clave = sin_tildes(nombre.lower())
+        c = next((c for c in Contacto.objects.filter(usuario=u) if sin_tildes(c.nombre.lower()) == clave), None)
+        if not c:
+            # "mi socia Laura" → Laura, relación socia, y "mi socia" queda como apodo para la próxima vez
+            c = Contacto.objects.create(usuario=u, nombre=nombre, relacion=rel, apodos=f'mi {rel}' if rel else '')
+        salida.append(c)
+    return salida
+
+
 @login_required
 @require_POST
 def guardar(request):
@@ -80,8 +98,9 @@ def guardar(request):
             return JsonResponse({'error': 'Revisa los datos: ' + '; '.join(sum(getattr(e, 'message_dict', {'': [str(e)]}).values(), []))}, status=400)
         r.save()
         ids = [i for i in b.get('personas') or [] if isinstance(i, int)]
-        if ids:
-            contactos = list(Contacto.objects.filter(usuario=u, id__in=ids))
+        contactos = list(Contacto.objects.filter(usuario=u, id__in=ids)) if ids else []
+        contactos += _personas_nuevas(u, b.get('nuevas'))
+        if contactos:
             r.personas.set(contactos)
             if tipo == 'cumpleanos' and f and len(contactos) == 1 and not contactos[0].cumpleanos:
                 contactos[0].cumpleanos = f

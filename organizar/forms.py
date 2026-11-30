@@ -102,7 +102,8 @@ class RegistroForm(Estilo, forms.ModelForm):
 class ContactoForm(Estilo, forms.ModelForm):
     class Meta:
         model = Contacto
-        fields = ['nombre', 'apodos', 'relacion', 'telefono', 'cumpleanos', 'notas']
+        fields = ['nombre', 'relacion', 'cumpleanos', 'telefono', 'apodos', 'notas']
+        labels = {'relacion': 'Quién es (tu hermano, tu socia…)', 'telefono': 'Celular (opcional)', 'apodos': 'Otros nombres con que le dices'}
         widgets = {'cumpleanos': forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'), 'notas': forms.Textarea(attrs={'rows': 3})}
 
 

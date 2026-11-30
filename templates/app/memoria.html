@@ -4,10 +4,11 @@
 <div class="mb-4"><h1 class="text-2xl font-extrabold text-primary-900 dark:text-white">Mi memoria</h1><p class="text-sm text-gray-500">Datos importantes, dónde quedaron las cosas y las personas de tu vida. Puedes revisar, editar o borrar todo.</p></div>
 <div class="grid grid-cols-1 gap-4 xl:grid-cols-3">
   <section class="tarjeta">
-    <div class="flex items-center justify-between mb-2"><h3 class="text-lg font-bold">Personas</h3><a href="{% url 'contacto_nuevo' %}" class="text-sm font-medium text-primary-700 hover:underline dark:text-primary-300">+ Agregar</a></div>
+    <div class="flex items-center justify-between mb-1"><h3 class="text-lg font-bold">Personas</h3><a href="{% url 'contacto_nuevo' %}" class="text-sm font-medium text-primary-700 hover:underline dark:text-primary-300">+ Agregar</a></div>
+    <p class="mb-2 text-xs text-gray-500">No es otra agenda: aquí queda lo que solo tú sabes de cada persona. Se agregan solas cuando me hablas de alguien (“llamar a mi hermano el viernes”).</p>
     {% if contactos %}<ul class="divide-y divide-plata-200 dark:divide-gray-700">{% for c in contactos %}
-      <li><a href="{% url 'contacto' c.id %}" class="flex items-center gap-3 py-2.5"><span class="flex items-center justify-center w-9 h-9 text-xs font-bold rounded-full plata-degradado text-primary-900">{{ c.iniciales }}</span><span class="min-w-0"><span class="block text-sm font-semibold truncate">{{ c.nombre }}</span><span class="block text-xs text-gray-500">{{ c.relacion }}{% if c.cumpleanos %}{% if c.relacion %} · {% endif %}cumple el {{ c.cumpleanos|date:"j \d\e F" }}{% endif %}</span></span></a></li>
-    {% endfor %}</ul>{% else %}<p class="text-sm text-gray-500">Agrega a las personas que más nombras: así entiendo “llamar a Juanca” y te recuerdo sus cumpleaños.</p>{% endif %}
+      <li><a href="{% url 'contacto' c.id %}" class="flex items-center gap-3 py-2.5"><span class="flex items-center justify-center w-9 h-9 text-xs font-bold rounded-full plata-degradado text-primary-900">{{ c.iniciales }}</span><span class="min-w-0"><span class="block text-sm font-semibold truncate">{{ c.nombre }}</span><span class="block text-xs text-gray-500">{{ c.relacion|capfirst }}{% if c.cumpleanos %}{% if c.relacion %} · {% endif %}cumple el {{ c.cumpleanos|date:"j \d\e F" }}{% endif %}</span></span></a></li>
+    {% endfor %}</ul>{% else %}<p class="text-sm text-gray-500">Todavía no me has hablado de nadie. Prueba: “almuerzo con mi socia Laura el jueves”.</p>{% endif %}
   </section>
   <section class="tarjeta">
     <h3 class="mb-2 text-lg font-bold">¿Dónde quedó…?</h3>

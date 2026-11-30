@@ -6,7 +6,7 @@ TIPOS = ['cita', 'tarea', 'pago', 'cumpleanos', 'medicamento', 'dato', 'enlace']
 CONSULTA = re.compile(r'^(?:y |oye |oiga |dime |me dices |me puedes decir |sabes )?(?:que tengo|que hay|que me toca|tengo algo|tengo pendiente|que tengo pendiente|'
                       r'cuales son|cual es|cual era|cuales eran|cuando es|cuando son|cuando tengo|cuando era|cuando cumple|cuanto debo|cuanto tengo que pagar|'
                       r'donde deje|donde estan|donde esta|donde guarde|que habia guardado|que guarde|que pagos|mis pagos|mis pendientes|mis citas|'
-                      r'que me falta|que vence|que se vence|a que hora|que dia es|mi agenda|mi dia|como tengo|que cumpleanos|quien cumple|resumen)\b')
+                      r'que se de|que sabes de|que sabemos de|que le gusta a|que le gusta al|que tengo con|que tengo pendiente con|que me falta|que vence|que se vence|a que hora|que dia es|mi agenda|mi dia|como tengo|que cumpleanos|quien cumple|resumen)\b')
 CREAR = re.compile(r'\b(recuerdame|recuerdeme|recordarme|me recuerdas|me recuerda|recordar|no me dejes olvidar|no se me puede olvidar|no me puedo olvidar|que no se me olvide|'
                    r'agenda|agendame|agendar|programa|programame|anota|anotame|apunta|apuntame|guarda|guardame|pon|ponme|crea|agrega|'
                    r'tengo que|tengo|debo|hay que|necesito|quiero)\b')

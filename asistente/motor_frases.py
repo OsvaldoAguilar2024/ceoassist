@@ -76,7 +76,8 @@ def analizar(frase, ahora, contactos=(), medicamentos=()):
         'monto': e.monto, 'personas': [p[2] for p in e.personas], 'pregunta': f.sin_fecha or None,
         'dudas': list(f.dudas), 'origen': 'reglas', 'frase': frase.strip(), 'salud': e.salud,
         'mascara': ent_mod.enmascarar(frase, e), 'pista_fecha': bool(PISTA_FECHA.search(compacta)) and not f.fecha,
-        'marcas_personas': {f'[PERSONA_{i}]': p[3] for i, p in enumerate(e.personas, 1)},
+        'marcas_personas': {f'[PERSONA_{i}]': (p[3] if len(p) == 4 and isinstance(p[2], int) else p[2]) for i, p in enumerate(e.personas + e.nuevas, 1)},
+        'nuevas': [{'nombre': n, 'relacion': r} for _, _, n, r in e.nuevas],
     }
     return completar(b)
 
@@ -153,8 +154,12 @@ def entender(usuario, frase, ahora=None):
         necesita = (not b['tipo']) or (b['pista_fecha'] and not b['pregunta'])
         if necesita and not b['salud']:
             borradores[i] = completar_con_ia(usuario, b, ahora)
+    nombres = dict(usuario.contactos.values_list('id', 'nombre'))
     for b in borradores:
         b['resumen'] = describir(b, ahora.date())
+        # Quiénes: los que ya conozco y los que guardo nuevos al confirmar
+        b['quienes'] = [{'nombre': nombres[i]} for i in b.get('personas') or [] if i in nombres] + \
+            [{'nombre': n['nombre'], 'nueva': True} for n in b.get('nuevas') or []]
         for k in ('mascara', 'pista_fecha', 'marcas_personas'):
             b.pop(k, None)
     return {'accion': 'crear', 'borradores': borradores}

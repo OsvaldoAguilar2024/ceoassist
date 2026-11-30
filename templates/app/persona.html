@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block titulo %}{{ c.nombre }}{% endblock %}
+{% block contenido %}
+<a href="{% url 'memoria' %}" class="inline-block mb-3 text-sm text-primary-700 hover:underline dark:text-primary-300">‹ Mi memoria</a>
+
+{# Encabezado: quién es, y llamar/escribir solo si guardaste su celular #}
+<section class="tarjeta">
+  <div class="flex items-center gap-4">
+    <span class="flex items-center justify-center w-14 h-14 text-lg font-bold rounded-full shrink-0 plata-degradado text-primary-900">{{ c.iniciales }}</span>
+    <div class="min-w-0">
+      <h1 class="text-2xl font-extrabold truncate text-primary-900 dark:text-white">{{ c.nombre }}</h1>
+      <p class="text-sm text-gray-500">{% if c.relacion %}Tu {{ c.relacion }}{% endif %}{% if c.cumpleanos %}{% if c.relacion %} · {% endif %}cumple el {{ c.cumpleanos|date:"j \d\e F" }}{% endif %}{% if not c.relacion and not c.cumpleanos %}Cuéntame quién es abajo{% endif %}</p>
+    </div>
+  </div>
+  {% if c.telefono %}
+  <div class="flex gap-2 mt-4">
+    <a href="tel:{{ c.telefono }}" class="flex-1 text-center boton">Llamar</a>
+    <a href="https://wa.me/{{ c.telefono|cut:' '|cut:'+'|cut:'-' }}" target="_blank" rel="noopener" class="flex-1 text-center boton-claro">WhatsApp</a>
+  </div>
+  {% endif %}
+</section>
+
+<div class="grid grid-cols-1 gap-4 mt-4 lg:grid-cols-2">
+  <section class="tarjeta">
+    <h3 class="mb-1 text-lg font-bold">Lo que tienes con {{ c.nombre }}</h3>
+    {% if viene %}<ul class="divide-y divide-plata-200 dark:divide-gray-700">{% for x in viene %}{% include "_item.html" with mostrar_fecha=1 %}{% endfor %}</ul>{% endif %}
+    {% if sin_fecha %}<ul class="mt-2 space-y-1">{% for r in sin_fecha %}<li><a href="{% url 'registro' r.id %}" class="text-sm hover:underline">☐ {{ r.titulo }}</a></li>{% endfor %}</ul>{% endif %}
+    {% if not viene and not sin_fecha %}<p class="py-3 text-sm text-gray-500">Nada pendiente. Dime, por ejemplo, “llamar a {{ c.nombre }} el viernes” y queda aquí.</p>{% endif %}
+  </section>
+
+  <section class="tarjeta">
+    <h3 class="mb-1 text-lg font-bold">Lo que sabes de {{ c.nombre }}</h3>
+    {% if datos %}<ul class="mb-3 space-y-1">{% for r in datos %}<li class="text-sm">• <a href="{% url 'registro' r.id %}" class="hover:underline">{{ r.titulo }}</a></li>{% endfor %}</ul>{% endif %}
+    <form method="post" class="space-y-3">{% csrf_token %}
+      <textarea name="notas" rows="4" placeholder="Gustos, talla, alergias, ideas de regalo, el nombre de sus hijos…" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:text-white">{{ c.notas }}</textarea>
+      <details class="text-sm" {% if form.errors %}open{% endif %}>
+        <summary class="cursor-pointer text-primary-700 dark:text-primary-300">Editar nombre, relación, cumpleaños y celular</summary>
+        <div class="grid grid-cols-1 gap-3 mt-3 sm:grid-cols-2">
+          {% for f in form %}{% if f.name != 'notas' %}<div><label class="block mb-1 text-xs font-medium text-gray-500">{{ f.label }}</label>{{ f }}{% for e in f.errors %}<p class="mt-1 text-xs text-red-600">{{ e }}</p>{% endfor %}</div>{% endif %}{% endfor %}
+        </div>
+        <button type="button" id="desdeContactos" class="hidden mt-3 boton-claro">Tomar el celular de mis contactos</button>
+        <p class="mt-2 text-xs text-gray-500">El celular es opcional: solo sirve para llamar o escribirle desde aquí.</p>
+      </details>
+      <div class="flex items-center gap-2"><button class="boton">Guardar</button>
+        <button type="submit" form="borrarPersona" class="ml-auto text-xs text-gray-500 hover:text-red-600">Borrar a {{ c.nombre }}</button></div>
+    </form>
+    <form id="borrarPersona" method="post" action="{{ borrar }}" onsubmit="return confirm('¿Borrar a {{ c.nombre|escapejs }}? Sus recordatorios se quedan.')">{% csrf_token %}</form>
+    <p class="mt-3 text-xs text-gray-500">También puedes decírmelo: “a {{ c.nombre }} le gusta el vino tinto” o preguntarme “¿qué sé de {{ c.nombre }}?”.</p>
+  </section>
+</div>
+<script>
+  // Android (Chrome): elegir el celular desde la agenda del teléfono. En iPhone no existe; se escribe a mano.
+  (function () {
+    const b = document.getElementById('desdeContactos'), tel = document.querySelector('input[name="telefono"]');
+    if (!b || !tel || !('contacts' in navigator && 'ContactsManager' in window)) return;
+    b.classList.remove('hidden');
+    b.addEventListener('click', async () => {
+      try { const [c] = await navigator.contacts.select(['tel'], { multiple: false }); if (c && c.tel && c.tel[0]) tel.value = c.tel[0]; } catch (_) {}
+    });
+  })();
+</script>
+{% endblock %}
