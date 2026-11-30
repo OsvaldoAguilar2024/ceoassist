@@ -39,7 +39,7 @@
   const tema = $('tema');
   if (tema) tema.addEventListener('click', () => {
     const oscuro = document.documentElement.classList.toggle('dark');
-    try { localStorage.setItem('color-theme', oscuro ? 'dark' : 'light'); } catch (_) {}
+    try { localStorage.setItem('tema', oscuro ? 'oscuro' : 'claro'); } catch (_) {}
   });
 
   // ---------- Marcar hecho ----------
