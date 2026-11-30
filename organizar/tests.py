@@ -240,3 +240,74 @@ class InstagramSinSesion(TestCase):
         e = u.enlaces.get()
         self.assertEqual((e.titulo, e.descripcion, e.imagen, e.categoria), ('@cafesanalberto', '', '', 'otro'))
         self.assertContains(r, 'Desde una captura')
+
+
+class CambiarPorVoz(TestCase):
+    def setUp(self):
+        import json
+        from datetime import timedelta
+        from django.utils import timezone
+        self.json = json
+        self.u = Usuario.objects.create_user('cv@x.co', 'x12345678zz')
+        self.c = Client(HTTP_HOST='localhost')
+        self.c.force_login(self.u)
+        en3 = timezone.now() + timedelta(days=3)
+        self.dentista = Registro.objects.create(usuario=self.u, tipo='cita', titulo='Cita con el dentista', inicio=en3.replace(hour=15, minute=0))
+        self.tarjeta = Registro.objects.create(usuario=self.u, tipo='pago', titulo='Pagar la tarjeta', inicio=en3, todo_el_dia=True)
+        self.gym = Registro.objects.create(usuario=self.u, tipo='tarea', titulo='Ir al gimnasio', inicio=en3, repeticion='FREQ=DAILY')
+
+    def _decir(self, frase):
+        return self.c.post('/ceoassist/api/entender', data=self.json.dumps({'texto': frase}), content_type='application/json').json()
+
+    def _aplicar(self, r, **extra):
+        c = r['candidatos'][0]
+        d = {'id': c['id'], 'ocurrencia': c['ocurrencia'], 'cambio': r['cambio'], 'nueva_fecha': r['nueva_fecha'], 'nueva_hora': r['nueva_hora'], **extra}
+        return self.c.post('/ceoassist/api/editar', data=self.json.dumps(d), content_type='application/json').json()
+
+    def test_cancelar_confirma_y_borra(self):
+        r = self._decir('cancela la cita del dentista')
+        self.assertEqual((r['accion'], r['cambio'], r['candidatos'][0]['titulo']), ('editar', 'cancelar', 'Cita con el dentista'))
+        self.assertTrue(Registro.objects.filter(pk=self.dentista.pk).exists())  # nada cambia sin confirmar
+        self._aplicar(r)
+        self.assertFalse(Registro.objects.filter(pk=self.dentista.pk).exists())
+
+    def test_mover_a_otra_hora(self):
+        from django.utils import timezone
+        r = self._decir('pasa la cita del dentista a las 5 de la tarde')
+        self.assertEqual(r['cambio'], 'mover')
+        self._aplicar(r)
+        self.dentista.refresh_from_db()
+        self.assertEqual(timezone.localtime(self.dentista.inicio).hour, 17)
+
+    def test_ya_pague(self):
+        r = self._decir('ya pagué la tarjeta')
+        self.assertEqual((r['cambio'], r['candidatos'][0]['titulo']), ('hecho', 'Pagar la tarjeta'))
+        self._aplicar(r)
+        self.tarjeta.refresh_from_db()
+        self.assertIsNotNone(self.tarjeta.hecho_en)
+
+    def test_cancelar_solo_esta_vez_en_los_que_se_repiten(self):
+        r = self._decir('cancela el gimnasio')
+        self._aplicar(r)
+        self.assertTrue(Registro.objects.filter(pk=self.gym.pk).exists())
+        self.assertEqual(self.gym.avisos.filter(hecho__isnull=False).count(), 1)
+
+    def test_si_no_lo_encuentra_no_cambia_nada(self):
+        self.assertEqual(self._decir('ya pagué el predial')['accion'], 'consultar')
+        self.assertEqual(self._decir('cancelar la suscripción de netflix el viernes')['accion'], 'crear')
+
+
+class CumpleanosConRegalo(TestCase):
+    def test_reserva_tiempo_para_el_regalo(self):
+        import json
+        u = Usuario.objects.create_user('cr@x.co', 'x12345678zz')
+        c = Client(HTTP_HOST='localhost')
+        c.force_login(u)
+        r = c.post('/ceoassist/api/entender', data=json.dumps({'texto': 'el cumpleaños de mi esposa Ana es el 15 de febrero'}), content_type='application/json').json()
+        b = r['borradores'][0]
+        self.assertEqual((b['tipo'], b['aviso_antes']), ('cumpleanos', 10080))
+        b['regalo'] = True
+        c.post('/ceoassist/api/guardar', data=json.dumps({'borradores': [b]}), content_type='application/json')
+        regalo = u.registros.get(tipo='tarea')
+        self.assertEqual(regalo.titulo, 'Buscar regalo para Ana')
+        self.assertEqual((regalo.inicio.month, regalo.repeticion), (2, 'FREQ=YEARLY'))

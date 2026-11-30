@@ -199,8 +199,44 @@
     try {
       const r = await post('/api/entender', { texto, canal: porVoz ? 'voz' : 'texto' });
       if (r.accion === 'crear') pintarBorradores(r.borradores);
+      else if (r.accion === 'editar') pintarCambio(r);
       else pintarRespuesta(r);
     } catch (err) { mostrar(`<div class="p-5 text-sm text-red-700">${esc(err.message)}</div>`); }
+  }
+
+  // Cambiar algo guardado, por voz: siempre se confirma aquí antes de tocarlo
+  function pintarCambio(r) {
+    decir(r.respuesta);
+    const varios = r.candidatos.length > 1;
+    const lista = r.candidatos.map((c, i) => `<label class="flex items-start gap-3 p-3 border border-plata-200 rounded-xl cursor-pointer dark:border-gray-700 has-[:checked]:border-primary-700 has-[:checked]:bg-primary-50 dark:has-[:checked]:bg-gray-700">
+        <input type="radio" name="candidato" value="${i}" class="mt-1 ${varios ? '' : 'hidden'}" ${i === 0 ? 'checked' : ''}>
+        <span class="text-sm"><b>${esc(c.titulo)}</b><br><span class="text-gray-500">${esc(c.cuando)}${c.repite ? ' · ' + esc(c.repite) : ''}</span></span></label>`).join('');
+    const verbo = { cancelar: 'Sí, cancelar', mover: 'Sí, cambiar', hecho: 'Sí, ya está hecho' }[r.cambio];
+    mostrar(`<div class="p-5">
+      <div class="flex items-center gap-3 mb-3"><img src="${P}/static/marca/simbolo.png" class="w-8 h-8 rounded-lg" alt=""><h3 class="text-lg font-bold">${esc(r.respuesta)}</h3></div>
+      <div class="space-y-2">${lista}</div>
+      <div class="flex flex-wrap items-center gap-2 mt-4" id="botonesCambio">
+        <button type="button" class="${r.cambio === 'cancelar' ? 'boton-peligro' : 'boton'}" data-aplicar>${verbo}</button>
+        <button type="button" class="hidden boton-peligro" data-aplicar data-todas>Cancelar todas las veces</button>
+        <button type="button" class="boton-claro" data-no>No</button>
+      </div></div>`);
+    const elegido = () => r.candidatos[+(resultado.querySelector('[name=candidato]:checked') || { value: 0 }).value];
+    const todas = resultado.querySelector('[data-todas]');
+    const revisar = () => { const c = elegido(); todas.classList.toggle('hidden', !(r.cambio === 'cancelar' && c.repite)); resultado.querySelector('[data-aplicar]').textContent = (r.cambio === 'cancelar' && c.repite) ? 'Solo esta vez' : verbo; };
+    resultado.querySelectorAll('[name=candidato]').forEach((x) => x.addEventListener('change', revisar)); revisar();
+    resultado.querySelector('[data-no]').onclick = () => { resultado.classList.add('hidden'); campo.value = ''; };
+    resultado.querySelectorAll('[data-aplicar]').forEach((b) => b.addEventListener('click', async () => {
+      const c = elegido();
+      b.disabled = true;
+      try {
+        const j = await post('/api/editar', { id: c.id, ocurrencia: c.ocurrencia, cambio: r.cambio, nueva_fecha: r.nueva_fecha, nueva_hora: r.nueva_hora,
+          todas: b.hasAttribute('data-todas'), frase_id: r.frase_id });
+        mostrar(`<div class="p-5 flex items-center gap-3"><span class="flex items-center justify-center w-8 h-8 rounded-full bg-primary-900 text-white"><svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><path d="M5 13l4 4L19 7"/></svg></span><p class="font-medium">${esc(j.respuesta)}</p></div>`);
+        campo.value = '';
+        await Promise.all([decir(j.respuesta), new Promise((ok) => setTimeout(ok, 1500))]);
+        location.reload();
+      } catch (err) { b.disabled = false; alerta(err.message); }
+    }));
   }
 
   function mostrar(html) { resultado.innerHTML = html; resultado.classList.remove('hidden'); }
@@ -242,6 +278,7 @@
               : esc(q.nombre)).join(', ')}</p>` : ''}
             ${b.pregunta ? `<p class="mt-1 text-sm font-medium text-amber-700">${esc(b.pregunta)}</p>` : ''}
             ${(b.dudas || []).map((d) => `<p class="mt-1 text-xs text-gray-500">${esc(d)}</p>`).join('')}
+            ${b.tipo === 'cumpleanos' ? `<label class="flex items-start gap-2 mt-2 text-sm"><input type="checkbox" class="mt-0.5 w-4 h-4 rounded border-gray-300" data-regalo="${i}" checked> Reservar tiempo para buscar el regalo una semana antes</label>` : ''}
             ${b.origen === 'ia' ? '<p class="mt-1 text-[11px] text-plata-600">Completado con IA de respaldo</p>' : ''}
           </div>
           <button type="button" class="text-sm font-medium text-primary-700 hover:underline dark:text-primary-300" data-corregir="${i}">Corregir</button>
@@ -265,7 +302,8 @@
         <button type="button" class="boton" id="guardarBorrador">Sí, guardar</button>
         <button type="button" class="boton-claro" id="cancelarBorrador">Cancelar</button>
       </div></div>`);
-    decir('Esto entendí: ' + bs.map((b) => b.titulo + (b.resumen ? ', ' + b.resumen.replace(/ · /g, ', ') : '')).join('. ') + (bs.some((b) => b.pregunta) ? '. ' + bs.find((b) => b.pregunta).pregunta : ''));
+    decir('Esto entendí: ' + bs.map((b) => b.titulo + (b.resumen ? ', ' + b.resumen.replace(/ · /g, ', ') : '')).join('. ') + (bs.some((b) => b.pregunta) ? '. ' + bs.find((b) => b.pregunta).pregunta : '')
+      + (bs.some((b) => b.tipo === 'cumpleanos' && b.fecha && !b.pregunta) ? '. Te aviso una semana antes y te reservo tiempo para buscar el regalo.' : ''));
     resultado.querySelectorAll('[data-corregir]').forEach((b) => b.addEventListener('click', () => { resultado.querySelector(`[data-campos="${b.dataset.corregir}"]`).classList.toggle('hidden'); }));
     $('cancelarBorrador').onclick = () => { resultado.classList.add('hidden'); };
     $('guardarBorrador').onclick = guardar;
@@ -286,6 +324,8 @@
       const b = Object.assign({}, p, { titulo: v('titulo') || p.titulo, tipo: v('tipo'), fecha: v('fecha') || null, hora: v('hora') || null, repeticion: v('repeticion') || null,
         aviso_antes: +v('aviso_antes') || 0, monto: v('monto') === '' ? null : +v('monto'), fecha_limite: v('fecha_limite') || null });
       if (b.hora !== p.hora) b.hora_aproximada = false;
+      const regalo = resultado.querySelector(`[data-regalo="${i}"]`);
+      b.regalo = !!(regalo && regalo.checked && b.tipo === 'cumpleanos');
       return b;
     });
   }

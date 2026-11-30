@@ -140,6 +140,11 @@ def entender(usuario, frase, ahora=None):
     frase = (frase or '').strip()[:600]
     if not frase:
         return {'accion': 'no_entendido', 'respuesta': 'No escuché nada. Intenta de nuevo.'}
+    # Cambiar algo que ya está guardado ("cancela…", "pasa … al jueves", "ya pagué…"): siempre se confirma
+    from .editar import detectar
+    cambio = detectar(usuario, frase, ahora)
+    if cambio:
+        return cambio
     contactos, meds = _contactos(usuario), _medicamentos(usuario)
     partes = segmentar(frase)
     primera = analizar(partes[0], ahora, contactos, meds)

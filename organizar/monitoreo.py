@@ -33,13 +33,15 @@ def registrar(usuario, frase, r, canal):
         bs = r.get('borradores') or []
         if r.get('accion') == 'crear':
             entendida = all(b.get('tipo') for b in bs)
+        elif r.get('accion') == 'editar':
+            entendida = True
         elif r.get('accion') == 'consultar':
             from asistente.normalizar import sin_tildes
             entendida = bool(r.get('items') or r.get('enlaces')) or not NO_ENCONTRO.match(sin_tildes((r.get('respuesta') or '').lower()))
         else:
             entendida = False
         f = Frase.objects.create(usuario=usuario, texto=texto, clave=clave, accion=r.get('accion') or 'no_entendido',
-                                 tipos=','.join(sorted({b.get('tipo') or '?' for b in bs}))[:80],
+                                 tipos=','.join(sorted({b.get('tipo') or '?' for b in bs} | ({'cambio:' + r['cambio']} if r.get('cambio') else set())))[:80],
                                  origen='ia' if any(b.get('origen') == 'ia' for b in bs) else 'reglas', canal='voz' if canal == 'voz' else 'texto',
                                  entendida=entendida, salud=salud or any(b.get('salud') for b in bs))
         if f.salud and not salud:

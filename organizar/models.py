@@ -227,7 +227,7 @@ class Suscripcion(models.Model):
 class Frase(models.Model):
     """Cada frase que le dicen al asistente, para el panel del piloto (como PreguntaIA de AcompañApp).
     Nunca se guarda la frase tal cual: los nombres, montos y números salen enmascarados y las de salud no se guardan."""
-    ACCIONES = [('crear', 'Crear'), ('consultar', 'Pregunta'), ('no_entendido', 'No entendió')]
+    ACCIONES = [('crear', 'Crear'), ('consultar', 'Pregunta'), ('editar', 'Cambiar'), ('no_entendido', 'No entendió')]
     usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='frases')
     texto = models.CharField('frase sin datos personales', max_length=300)
     clave = models.CharField(max_length=300, blank=True, db_index=True)  # para reconocer la misma pregunta

@@ -1,6 +1,6 @@
 """Lo que llama la pantalla por detrás (JSON): entender una frase, guardar el borrador, marcar hecho, voz y avisos."""
 import json
-from datetime import date, datetime, time
+from datetime import date, datetime, time, timedelta
 
 from django.contrib.auth.decorators import login_required
 from django.core.cache import cache
@@ -38,6 +38,7 @@ def entender(request):
         fid = registrar(request.user, d['texto'], r, d.get('canal'))
         for b in r.get('borradores') or []:
             b['frase_id'] = fid
+        r['frase_id'] = fid
     return JsonResponse(r)
 
 
@@ -111,6 +112,14 @@ def guardar(request):
             if tipo == 'cumpleanos' and f and len(contactos) == 1 and not contactos[0].cumpleanos:
                 contactos[0].cumpleanos = f
                 contactos[0].save(update_fields=['cumpleanos'])
+        if tipo == 'cumpleanos' and f and b.get('regalo'):
+            # "¿Reservamos tiempo para buscar el regalo?": una tarea cada año, una semana antes (sale a las 8 a. m.)
+            quien = contactos[0].nombre if len(contactos) == 1 else r.titulo.replace('Cumpleaños de ', '').replace('cumpleaños de ', '')
+            regalo = Registro.objects.create(usuario=u, tipo='tarea', titulo=f'Buscar regalo para {quien}'[:160], todo_el_dia=True,
+                                             inicio=datetime.combine(f - timedelta(days=7), time(0, 0), tzinfo=tz), repeticion='FREQ=YEARLY',
+                                             aviso_antes=0, origen=r.origen, nota=f'Cumpleaños: {f.day}/{f.month}')
+            if contactos:
+                regalo.personas.set(contactos)
         antes, ahora_ = _normal(propuesto), _normal(b)
         cambios = [k for k in CAMPOS if str(antes[k] or '') != str(ahora_[k] or '')]
         if cambios:
@@ -121,6 +130,22 @@ def guardar(request):
             from .models import Frase
             Frase.objects.filter(pk=b['frase_id'], usuario=u).update(guardada=True, **({'corregida': True} if cambios else {}))
     return JsonResponse({'ok': True, 'guardados': guardados})
+
+
+@login_required
+@require_POST
+def editar(request):
+    """Aplica el cambio que la persona confirmó en la tarjeta (cancelar, mover o marcar hecho)."""
+    from asistente.editar import aplicar
+    d = _json(request)
+    try:
+        texto = aplicar(request.user, d)
+    except (ValueError, KeyError) as e:
+        return JsonResponse({'error': str(e) or 'No se pudo.'}, status=400)
+    if isinstance(d.get('frase_id'), int):
+        from .models import Frase
+        Frase.objects.filter(pk=d['frase_id'], usuario=request.user).update(guardada=True)
+    return JsonResponse({'ok': True, 'respuesta': texto})
 
 
 @login_required

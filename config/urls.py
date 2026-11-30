@@ -43,6 +43,7 @@ app = [
     path('api/entender', api.entender),
     path('api/guardar', api.guardar),
     path('api/hecho', api.hecho),
+    path('api/editar', api.editar),
     path('api/escuchar', api.escuchar),
     path('api/leer', leer.leer),
     path('api/lugar', leer.lugar),
