@@ -3,7 +3,7 @@
 {% block contenido %}
 <div class="grid grid-cols-1 gap-4 xl:grid-cols-3">
   {# ---------- Mi asistente: la puerta de entrada ---------- #}
-  <section class="xl:col-span-2 xl:self-start overflow-hidden rounded-2xl marino-degradado text-white shadow-lg" id="hablar">
+  <section class="xl:col-span-2 xl:self-start overflow-clip rounded-2xl marino-degradado text-white shadow-lg" id="hablar">
     <div class="p-5 sm:p-8">
       <div class="flex items-start justify-between gap-4">
         <div>
@@ -26,10 +26,20 @@
           </button>
         </div>
       </form>
-      <div id="escuchando" class="hidden mt-3 flex items-center gap-3 text-plata-200">
-        <span class="onda text-plata-300"><span></span><span></span><span></span><span></span><span></span></span>
-        <span id="escuchandoTexto">Te escucho…</span>
-        <button type="button" id="listo" class="ml-auto text-sm underline">Listo</button>
+      {# Mientras graba: una ventana grande, imposible de no ver (para letra grande y personas mayores también) #}
+      <div id="escuchando" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-primary-950/80 backdrop-blur-sm" role="dialog" aria-live="polite" aria-label="Grabando">
+        <div class="w-full max-w-sm p-6 text-center bg-white shadow-2xl rounded-3xl dark:bg-gray-800">
+          <div class="relative mx-auto mb-4 w-24 h-24">
+            <span class="absolute inset-0 rounded-full bg-red-500/40 animate-ping"></span>
+            <span class="relative flex items-center justify-center w-24 h-24 text-white bg-red-600 rounded-full shadow-lg">{% include "_icono.html" with i="microfono" c="w-10 h-10" %}</span>
+          </div>
+          <p class="text-xs font-bold tracking-widest text-red-600 uppercase">● Grabando</p>
+          <p id="escuchandoTexto" class="mt-2 text-xl font-semibold text-gray-900 dark:text-white">Te escucho…</p>
+          <p class="mt-1 text-sm text-gray-500">Habla con calma. Cuando termines, toca el botón verde.</p>
+          <span class="onda text-red-500 mt-3 inline-block"><span></span><span></span><span></span><span></span><span></span></span>
+          <button type="button" id="listo" class="flex items-center justify-center w-full gap-2 py-4 mt-4 text-lg font-bold text-white bg-emerald-600 rounded-2xl hover:bg-emerald-700">✓ Listo, ya terminé</button>
+          <button type="button" id="cancelarVoz" class="w-full py-3 mt-2 text-base text-gray-600 dark:text-gray-300">Cancelar</button>
+        </div>
       </div>
       <input type="file" id="camLeer" accept="image/*" capture="environment" class="hidden">
       <input type="file" id="capLugar" accept="image/*" class="hidden">

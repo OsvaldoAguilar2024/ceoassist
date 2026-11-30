@@ -212,10 +212,11 @@
         <input type="radio" name="candidato" value="${i}" class="mt-1 ${varios ? '' : 'hidden'}" ${i === 0 ? 'checked' : ''}>
         <span class="text-sm"><b>${esc(c.titulo)}</b><br><span class="text-gray-500">${esc(c.cuando)}${c.repite ? ' · ' + esc(c.repite) : ''}</span></span></label>`).join('');
     const verbo = { cancelar: 'Sí, cancelar', mover: 'Sí, cambiar', hecho: 'Sí, ya está hecho' }[r.cambio];
-    mostrar(`<div class="p-5">
+    mostrar(`<div class="p-5 border-l-4 border-red-500">
+      <div class="mb-2">${sello('cambio')}</div>
       <div class="flex items-center gap-3 mb-3"><img src="${P}/static/marca/simbolo.png" class="w-8 h-8 rounded-lg" alt=""><h3 class="text-lg font-bold">${esc(r.respuesta)}</h3></div>
       <div class="space-y-2">${lista}</div>
-      <div class="flex flex-wrap items-center gap-2 mt-4" id="botonesCambio">
+      <div class="${BOTONES}" id="botonesCambio">
         <button type="button" class="${r.cambio === 'cancelar' ? 'boton-peligro' : 'boton'}" data-aplicar>${verbo}</button>
         <button type="button" class="hidden boton-peligro" data-aplicar data-todas>Cancelar todas las veces</button>
         <button type="button" class="boton-claro" data-no>No</button>
@@ -239,13 +240,28 @@
     }));
   }
 
-  function mostrar(html) { resultado.innerHTML = html; resultado.classList.remove('hidden'); }
+  // Con letra grande la respuesta queda fuera de la pantalla: se baja sola hasta ella (y los botones quedan pegados abajo).
+  function mostrar(html) {
+    resultado.innerHTML = html; resultado.classList.remove('hidden');
+    requestAnimationFrame(() => { try { resultado.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (_) { resultado.scrollIntoView(); } });
+  }
+
+  // Tres tipos de resultado que se ven distintos: lo que se GUARDA, lo que se CAMBIA y lo que solo se RESPONDE.
+  const sello = (tipo, extra) => ({
+    guardar: `<span class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold tracking-wide uppercase rounded-full bg-amber-100 text-amber-900">📌 Para guardar en tu agenda</span>`,
+    cambio: `<span class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold tracking-wide uppercase rounded-full bg-red-100 text-red-800">✏️ Cambio en tu agenda</span>`,
+    agenda: `<span class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold tracking-wide uppercase rounded-full bg-primary-100 text-primary-800">📅 De tu agenda</span>`,
+    saber: `<span class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold tracking-wide uppercase rounded-full bg-emerald-100 text-emerald-800">💬 Respuesta${extra ? ' · ' + esc(extra) : ''}</span>`,
+  }[tipo]);
+  const BOTONES = 'sticky bottom-0 z-10 flex flex-wrap items-center gap-2 pt-3 pb-3 mt-4 -mx-5 px-5 bg-white border-t border-plata-200 dark:bg-gray-800 dark:border-gray-700';
 
   function pintarRespuesta(r) {
     decir(r.respuesta || '');
     const items = (r.items || []).map((x) => `<li class="flex items-center justify-between gap-3 py-2"><span class="text-sm"><b>${esc(x.titulo)}</b><br><span class="text-xs text-gray-500">${esc(x.fecha_texto)}${x.hora_texto ? ' · ' + esc(x.hora_texto) : ''}${x.repite ? ' · ' + esc(x.repite) : ''}</span></span>${x.monto_texto ? `<span class="text-sm font-semibold">${esc(x.monto_texto)}</span>` : ''}</li>`).join('');
     const enlaces = (r.enlaces || []).map((e) => `<a href="${esc(e.url)}" target="_blank" rel="noopener" class="flex items-center gap-3 p-2 rounded-lg hover:bg-plata-100 dark:hover:bg-gray-700">${e.imagen ? `<img src="${esc(e.imagen)}" class="w-12 h-12 object-cover rounded" alt="">` : ''}<span class="text-sm">${esc(e.titulo)}<br><span class="text-xs text-gray-500">${esc(e.sitio || '')}</span></span></a>`).join('');
-    mostrar(`<div class="p-5">
+    const saber = !!r.conocimiento;
+    mostrar(`<div class="p-5 border-l-4 ${saber ? 'border-emerald-500' : 'border-primary-700'}">
+      <div class="mb-3">${saber ? sello('saber', r.fuente_texto) : sello('agenda')}</div>
       <div class="flex gap-3"><img src="${P}/static/marca/simbolo.png" class="w-8 h-8 rounded-lg shrink-0" alt=""><p class="text-base whitespace-pre-line">${esc(r.respuesta)}</p></div>
       ${items ? `<ul class="mt-3 divide-y divide-plata-200 dark:divide-gray-700">${items}</ul>` : ''}${enlaces ? `<div class="mt-3 space-y-1">${enlaces}</div>` : ''}
       ${r.fuente_texto ? `<p class="mt-2 text-xs text-plata-600">Fuente: ${esc(r.fuente_texto)}</p>` : ''}
@@ -296,10 +312,11 @@
         </div>
       </div>`).join('');
     mostrar(`<div class="p-5">
-      <div class="flex items-center gap-3 mb-3"><img src="${P}/static/marca/simbolo.png" class="w-8 h-8 rounded-lg" alt=""><h3 class="text-lg font-bold">Esto entendí</h3></div>
+      <div class="mb-2">${sello('guardar')}</div>
+      <div class="flex items-center gap-3 mb-3"><img src="${P}/static/marca/simbolo.png" class="w-8 h-8 rounded-lg" alt=""><h3 class="text-lg font-bold">Esto entendí. ¿Lo guardo?</h3></div>
       <div class="space-y-3">${tarjetas}</div>
       ${salud ? `<label class="flex items-start gap-2 mt-3 text-xs text-gray-600 dark:text-gray-300"><input type="checkbox" id="autorizoSalud" class="mt-0.5 w-4 h-4 rounded border-gray-300"> Autorizo a CEO Assistant a guardar este dato de salud para recordármelo (Ley 1581). No se envía a ninguna IA.</label>` : ''}
-      <div class="flex flex-wrap items-center gap-2 mt-4">
+      <div class="${BOTONES}">
         <button type="button" class="boton" id="guardarBorrador">Sí, guardar</button>
         <button type="button" class="boton-claro" id="cancelarBorrador">Cancelar</button>
       </div></div>`);
@@ -360,30 +377,62 @@
   // Si el navegador no deja abrir el micrófono sin un toque, en vez de un error se deja listo para escribir.
   const sinPermiso = () => { if (auto) { auto = false; campo.focus(); return; } alerta('Permite el micrófono para hablarme. También puedes escribir.'); };
   const cerrarCapa = () => { capa.classList.add('hidden'); mic.classList.remove('animate-pulse'); };
-  $('listo').addEventListener('click', () => { if (grab) grab.terminar(); else if (reco) try { reco.stop(); } catch (_) {} });
+  const abrirCapa = (texto) => { capa.classList.remove('hidden'); capaTexto.textContent = texto; mic.classList.add('animate-pulse'); try { navigator.vibrate && navigator.vibrate(40); } catch (_) {} };
+  $('listo').addEventListener('click', () => {
+    if (grab) { grab.terminar(); return; }
+    const v = sesionVoz; if (v) { v.dicho = (v.dicho + ' ' + (v.tramo || '')).trim(); v.tramo = ''; terminarVoz(true); }
+  });
+  $('cancelarVoz').addEventListener('click', () => { if (grab) grab.terminar(true); else terminarVoz(false); });
+  // iPhone corta el reconocimiento en la primera pausa ("me puedes ayudar…" y se acaba). Por eso, si se corta, se vuelve a
+  // escuchar y se suma lo dicho; solo termina con 4 segundos de silencio, con "Listo" o a los 60 segundos.
+  const SILENCIO = 4000, MAXIMO = 60000, SIN_HABLAR = 9000;
+  let sesionVoz = null;
+  const terminarVoz = (enviarlo) => {
+    const v = sesionVoz; if (!v) return;
+    sesionVoz = null; reco = null; clearTimeout(v.silencio); clearTimeout(v.tope); cerrarCapa();
+    try { v.r && v.r.abort(); } catch (_) {}
+    const texto = (v.dicho + ' ' + v.parcial).trim();
+    if (enviarlo && texto) { campo.value = texto; porVoz = true; enviar(); }
+    else if (enviarlo) alerta('No te escuché. Toca el micrófono e intenta otra vez.');
+  };
+  function escucharTramo(v) {
+    const r = new Reconocedor(); v.r = r; reco = r;
+    r.lang = 'es-CO'; r.interimResults = true; r.continuous = true; r.maxAlternatives = 1;
+    r.onaudiostart = () => { v.arranco = true; };
+    r.onresult = (e) => {
+      let fin = '', parcial = '';
+      for (let i = e.resultIndex; i < e.results.length; i++) { if (e.results[i].isFinal) fin += e.results[i][0].transcript + ' '; else parcial += e.results[i][0].transcript; }
+      // Safari a veces repite todo en cada resultado: se toma la lista completa de este tramo
+      const todo = Array.from(e.results).map((x) => x[0].transcript).join(' ').trim();
+      v.tramo = todo; v.parcial = ''; v.ultima = Date.now();
+      const visible = (v.dicho + ' ' + todo).trim();
+      capaTexto.textContent = '“' + visible + '”'; campo.value = visible;
+      clearTimeout(v.silencio); v.silencio = setTimeout(() => { v.dicho = (v.dicho + ' ' + (v.tramo || '')).trim(); v.tramo = ''; terminarVoz(true); }, SILENCIO);
+    };
+    r.onerror = (e) => {
+      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { sesionVoz = null; reco = null; cerrarCapa(); sinPermiso(); return; }
+      if (!v.arranco && ['network', 'language-not-supported'].includes(e.error)) { sesionVoz = null; reco = null; cerrarCapa(); try { localStorage.setItem('vozPorInternet', '1'); } catch (_) {} grabar(); }
+    };
+    r.onend = () => {
+      if (sesionVoz !== v) return;
+      v.dicho = (v.dicho + ' ' + (v.tramo || '')).trim(); v.tramo = '';
+      const t = Date.now();
+      const callado = v.dicho ? t - v.ultima >= SILENCIO : t - v.inicio >= SIN_HABLAR;
+      if (callado || t - v.inicio >= MAXIMO) { terminarVoz(true); return; }
+      try { escucharTramo(v); } catch (_) { terminarVoz(true); }  // se cortó en una pausa: sigue escuchando
+    };
+    r.start();
+  }
   mic.addEventListener('click', () => {
-    if (reco || grab) { if (grab) grab.terminar(true); else try { reco.abort(); } catch (_) {} return; }
+    if (reco || grab || sesionVoz) { if (grab) grab.terminar(true); else terminarVoz(false); return; }
     try { speechSynthesis.cancel(); } catch (_) {}
     let porInternet = false; try { porInternet = !!localStorage.getItem('vozPorInternet'); } catch (_) {}
     if (!Reconocedor || porInternet) { grabar(); return; }
-    capa.classList.remove('hidden'); capaTexto.textContent = 'Te escucho…'; mic.classList.add('animate-pulse');
-    const r = new Reconocedor(); reco = r;
-    r.lang = 'es-CO'; r.interimResults = true; r.continuous = false; r.maxAlternatives = 1;
-    let texto = '', silencio = null, arranco = false;
-    const terminar = () => { if (reco !== r) return; reco = null; clearTimeout(silencio); cerrarCapa(); try { r.abort(); } catch (_) {} if (texto.trim()) { campo.value = texto.trim(); porVoz = true; enviar(); } };
-    r.onaudiostart = () => { arranco = true; };
-    r.onresult = (e) => {
-      texto = Array.from(e.results).map((x) => x[0].transcript).join(' ');
-      capaTexto.textContent = '“' + texto + '”'; campo.value = texto;
-      clearTimeout(silencio); silencio = setTimeout(terminar, texto.split(/\s+/).length >= 5 ? 2600 : 1500);
-    };
-    r.onerror = (e) => {
-      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { reco = null; cerrarCapa(); sinPermiso(); return; }
-      if (!arranco && ['network', 'language-not-supported'].includes(e.error)) { reco = null; cerrarCapa(); try { localStorage.setItem('vozPorInternet', '1'); } catch (_) {} grabar(); return; }
-      terminar();
-    };
-    r.onend = terminar;
-    try { r.start(); } catch (_) { reco = null; cerrarCapa(); grabar(); }
+    abrirCapa('Te escucho…');
+    const v = { dicho: '', tramo: '', parcial: '', inicio: Date.now(), ultima: Date.now(), arranco: false, silencio: null, r: null };
+    sesionVoz = v;
+    v.tope = setTimeout(() => terminarVoz(true), MAXIMO);
+    try { escucharTramo(v); } catch (_) { sesionVoz = null; reco = null; cerrarCapa(); grabar(); }
   });
 
   // ---------- Léeme esto (copiado de AcompañApp): una foto de la etiqueta, la factura o la carta, y te la leo en voz alta ----------
@@ -447,10 +496,10 @@
     const rec = new MediaRecorder(flujo, tipo ? { mimeType: tipo } : {});
     const trozos = []; let cancelado = false, hablo = false, ultima = Date.now(), ctx, an, datos;
     const inicio = Date.now();
-    capa.classList.remove('hidden'); capaTexto.textContent = 'Te escucho… toca Listo cuando termines'; mic.classList.add('animate-pulse');
+    abrirCapa('Te escucho…');
     try { ctx = new (window.AudioContext || window.webkitAudioContext)(); an = ctx.createAnalyser(); an.fftSize = 1024; ctx.createMediaStreamSource(flujo).connect(an); datos = new Uint8Array(an.fftSize); } catch (_) { an = null; }
     const nivel = () => { if (!an) return 0; an.getByteTimeDomainData(datos); let s = 0; for (const v of datos) { const x = (v - 128) / 128; s += x * x; } return Math.sqrt(s / datos.length); };
-    const reloj = setInterval(() => { const t = Date.now(); if (nivel() > 0.035) { hablo = true; ultima = t; } if ((hablo && t - ultima > 2200) || t - inicio > 30000 || (!hablo && an && t - inicio > 8000)) terminar(); }, 120);
+    const reloj = setInterval(() => { const t = Date.now(); if (nivel() > 0.035) { hablo = true; ultima = t; } if ((hablo && t - ultima > 4000) || t - inicio > 60000 || (!hablo && an && t - inicio > 9000)) terminar(); }, 120);
     function terminar(cancelar) { cancelado = !!cancelar; clearInterval(reloj); try { rec.stop(); } catch (_) {} }
     grab = { terminar };
     rec.ondataavailable = (e) => { if (e.data && e.data.size) trozos.push(e.data); };
