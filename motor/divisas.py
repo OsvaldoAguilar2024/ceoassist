@@ -45,19 +45,31 @@ def trm():
     return txt + '. Es el valor oficial de la Superintendencia Financiera; en casas de cambio y bancos varía un poco.'
 
 
-def euro():
-    j = _json(EUR_URL)
-    v = float(j['rates']['COP'])
-    return f'El euro está alrededor de {pesos(v)} pesos colombianos (tasa de referencia internacional de hoy). En casas de cambio y bancos varía un poco.'
+def _tasa(base, moneda):
+    return float(_json(f'https://open.er-api.com/v6/latest/{base}')['rates'][moneda])
 
 
-def responder(pregunta):
-    """Devuelve el texto si la pregunta es por el precio del dólar o del euro; si no, None."""
+def _cifra(v, moneda):
+    """Con punto de miles y coma decimal; el euro con su símbolo."""
+    return pesos(v) if moneda != 'EUR' else f'{v:,.2f}'.replace(',', 'X').replace('.', ',').replace('X', '.') + ' €'
+
+
+def responder(pregunta, pais=None):
+    """Devuelve el texto si la pregunta es por el precio del dólar o del euro (en la moneda del país de la persona); si no, None."""
+    from .pais import Pais
+    pais = pais or Pais('America/Bogota')
     t = sin_tildes(pregunta.lower())
     if not PRECIO.match(t):
         return None
-    if DOLAR.search(t):
+    base = 'USD' if DOLAR.search(t) else 'EUR' if EURO.search(t) else None
+    if not base:
+        return None
+    if base == pais.moneda:
+        if base == 'EUR':
+            return f'En {pais.nombre} la moneda es el euro. Un euro está alrededor de {_cifra(_tasa("EUR", "USD"), "USD").replace("$", "US$")} dólares (tasa de referencia de hoy).'
+        return f'En {pais.nombre} la moneda es el dólar. Un dólar está alrededor de {_cifra(_tasa("USD", "EUR"), "EUR")} (tasa de referencia de hoy).'
+    if base == 'USD' and pais.moneda == 'COP':
         return trm()
-    if EURO.search(t):
-        return euro()
-    return None
+    nombre = 'El dólar' if base == 'USD' else 'El euro'
+    return (f'{nombre} está alrededor de {_cifra(_tasa(base, pais.moneda), pais.moneda)} {pais.moneda_nombre} (tasa de referencia internacional de hoy, '
+            f'{pais.nombre}). En casas de cambio y bancos varía un poco.')

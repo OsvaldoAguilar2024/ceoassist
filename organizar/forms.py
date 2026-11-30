@@ -135,7 +135,7 @@ ZONAS = [('America/Bogota', 'Colombia (Bogotá)'), ('America/Mexico_City', 'Méx
 
 
 class PerfilForm(Estilo, forms.ModelForm):
-    zona_horaria = forms.ChoiceField(label='Zona horaria', choices=ZONAS)
+    zona_horaria = forms.ChoiceField(label='País y zona horaria', choices=ZONAS, help_text='De aquí salen la hora de tus avisos, la moneda y las noticias de tu país.')
 
     class Meta:
         model = get_user_model()

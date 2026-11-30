@@ -384,6 +384,18 @@ class PreguntasDeConocimiento(TestCase):
         groq.assert_not_called(); tit.assert_not_called()
         with mock.patch('motor.divisas._json', return_value={'rates': {'COP': 4567.8}}):
             self.assertIn('$4.567,80', self._decir('precio del euro')['respuesta'])
+        # En México el dólar sale en pesos mexicanos y las noticias se buscan en México
+        self.u.zona_horaria = 'America/Mexico_City'; self.u.save()
+        with mock.patch('motor.divisas._json', return_value={'rates': {'MXN': 19.65}}) as dj:
+            r = self._decir('a cuánto está el dólar')
+        self.assertIn('$19,65 pesos mexicanos', r['respuesta'])
+        self.assertIn('/USD', dj.call_args[0][0])
+        with mock_noticias():
+            from motor import saber
+            self._decir('por qué está subiendo el dólar')
+            self.assertEqual(saber.titulares.call_args.kwargs['pais'].codigo, 'MX')
+            self.assertIn('mexico', saber.titulares.call_args[0][0])
+        self.u.zona_horaria = 'America/Bogota'; self.u.save()
         # "¿por qué sube el dólar?" no es un precio: va a Noticias, buscando en Colombia
         with mock_noticias() as _, mock.patch('motor.divisas._json') as dj:
             r = self._decir('por qué está subiendo el dólar')

@@ -50,13 +50,13 @@ Para esta pregunta tienes ÚNICAMENTE estos titulares de noticias recientes (fec
 {titulares}
 Responde solo con lo que dicen estos titulares y menciona el medio ("Según …"). Si no responden la pregunta con claridad,
 di que no encontraste esa información en las noticias recientes. No agregues horas, rivales, cifras ni lugares que no estén en los titulares.
-La persona vive en {pais}: usa solo titulares de {pais}. Si un precio o cifra es de otro país (por ejemplo pesos mexicanos o argentinos), no lo uses."""
+La persona vive en {pais}: usa solo titulares de {pais}. Si un precio o una cifra es de otro país o en otra moneda, no lo uses."""
 REGLAS_WIKI = """
 Para esta pregunta tienes ÚNICAMENTE este resumen de Wikipedia en español sobre "{titulo}":
 {resumen}
 Responde solo con lo que dice el resumen, en 2 a 5 frases, y empieza con "Según Wikipedia". Si el resumen no responde la pregunta, di que no lo encontraste."""
 FUENTES = {'noticias': 'Google Noticias', 'wikipedia': 'Wikipedia', 'clima': 'Open-Meteo', 'festivos': 'Calendario de festivos',
-           'diccionario': 'Wikcionario', 'wikidata': 'Wikidata', 'memoria': 'Respuesta ya dada antes', 'divisas': 'TRM oficial (Superintendencia Financiera)', 'ia': 'IA', 'sin_noticias': 'IA (sin noticias sobre eso)'}
+           'diccionario': 'Wikcionario', 'wikidata': 'Wikidata', 'memoria': 'Respuesta ya dada antes', 'divisas': 'Tasa de cambio oficial o de referencia', 'ia': 'IA', 'sin_noticias': 'IA (sin noticias sobre eso)'}
 MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
 
 DINERO = re.compile(r'\b(dolar|dolares|euro|euros|trm|peso|pesos|precio|inflacion|tasa|gasolina|salario minimo|bolsa|acciones)\b')
@@ -104,13 +104,13 @@ VACIAS = set('que como cuando donde quien quienes cual cuales hoy ayer el la los
              'resultado noticia noticias oye busca buscame averigua ultimas ultimos dame cuales son sobre acerca'.split())
 
 
-def titulares(pregunta, dias=2):
+def titulares(pregunta, dias=2, pais=None):
     """Titulares recientes de Google Noticias sobre lo que pregunta (copiado de AcompañApp)."""
     claves = [w for w in sin_tildes(pregunta.lower()).replace('?', ' ').replace('¿', ' ').split() if w not in VACIAS and len(w) > 1][:6]
     if not claves:
         return []
     q = urllib.parse.quote(' '.join(claves) + f' when:{dias}d')
-    req = urllib.request.Request(f'https://news.google.com/rss/search?q={q}&hl=es-419&gl=CO&ceid=CO:es-419', headers={'User-Agent': 'Mozilla/5.0 CEOAssistant'})
+    req = urllib.request.Request(f'https://news.google.com/rss/search?q={q}&' + (pais.noticias if pais else 'hl=es-419&gl=CO&ceid=CO:es-419'), headers={'User-Agent': 'Mozilla/5.0 CEOAssistant'})
     with urllib.request.urlopen(req, timeout=8) as r:
         raiz = ET.fromstring(r.read())
     items, limite = [], timezone.now() - timedelta(days=dias)
@@ -211,7 +211,8 @@ def responder(usuario, frase):
     # 1) Fuentes exactas, sin IA ni cupo
     from . import fuentes
     from . import divisas
-    for fn, f in ((divisas.responder, 'divisas'), (fuentes.responder_festivo, 'festivos'), (fuentes.significado, 'diccionario'), (fuentes.dato_exacto, 'wikidata')):
+    from .pais import de as pais_de
+    for fn, f in ((lambda q: divisas.responder(q, pais_de(usuario)), 'divisas'), (fuentes.responder_festivo, 'festivos'), (fuentes.significado, 'diccionario'), (fuentes.dato_exacto, 'wikidata')):
         try:
             r = fn(pregunta)
         except Exception as e:
@@ -233,7 +234,9 @@ def responder(usuario, frase):
         return {'accion': 'consultar', 'respuesta': 'Por hoy ya usé mucho la inteligencia artificial. Mañana te respondo más preguntas.', 'items': [],
                 'conocimiento': True, 'fuente': 'limite'}
 
-    pais = 'Colombia' if (getattr(usuario, 'zona_horaria', '') or 'America/Bogota') == 'America/Bogota' else 'Latinoamérica'
+    from .pais import de as pais_de
+    p_ = pais_de(usuario)
+    pais = p_.nombre
     sistema = REGLAS.format(pais=pais, fecha=f'{ahora.day} de {MESES[ahora.month - 1]} de {ahora.year}', hora=ahora.strftime('%H:%M'))
     try:
         if salud:
@@ -246,7 +249,7 @@ def responder(usuario, frase):
             return salida('Eso es mejor hablarlo con tu médico. No doy consejos de salud ni de medicamentos.', 'salud')
         if ACTUALIDAD.search(t):
             try:
-                items = titulares(pregunta + (' colombia' if pais == 'Colombia' and DINERO.search(t) and 'colombia' not in t else ''))
+                items = titulares(pregunta + (' ' + sin_tildes(pais.lower()) if DINERO.search(t) and sin_tildes(pais.lower()) not in t else ''), pais=p_)
             except Exception as e:
                 log.info('Sin titulares: %s', e)
                 items = []
