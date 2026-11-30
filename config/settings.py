@@ -122,6 +122,8 @@ SESSION_COOKIE_PATH = PREFIJO + '/'
 CSRF_COOKIE_PATH = PREFIJO + '/'
 SESSION_COOKIE_NAME = 'ceo_sesion'
 CSRF_COOKIE_NAME = 'ceo_csrf'
+# Cloudflare (Worker) pasa oatech.com.co/ceoassist a Railway y manda el dominio original en X-Forwarded-Host
+USE_X_FORWARDED_HOST = True
 if not DEBUG:
     SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
     SESSION_COOKIE_SECURE = True
