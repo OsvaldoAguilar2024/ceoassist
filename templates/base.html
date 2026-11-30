@@ -20,15 +20,15 @@
   <script>
     // Modo oscuro (igual que flowbite-admin-dashboard)
     try { if (localStorage.getItem('color-theme') === 'dark' || (!('color-theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.classList.add('dark'); } catch (_) {}
-    // App instalada en iPhone: iOS a veces da una ventana más baja que la pantalla (le resta la barra de estado) y queda
-    // una franja vacía abajo. Se mide la diferencia y la app se estira hasta el borde.
+    // App instalada en iPhone: algunos iOS dejan la ventana de la app más baja que la pantalla y abajo queda una franja
+    // que la página no puede pintar. Si pasa, esa franja ya da el espacio de la rayita de inicio: la barra no lo repite.
     (function () {
-      function ajustar() {
+      function medir() {
         var sola = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone;
         var falta = (sola && innerHeight > innerWidth) ? screen.height - innerHeight : 0;
-        document.documentElement.style.setProperty('--sobra', (falta > 0 && falta < 120 ? falta : 0) + 'px');
+        document.documentElement.classList.toggle('con-franja', falta > 20 && falta < 120);
       }
-      ajustar(); addEventListener('resize', ajustar); addEventListener('orientationchange', function () { setTimeout(ajustar, 300); });
+      medir(); addEventListener('resize', medir);
     })();
     window.CEO = { prefijo: '{{ PREFIJO }}', csrf: '{{ csrf_token }}' };
   </script>
@@ -38,7 +38,7 @@
     /* Armazón de app: encabezado arriba, barra abajo y en medio lo único que se desplaza. Nada con position:fixed en el
        celular, porque Safari de iPhone los suelta a mitad de pantalla al hacer scroll o al cerrar el teclado. */
     /* inset:0 y no 100vh/100dvh: en la app instalada del iPhone esas medidas no cuentan la barra de estado y sobra una franja abajo. */
-    body.armazon { position: fixed; inset: 0; bottom: calc(-1 * var(--sobra, 0px)); overflow: hidden; display: flex; flex-direction: column; overscroll-behavior: none; }
+    body.armazon { position: fixed; inset: 0; overflow: hidden; display: flex; flex-direction: column; overscroll-behavior: none; }
     #barraSuperior { padding-top: var(--arriba); flex: none; }
     #cuerpoApp { flex: 1 1 auto; min-height: 0; }
     #main-content { height: 100%; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior-y: contain; }
@@ -46,6 +46,10 @@
     /* Abajo solo el espacio justo para la rayita de inicio del iPhone (no los 34 px completos). */
     #barraInferior { flex: none; --abajo: max(0px, calc(env(safe-area-inset-bottom, 0px) - 16px)); height: calc(60px + var(--abajo)); padding-bottom: var(--abajo); }
     #barraInferior > div { height: 60px !important; }
+    html.con-franja #barraInferior { height: 60px; padding-bottom: 0; }
+    /* Lo que iOS pinta fuera de la página (esa franja, el rebote) toma el color de la barra de abajo, no el del fondo. */
+    html { background: #fff; }
+    html.dark { background: #1f2937; }
     #hablar { scroll-margin-top: 12px; }
     /* Cambio de pantalla suave (Safari 18.2+, Chrome): la página nueva entra sin el parpadeo blanco */
     @view-transition { navigation: auto; }

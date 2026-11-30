@@ -305,6 +305,11 @@ def registro_borrar(request, pk):
 
 
 @login_required
+def diagnostico(request):
+    return render(request, 'app/diagnostico.html', {'activo': 'ajustes'})
+
+
+@login_required
 def ajustes(request):
     u = request.user
     form = PerfilForm(request.POST or None, instance=u)

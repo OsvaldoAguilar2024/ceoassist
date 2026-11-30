@@ -29,6 +29,7 @@ app = [
     path('registro/<int:pk>', views.registro, name='registro'),
     path('registro/<int:pk>/borrar', views.registro_borrar, name='registro_borrar'),
     path('ajustes/', views.ajustes, name='ajustes'),
+    path('ajustes/pantalla', views.diagnostico, name='diagnostico'),
     path('ajustes/salud', views.salud, name='ajustes_salud'),
     path('ajustes/exportar', views.exportar, name='exportar'),
     path('ajustes/borrar-cuenta', views.borrar_cuenta, name='borrar_cuenta'),

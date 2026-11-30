@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block titulo %}Diagnóstico de pantalla{% endblock %}
+{% block contenido %}
+<h1 class="text-2xl font-extrabold text-primary-900 dark:text-white">Diagnóstico de pantalla</h1>
+<p class="mb-4 text-sm text-gray-500">Ábrelo desde la app instalada (no desde Safari), tómale una captura y mándala. No guarda nada.</p>
+<section class="tarjeta"><pre id="medidas" class="text-sm whitespace-pre-wrap">Midiendo…</pre></section>
+<div id="sonda" style="position:fixed;left:0;top:0;width:1px;height:1px;visibility:hidden;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)"></div>
+<div id="vh" style="position:absolute;top:0;width:1px;height:100vh;visibility:hidden"></div>
+<div id="dvh" style="position:absolute;top:0;width:1px;height:100dvh;visibility:hidden"></div>
+<div id="lvh" style="position:absolute;top:0;width:1px;height:100lvh;visibility:hidden"></div>
+<script>
+(function () {
+  function m() {
+    const s = getComputedStyle(document.getElementById('sonda')), h = (id) => Math.round(document.getElementById(id).getBoundingClientRect().height);
+    const inf = document.getElementById('barraInferior'), r = inf ? inf.getBoundingClientRect() : null, vv = window.visualViewport;
+    const meta = (n) => (document.querySelector(`meta[name="${n}"]`) || {}).content;
+    document.getElementById('medidas').textContent = [
+      'instalada: ' + ((matchMedia('(display-mode: standalone)').matches || navigator.standalone) ? 'sí' : 'no'),
+      'pantalla: ' + screen.width + ' × ' + screen.height + '  (escala ' + devicePixelRatio + ')',
+      'ventana (innerHeight): ' + innerWidth + ' × ' + innerHeight,
+      'visualViewport: ' + (vv ? Math.round(vv.width) + ' × ' + Math.round(vv.height) + ' desde ' + Math.round(vv.offsetTop) : '—'),
+      'html clientHeight: ' + document.documentElement.clientHeight,
+      '100vh: ' + h('vh') + '   100dvh: ' + h('dvh') + '   100lvh: ' + h('lvh'),
+      'zona segura arriba/abajo: ' + s.paddingTop + ' / ' + s.paddingBottom,
+      'barra de abajo: de ' + (r ? Math.round(r.top) + ' a ' + Math.round(r.bottom) : '—'),
+      'franja detectada: ' + (document.documentElement.classList.contains('con-franja') ? 'sí' : 'no'),
+      'barra de estado: ' + meta('apple-mobile-web-app-status-bar-style'),
+      'navegador: ' + navigator.userAgent,
+    ].join('\n');
+  }
+  m(); addEventListener('resize', m); setTimeout(m, 800);
+})();
+</script>
+{% endblock %}
