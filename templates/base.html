@@ -46,7 +46,13 @@
     /* Abajo solo el espacio justo para la rayita de inicio del iPhone (no los 34 px completos). */
     #barraInferior { flex: none; --abajo: max(0px, calc(env(safe-area-inset-bottom, 0px) - 16px)); height: calc(60px + var(--abajo)); padding-bottom: var(--abajo); }
     #barraInferior > div { height: 60px !important; }
-    html.con-franja #barraInferior { height: 60px; padding-bottom: 0; }
+    /* App instalada (iOS 26): la ventana "visible" mide 47 px menos que la pantalla (le resta la barra de estado), pero
+       100vh sí mide la pantalla completa. Lo fijo se recorta a la ventana corta; lo normal no. Por eso aquí el armazón no es
+       fijo sino de alto 100vh. En Safari normal no se usa, porque ahí 100vh queda debajo de la barra de direcciones. */
+    @media (display-mode: standalone) {
+      html:has(body.armazon) { height: 100vh; overflow: hidden; }
+      body.armazon { position: relative; inset: auto; height: 100vh; }
+    }
     /* Lo que iOS pinta fuera de la página (esa franja, el rebote) toma el color de la barra de abajo, no el del fondo. */
     html { background: #fff; }
     html.dark { background: #1f2937; }
