@@ -103,6 +103,7 @@ STATICFILES_DIRS = [BASE_DIR / 'static']
 # Respaldo: si un despliegue arranca sin collectstatic (pasó cuando Railway ignoró iniciar.sh), WhiteNoise sirve igual
 # las imágenes y archivos de la app directamente desde las carpetas del código.
 WHITENOISE_USE_FINDERS = True
+WHITENOISE_MAX_AGE = 0 if DEBUG else 86400  # CSS/JS llevan ?v=<versión>; el navegador no los vuelve a pedir en el día
 GROQ_API_KEY = os.environ.get('GROQ_API_KEY', '')  # IA de respaldo y voz por internet (Whisper)
 IA_POR_DIA = int(os.environ.get('IA_POR_DIA', '20'))  # tope de llamadas a la IA por usuario al día (especificación v2)
 
