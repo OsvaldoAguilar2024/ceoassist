@@ -294,6 +294,8 @@ def extraer(t, ahora):
             hh, supuesta = _hora(h, mi, gd.get('ep'), gd.get('ap')) if con_ep else _hora(h, mi)
             if hh is None:
                 continue
+            if not gd.get('ep') and not gd.get('ap') and 1 <= hh.hour < 12 and re.search(r'\b(esta noche|en la noche|por la noche|esta tarde|en la tarde|por la tarde)\b', t):
+                hh = hh.replace(hour=hh.hour + 12)  # "esta noche a las 8" es 8 p. m.
             if menos:
                 hh = (datetime.combine(hoy, hh) - timedelta(minutes=15)).time()
             horas.append((hh, supuesta, False))

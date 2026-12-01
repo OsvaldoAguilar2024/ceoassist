@@ -4,7 +4,7 @@ Una sola petición por frase: el navegador manda el texto y recibe el borrador "
 Sin IA tarda milisegundos.
 """
 import re
-from datetime import datetime, time
+from datetime import datetime, time, timedelta
 
 from django.utils import timezone
 
@@ -77,7 +77,7 @@ def analizar(frase, ahora, contactos=(), medicamentos=()):
         'dudas': list(f.dudas), 'origen': 'reglas', 'frase': frase.strip(), 'salud': e.salud,
         'mascara': ent_mod.enmascarar(frase, e), 'pista_fecha': bool(PISTA_FECHA.search(compacta)) and not (f.fecha or f.fecha_limite),
         'marcas_personas': {f'[PERSONA_{i}]': (p[3] if len(p) == 4 and isinstance(p[2], int) else p[2]) for i, p in enumerate(e.personas + e.nuevas, 1)},
-        'nuevas': [{'nombre': n, 'relacion': r} for _, _, n, r in e.nuevas],
+        'nuevas': [{'nombre': n, 'relacion': r} for _, _, n, r in e.nuevas], '_ahora': ahora,
     }
     return completar(b)
 
@@ -96,6 +96,15 @@ def completar(b):
         b['fecha'] = b['fecha_limite']  # se agenda el último día para poder avisar
         if not b.get('aviso_antes'):
             b['aviso_antes'] = 1440
+    # Una cita o algo con hora nunca queda sin día: si no lo dijeron, hoy (o mañana si la hora ya pasó)
+    if not b.get('fecha') and not b.get('fecha_limite') and not b.get('repeticion') and tipo in ('cita', 'tarea', 'medicamento') \
+            and (b.get('hora') or tipo == 'cita') and not b.get('pregunta'):
+        ahora = b.get('_ahora')
+        if ahora:
+            from datetime import time as _t
+            pasada = b.get('hora') and _t.fromisoformat(b['hora']) <= ahora.time()
+            b['fecha'] = (ahora.date() + (timedelta(days=1) if pasada else timedelta(days=0))).isoformat()
+            b['dudas'].append('No dijiste el día: puse ' + ('mañana' if pasada else 'hoy') + '. Cámbialo si es otro.')
     b['todo_el_dia'] = bool(b.get('fecha') and not b.get('hora'))
     if tipo == 'cita' and b.get('fecha') and not b.get('hora') and not b.get('pregunta'):
         b['pregunta'] = '¿A qué hora es?'
@@ -179,6 +188,6 @@ def entender(usuario, frase, ahora=None):
         # Quiénes: los que ya conozco y los que guardo nuevos al confirmar
         b['quienes'] = [{'nombre': nombres[i]} for i in b.get('personas') or [] if i in nombres] + \
             [{'nombre': n['nombre'], 'nueva': True} for n in b.get('nuevas') or []]
-        for k in ('mascara', 'pista_fecha', 'marcas_personas'):
+        for k in ('mascara', 'pista_fecha', 'marcas_personas', '_ahora'):
             b.pop(k, None)
     return {'accion': 'crear', 'borradores': borradores}

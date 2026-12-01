@@ -31,8 +31,8 @@ class Estilo:
 
 
 class RegistroForm(Estilo, forms.ModelForm):
-    fecha = forms.DateField(label='Fecha', required=False, widget=forms.DateInput(attrs={'type': 'date'}))
-    hora = forms.TimeField(label='Hora', required=False, widget=forms.TimeInput(attrs={'type': 'time'}))
+    fecha = forms.DateField(label='Fecha', required=False, widget=forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'))
+    hora = forms.TimeField(label='Hora', required=False, widget=forms.TimeInput(attrs={'type': 'time'}, format='%H:%M'))
     repeticion = forms.ChoiceField(label='Repetición', choices=REPETICIONES, required=False)
     aviso_antes = forms.TypedChoiceField(label='Avisarme', choices=AVISOS, coerce=int, initial=0)
 
