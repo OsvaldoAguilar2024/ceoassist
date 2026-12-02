@@ -498,8 +498,17 @@
     }
     pintarLectura('No pude leerla', 'Se cortó la conexión mientras leía la foto. Revisa el internet e intenta otra vez.');
   }
+  // El botón "Léeme esto" abre un menú con dos opciones claras (la cámara sola no se entendía)
+  const botonFoto = $('leeme'), menuFoto = $('menuFoto');
+  function menuFotoAbrir(on) { if (!menuFoto) return; menuFoto.classList.toggle('hidden', !on); botonFoto.setAttribute('aria-expanded', on ? 'true' : 'false'); }
+  if (botonFoto && menuFoto) {
+    botonFoto.addEventListener('click', (e) => { e.stopPropagation(); menuFotoAbrir(menuFoto.classList.contains('hidden')); });
+    document.addEventListener('click', (e) => { if (!menuFoto.contains(e.target)) menuFotoAbrir(false); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') menuFotoAbrir(false); });
+    $('optLeer').addEventListener('click', () => { menuFotoAbrir(false); if (camLeer) abrirCamara(); });
+    $('optLugar').addEventListener('click', () => { menuFotoAbrir(false); pedirCaptura(); });
+  }
   if (camLeer) {
-    $('leeme').addEventListener('click', abrirCamara);
     camLeer.addEventListener('change', (e) => { const f = e.target.files && e.target.files[0]; if (f) { decirUsuario('📷 Léeme esto'); leerFoto(f); } });
   }
 

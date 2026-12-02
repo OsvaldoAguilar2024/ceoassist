@@ -167,9 +167,15 @@
 <div id="barraEscribir" class="relative z-30 w-full bg-plata-50 dark:bg-gray-900">
   <form id="asistente" autocomplete="off" class="px-3 pt-2 pb-2 mx-auto max-w-2xl lg:ml-64 lg:max-w-none lg:pr-6">
     <label for="frase" class="sr-only">¿Qué necesitas organizar?</label>
+    <div class="relative mb-2">
+      <button type="button" id="leeme" class="chip-foto" aria-haspopup="true" aria-expanded="false" aria-controls="menuFoto">{% include "_icono.html" with i="camara" c="w-5 h-5" %}<span>Léeme esto</span><small>Foto</small></button>
+      <div id="menuFoto" class="menu-foto hidden" role="menu">
+        <button type="button" id="optLeer" role="menuitem"><b>Leer una etiqueta, factura o medicamento</b><small>Le tomas una foto y te lo leo en voz alta</small></button>
+        <button type="button" id="optLugar" role="menuitem"><b>Guardar un lugar desde una captura</b><small>De Instagram, Maps o una página: saco el nombre y la dirección</small></button>
+      </div>
+    </div>
     <div class="caja-chat">
       <input id="frase" name="frase" type="text" class="flex-1 min-w-0 py-2 text-base bg-transparent border-0 text-gray-900 placeholder-plata-500 focus:ring-0 dark:text-white" placeholder="{% block placeholder %}Escribe o habla{% endblock %}" maxlength="600" enterkeyhint="send">
-      <button type="button" id="leeme" class="btn-camara" aria-label="Léeme esto: tómale una foto a la letra pequeña y te la leo" title="Léeme esto">{% include "_icono.html" with i="camara" c="w-5 h-5" %}</button>
       <button type="button" id="microfono" class="mic-grande" aria-label="Hablar">{% include "_icono.html" with i="microfono" c="w-6 h-6" %}</button>
     </div>
     <button type="submit" class="sr-only">Enviar</button>
