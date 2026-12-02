@@ -396,7 +396,7 @@ def equipo(request):
 def manifiesto(request):
     p = settings.PREFIJO
     datos = {'name': 'CEO Assistant', 'short_name': 'CEO Assistant', 'description': 'Tu vida también merece una asistente personal.',
-             'start_url': f'{p}/', 'scope': f'{p}/', 'display': 'standalone', 'background_color': '#0F2140', 'theme_color': '#0F2140', 'lang': 'es-CO',
+             'start_url': f'{p}/', 'scope': f'{p}/', 'display': 'standalone', 'background_color': '#EDF5F1', 'theme_color': '#EDF5F1', 'lang': 'es-CO',
              'icons': [{'src': f'{p}/static/marca/icono-192.png', 'sizes': '192x192', 'type': 'image/png'},
                        {'src': f'{p}/static/marca/icono-512.png', 'sizes': '512x512', 'type': 'image/png'},
                        {'src': f'{p}/static/marca/icono-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'maskable'}]}

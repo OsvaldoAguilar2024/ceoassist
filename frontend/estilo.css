@@ -1,5 +1,5 @@
-/* CEO Assistant: Tailwind 4 + Flowbite (misma base de themesberg/flowbite-admin-dashboard) con la marca:
-   azul marino #0F2140, blanco y plata. */
+/* CEO Assistant: Tailwind 4 + Flowbite (misma base de themesberg/flowbite-admin-dashboard). Tema "Fresca":
+   verde azulado #0F766E, coral #E8512B, fondo menta, esquinas muy redondeadas. */
 @import "tailwindcss";
 @plugin "flowbite/plugin";
 
@@ -10,25 +10,28 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-    --color-primary-50: #f2f5fa;
-    --color-primary-100: #e3e9f3;
-    --color-primary-200: #c5d1e6;
-    --color-primary-300: #9db0d2;
-    --color-primary-400: #6d87b6;
-    --color-primary-500: #4a6699;
-    --color-primary-600: #344d7d;
-    --color-primary-700: #253b64;
-    --color-primary-800: #1a2d50;
-    --color-primary-900: #0f2140;
-    --color-primary-950: #0a1730;
+    --color-primary-50: #effaf7;
+    --color-primary-100: #d3f1ea;
+    --color-primary-200: #a8e2d6;
+    --color-primary-300: #6fcbbb;
+    --color-primary-400: #3aae9d;
+    --color-primary-500: #1b9181;
+    --color-primary-600: #0f766e;
+    --color-primary-700: #0e625c;
+    --color-primary-800: #0f4f4b;
+    --color-primary-900: #0f766e;
+    --color-primary-950: #0b3f3c;
 
-    --color-plata-50: #f8f9fa;
-    --color-plata-100: #f1f3f5;
-    --color-plata-200: #e3e6ea;
-    --color-plata-300: #cfd4da;
-    --color-plata-400: #b8bec6;
-    --color-plata-500: #9aa1ab;
-    --color-plata-600: #7b828c;
+    /* "plata" ahora son los neutros menta del tema */
+    --color-plata-50: #edf5f1;
+    --color-plata-100: #e3efe9;
+    --color-plata-200: #d5e5dd;
+    --color-plata-300: #bfd5ca;
+    --color-plata-400: #98b3a6;
+    --color-plata-500: #6f8a7d;
+    --color-plata-600: #55706a;
+
+    --color-coral: #e8512b;
 
     --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
     --font-marca: 'Montserrat', 'Inter', ui-sans-serif, system-ui, sans-serif;
@@ -40,14 +43,14 @@
 }
 
 @layer components {
-    .tarjeta { @apply p-4 bg-white border border-plata-200 rounded-xl shadow-sm sm:p-6 dark:border-gray-700 dark:bg-gray-800; }
-    .boton { @apply inline-flex items-center justify-center gap-2 text-white bg-primary-900 hover:bg-primary-800 focus:ring-4 focus:ring-primary-200 font-medium rounded-lg text-sm px-5 py-2.5 focus:outline-none cursor-pointer disabled:opacity-60; }
-    .boton-claro { @apply inline-flex items-center justify-center gap-2 text-primary-900 bg-white border border-plata-300 hover:bg-plata-100 focus:ring-4 focus:ring-plata-200 font-medium rounded-lg text-sm px-4 py-2 cursor-pointer dark:bg-gray-800 dark:text-white dark:border-gray-600 dark:hover:bg-gray-700; }
-    .boton-peligro { @apply inline-flex items-center justify-center gap-2 text-white bg-red-700 hover:bg-red-800 focus:ring-4 focus:ring-red-300 font-medium rounded-lg text-sm px-4 py-2 cursor-pointer; }
-    .etiqueta { @apply inline-flex items-center text-xs font-medium px-2.5 py-0.5 rounded-md; }
-    .plata-degradado { background: linear-gradient(135deg, #f1f3f5 0%, #cfd4da 45%, #9aa1ab 100%); }
-    .marino-degradado { background: radial-gradient(120% 140% at 100% 0%, #253b64 0%, #0f2140 55%, #0a1730 100%); }
-    .texto-plata { background: linear-gradient(180deg, #ffffff 0%, #cfd4da 60%, #9aa1ab 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .tarjeta { @apply p-4 bg-white border border-plata-200/70 rounded-3xl shadow-sm sm:p-6 dark:border-gray-700 dark:bg-gray-800; }
+    .boton { @apply inline-flex items-center justify-center gap-2 text-white bg-primary-600 hover:bg-primary-700 focus:ring-4 focus:ring-primary-200 font-semibold rounded-full text-sm px-5 py-2.5 focus:outline-none cursor-pointer disabled:opacity-60; }
+    .boton-claro { @apply inline-flex items-center justify-center gap-2 text-primary-950 bg-white border border-plata-300 hover:bg-plata-100 focus:ring-4 focus:ring-plata-200 font-semibold rounded-full text-sm px-4 py-2 cursor-pointer dark:bg-gray-800 dark:text-white dark:border-gray-600 dark:hover:bg-gray-700; }
+    .boton-peligro { @apply inline-flex items-center justify-center gap-2 text-white bg-red-700 hover:bg-red-800 focus:ring-4 focus:ring-red-300 font-semibold rounded-full text-sm px-4 py-2 cursor-pointer; }
+    .etiqueta { @apply inline-flex items-center text-xs font-medium px-2.5 py-0.5 rounded-full; }
+    .plata-degradado { background: linear-gradient(135deg, #3aae9d 0%, #0f766e 100%); color: #fff; }
+    .marino-degradado { background: linear-gradient(160deg, #1b9181 0%, #0f766e 55%, #0b5a54 100%); }
+    .texto-plata { color: inherit; }
 }
 
 /* Escuchando (voz) */
@@ -55,38 +58,49 @@
 .onda span { display: inline-block; width: 4px; height: 22px; margin: 0 2px; border-radius: 4px; background: currentColor; animation: onda 1s ease-in-out infinite; }
 .onda span:nth-child(2) { animation-delay: .15s } .onda span:nth-child(3) { animation-delay: .3s } .onda span:nth-child(4) { animation-delay: .45s } .onda span:nth-child(5) { animation-delay: .6s }
 
-/* ---------- Noche ejecutiva: el modo oscuro es azul marino con plata, no gris ---------- */
+/* ---------- Fresca: inicio conversacional ---------- */
+.fresca-hero { background: transparent; }
+.chip { display: inline-flex; flex: none; align-items: center; padding: .55rem 1rem; border-radius: 9999px; background: #fff; border: 1px solid rgba(191, 213, 202, .6);
+    font-size: .9rem; font-weight: 500; color: #1f2d2a; white-space: nowrap; box-shadow: 0 1px 2px rgba(15, 118, 110, .06); cursor: pointer; }
+.chip:active { background: #d3f1ea; }
+.cinta { display: flex; gap: .5rem; overflow-x: auto; scrollbar-width: none; margin: .75rem -1rem 0; padding: .25rem 1rem; }
+.cinta::-webkit-scrollbar { display: none; }
+.boton-tarea { display: flex; align-items: center; gap: .6rem; padding: .7rem; min-height: 4.6rem; min-width: 0; border-radius: 1.5rem; background: #fff; border: 1px solid rgba(191, 213, 202, .6);
+    box-shadow: 0 1px 3px rgba(15, 118, 110, .07); text-align: left; transition: transform .12s; }
+.boton-tarea:active { transform: scale(.97); }
+.boton-tarea .ic { display: flex; flex: none; align-items: center; justify-content: center; width: 2.6rem; height: 2.6rem; border-radius: .9rem; }
+.boton-tarea > span:last-child { min-width: 0; }
+.boton-tarea b { display: block; font-size: .9rem; line-height: 1.15; font-weight: 700; color: #14211f; }
+.boton-tarea small { display: block; margin-top: .15rem; font-size: .75rem; line-height: 1.2; color: #55706a; }
+.t-verde .ic { background: #d3f1ea; color: #0f766e; } .t-coral .ic { background: #fde3da; color: #e8512b; }
+.t-ambar .ic { background: #fdebcf; color: #d97706; } .t-verdeclaro .ic { background: #d8f3e0; color: #16a34a; }
+.t-violeta .ic { background: #f6dcf9; color: #a21caf; } .t-azul .ic { background: #dde5fb; color: #4f46e5; }
+.caja-chat { display: flex; align-items: center; gap: .5rem; padding: .4rem .4rem .4rem 1.1rem; border-radius: 9999px; background: #fff; border: 1px solid rgba(191, 213, 202, .8);
+    box-shadow: 0 4px 16px rgba(15, 118, 110, .1); }
+.caja-chat:focus-within { border-color: #0f766e; }
+.mic-grande { display: flex; align-items: center; justify-content: center; width: 3.1rem; height: 3.1rem; flex: none; border-radius: 9999px; color: #fff; cursor: pointer;
+    background: #0f766e; box-shadow: 0 4px 12px rgba(15, 118, 110, .35); transition: transform .15s; }
+.mic-grande:active { transform: scale(.94); }
+.mic-grande.animate-pulse { background: #dc2626; }
+.btn-camara { display: flex; align-items: center; justify-content: center; width: 2.6rem; height: 2.6rem; flex: none; border-radius: 9999px; background: #e3efe9; color: #0f4f4b; cursor: pointer; }
+#resultado { border-radius: 1.5rem; }
+
+/* ---------- Modo oscuro (opcional, con el botón de la luna): verde azulado muy oscuro ---------- */
 .dark {
-    --color-gray-950: #050c1a;
-    --color-gray-900: #081226;
-    --color-gray-800: #0f2140;
-    --color-gray-700: #1d3257;
-    --color-gray-600: #2c4570;
-    --color-gray-500: #9aa6b8;
-    --color-gray-400: #aeb8c7;
-    --color-gray-300: #cfd4da;
+    --color-gray-950: #04100f;
+    --color-gray-900: #07201e;
+    --color-gray-800: #0c302d;
+    --color-gray-700: #174541;
+    --color-gray-600: #245b56;
+    --color-gray-500: #8fb0aa;
+    --color-gray-400: #aac6c1;
+    --color-gray-300: #cfe3df;
 }
-.dark body { background: radial-gradient(130% 60% at 85% 0%, #21385f 0%, #0f2140 45%, #081226 100%) fixed; }
-.dark .tarjeta { background: rgba(255, 255, 255, .05); border-color: rgba(184, 184, 184, .2); box-shadow: none; }
-.dark .tarjeta:hover { border-color: rgba(184, 184, 184, .4); }
-.dark #barraSuperior, .dark #barraInferior { background: rgba(8, 18, 38, .92); border-color: rgba(184, 184, 184, .16); }
-/* Inicio: en la noche el saludo va sobre el fondo; en el modo claro conserva su tarjeta marina */
-.noche-hero { background: radial-gradient(120% 140% at 100% 0%, #253b64 0%, #0f2140 55%, #0a1730 100%); box-shadow: 0 10px 30px rgba(15, 33, 64, .25); }
-.dark .noche-hero { background: transparent; box-shadow: none; }
-.dark .noche-hero > div { padding-left: .25rem; padding-right: .25rem; }
-.mic-grande { width: 148px; height: 148px; border-radius: 9999px; padding: 7px; cursor: pointer;
-    background: conic-gradient(from 210deg, #f4f6f8, #8e96a2, #e9ecef, #7c8591, #f4f6f8);
-    box-shadow: 0 0 0 14px rgba(184, 184, 184, .08), 0 0 0 30px rgba(184, 184, 184, .045), 0 20px 50px rgba(0, 0, 0, .45);
-    transition: transform .15s; }
-.mic-grande:active { transform: scale(.96); }
-.mic-grande > span { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; border-radius: 9999px; color: #fff;
-    background: radial-gradient(circle at 35% 30%, #2a4675, #0f2140 70%); }
-.mic-grande.animate-pulse > span { background: radial-gradient(circle at 35% 30%, #ef4444, #991b1b 75%); }
-.dark #resultado { border-radius: 1.25rem; border: 1px solid rgba(184, 184, 184, .25); background: #0c1b36; }
-/* Botón principal en la noche: plata con letra marina, para que se vea */
-.dark .boton { background: linear-gradient(135deg, #f1f3f5 0%, #cfd4da 45%, #9aa1ab 100%); color: #0f2140; font-weight: 700; }
-.dark .boton:hover { opacity: .92; }
-.dark .boton-claro { background: transparent; border-color: rgba(184, 184, 184, .35); }
-/* Íconos de las tarjetas: sin el cuadrito blanco */
-.dark .bg-primary-50, .dark .bg-amber-50, .dark .bg-pink-50 { background-color: rgba(255, 255, 255, .08); }
-.dark .text-primary-800 { color: #cfd4da; } .dark .text-amber-700 { color: #fbbf24; } .dark .text-pink-700 { color: #f9a8d4; }
+.dark .tarjeta, .dark .boton-tarea { background: rgba(255, 255, 255, .05); border-color: rgba(150, 200, 190, .2); box-shadow: none; }
+.dark .boton-tarea b { color: #fff; } .dark .boton-tarea small { color: #aac6c1; }
+.dark .chip { background: rgba(255, 255, 255, .06); color: #e3efe9; border-color: rgba(150, 200, 190, .25); }
+.dark .caja-chat { background: rgba(255, 255, 255, .06); border-color: rgba(150, 200, 190, .3); }
+.dark #barraSuperior, .dark #barraInferior { background: rgba(7, 32, 30, .95); border-color: rgba(150, 200, 190, .16); }
+.dark .btn-camara { background: rgba(255, 255, 255, .1); color: #e3efe9; }
+.dark .boton { background: #1b9181; }
+.dark .text-primary-800 { color: #a8e2d6; } .dark .bg-primary-50 { background-color: rgba(255, 255, 255, .08); }
