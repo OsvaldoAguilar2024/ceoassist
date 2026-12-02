@@ -70,7 +70,7 @@
 .boton-tarea:active { transform: scale(.97); }
 .boton-tarea .ic { display: flex; flex: none; align-items: center; justify-content: center; width: 2.6rem; height: 2.6rem; border-radius: .9rem; }
 .boton-tarea > span:last-child { min-width: 0; }
-.boton-tarea b { display: block; font-size: .9rem; line-height: 1.15; font-weight: 700; color: #14211f; }
+.boton-tarea b { display: block; font-size: .85rem; line-height: 1.15; font-weight: 700; color: #14211f; }
 .boton-tarea small { display: block; margin-top: .15rem; font-size: .75rem; line-height: 1.2; color: #55706a; }
 .t-verde .ic { background: #d3f1ea; color: #0f766e; } .t-coral .ic { background: #fde3da; color: #e8512b; }
 .t-ambar .ic { background: #fdebcf; color: #d97706; } .t-verdeclaro .ic { background: #d8f3e0; color: #16a34a; }
@@ -83,7 +83,10 @@
 .mic-grande:active { transform: scale(.94); }
 .mic-grande.animate-pulse { background: #dc2626; }
 .btn-camara { display: flex; align-items: center; justify-content: center; width: 2.6rem; height: 2.6rem; flex: none; border-radius: 9999px; background: #e3efe9; color: #0f4f4b; cursor: pointer; }
-#resultado { border-radius: 1.5rem; }
+/* Respuesta de la asistente: tarjeta blanca a la izquierda, como un mensaje */
+#resultado > div { background: #fff; border: 1px solid rgba(191, 213, 202, .7) !important; border-radius: 1.5rem; border-top-left-radius: .5rem; box-shadow: 0 1px 3px rgba(15, 118, 110, .07); max-width: 100%; }
+.dark #resultado > div { background: rgba(255, 255, 255, .06); }
+.chip { padding: .45rem .85rem; font-size: .82rem; }
 
 /* ---------- Modo oscuro (opcional, con el botón de la luna): verde azulado muy oscuro ---------- */
 .dark {

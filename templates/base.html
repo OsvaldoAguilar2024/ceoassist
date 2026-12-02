@@ -47,6 +47,7 @@
     /* Abajo solo el espacio justo para la rayita de inicio del iPhone (no los 34 px completos). */
     #barraInferior { flex: none; --abajo: max(0px, calc(env(safe-area-inset-bottom, 0px) - 16px)); height: calc(60px + var(--abajo)); padding-bottom: var(--abajo); }
     #barraInferior > div { height: 60px !important; }
+    #barraEscribir { flex: none; padding-bottom: max(0px, calc(env(safe-area-inset-bottom, 0px) - 16px)); }
     /* App instalada (iOS 26): la ventana "visible" mide 47 px menos que la pantalla (le resta la barra de estado), pero
        100vh sí mide la pantalla completa. Lo fijo se recorta a la ventana corta; lo normal no. Por eso aquí el armazón no es
        fijo sino de alto 100vh. En Safari normal no se usa, porque ahí 100vh queda debajo de la barra de direcciones. */
@@ -74,19 +75,16 @@
         <button data-drawer-target="sidebar" data-drawer-toggle="sidebar" aria-controls="sidebar" type="button" class="p-2 text-gray-600 rounded-lg cursor-pointer lg:hidden hover:bg-plata-100 focus:ring-2 focus:ring-plata-200 dark:text-gray-400 dark:hover:bg-gray-700">
           <span class="sr-only">Abrir menú</span>{% include "_icono.html" with i="menu" c="w-6 h-6" %}
         </button>
-        <a href="{% url 'inicio' %}" class="flex items-center ml-2 md:mr-24">
+        {% block marca %}<a href="{% url 'inicio' %}" class="flex items-center ml-2 md:mr-24">
           <img src="{% static 'marca/simbolo.png' %}" class="h-9 w-9 mr-2.5 rounded-lg" alt="">
           <span class="self-center leading-tight">
             <span class="block font-marca text-lg font-extrabold tracking-wide text-primary-900 dark:text-white">CEO</span>
             <span class="block -mt-1 text-[10px] font-semibold tracking-[0.28em] text-plata-600 dark:text-plata-400">ASSISTANT</span>
           </span>
-        </a>
+        </a>{% endblock %}
       </div>
       <div class="relative flex items-center gap-1">
         <a href="{% url 'registro_nuevo' %}" class="hidden sm:inline-flex boton-claro">{% include "_icono.html" with i="mas" c="w-4 h-4" %} Nuevo</a>
-        <button id="tema" type="button" class="text-gray-500 dark:text-gray-400 hover:bg-plata-100 dark:hover:bg-gray-700 rounded-lg p-2.5" aria-label="Cambiar modo claro u oscuro">
-          <span class="dark:hidden">{% include "_icono.html" with i="luna" %}</span><span class="hidden dark:inline">{% include "_icono.html" with i="sol" %}</span>
-        </button>
         <button type="button" class="flex ml-1 text-sm rounded-full focus:ring-4 focus:ring-plata-300" id="menu-usuario-boton" data-dropdown-toggle="menu-usuario">
           <span class="sr-only">Mi cuenta</span>
           <span class="inline-flex items-center justify-center w-9 h-9 rounded-full plata-degradado text-primary-900 font-bold">{{ user.primer_nombre|slice:":1"|upper }}</span>
@@ -94,6 +92,7 @@
         <div class="absolute right-0 z-50 hidden w-60 text-base list-none bg-white top-full mt-2 divide-y divide-gray-100 rounded-lg shadow-lg dark:bg-gray-700 dark:divide-gray-600" id="menu-usuario">
           <div class="px-4 py-3"><p class="text-sm font-semibold">{{ user.nombre }}</p><p class="text-sm text-gray-500 truncate dark:text-gray-300">{{ user.correo }}</p></div>
           <ul class="py-1">
+            <li><button id="tema" type="button" class="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-600"><span class="dark:hidden">Modo oscuro</span><span class="hidden dark:inline">Modo claro</span></button></li>
             <li><a href="{% url 'ajustes' %}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-600">Ajustes</a></li>
             {% if user.is_staff %}<li><a href="{% url 'equipo' %}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-600">Equipo</a></li>{% endif %}
             <li><form method="post" action="{% url 'salir' %}">{% csrf_token %}<button class="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-600">Salir</button></form></li>
@@ -146,7 +145,7 @@
 </div>
 
 {# Barra inferior en el celular #}
-<nav id="barraInferior" class="relative z-30 w-full bg-white border-t border-plata-200 lg:hidden dark:bg-gray-800 dark:border-gray-700">
+{% block barrainferior %}<nav id="barraInferior" class="relative z-30 w-full bg-white border-t border-plata-200 lg:hidden dark:bg-gray-800 dark:border-gray-700">
   <div class="h-16">
   <div class="grid h-full max-w-lg grid-cols-5 mx-auto text-[11px] font-medium">
     <a href="{% url 'inicio' %}" class="inline-flex flex-col items-center justify-center {% if activo == 'inicio' %}text-primary-900 dark:text-white{% else %}text-gray-500{% endif %}">{% include "_icono.html" with i="chispa" c="w-6 h-6" %}Asistente</a>
@@ -155,7 +154,7 @@
     <a href="{% url 'pagos' %}" class="inline-flex flex-col items-center justify-center {% if activo == 'pagos' %}text-primary-900 dark:text-white{% else %}text-gray-500{% endif %}">{% include "_icono.html" with i="billete" c="w-6 h-6" %}Pagos</a>
     <a href="{% url 'memoria' %}" class="inline-flex flex-col items-center justify-center {% if activo == 'memoria' %}text-primary-900 dark:text-white{% else %}text-gray-500{% endif %}">{% include "_icono.html" with i="memoria" c="w-6 h-6" %}Memoria</a>
   </div></div>
-</nav>
+</nav>{% endblock %}
 {% endblock %}
 <script src="{% static 'js/app.js' %}?v={{ VERSION }}"></script>
 {% block scripts %}{% endblock %}

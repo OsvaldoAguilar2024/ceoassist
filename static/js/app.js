@@ -181,6 +181,7 @@
   async function enviar() {
     const texto = campo.value.trim();
     if (!texto) { campo.focus(); return; }
+    decirUsuario(texto); modoChat(true); campo.value = '';
     if (capLugar && !/https?:\/\/|www\./i.test(texto) && /(recu[eé]rda(me)?|gu[aá]rda(me)?|anota)\s+(este|esta|ese|esa)\s+(restaurante|lugar|sitio|bar|caf[eé]|hotel|tienda|plan|evento|sitio)/i.test(texto)) {
       campo.value = '';
       mostrar(`<div class="p-5"><p class="mb-3">Súbeme la captura de pantalla (de Instagram, Maps o la página) y yo saco el nombre, la dirección y el link.</p><button type="button" class="boton" data-subir>Subir la captura</button></div>`);
@@ -241,7 +242,22 @@
   }
 
   // Con letra grande la respuesta queda fuera de la pantalla: se baja sola hasta ella (y los botones quedan pegados abajo).
+  // Vista de chat: el saludo y los botones se esconden y quedan las burbujas (tuya a la derecha, la asistente a la izquierda).
+  const vistaInicio = $('vistaInicio'), vistaChat = $('vistaChat'), burbuja = $('burbujaUsuario');
+  function modoChat(on) {
+    if (!vistaChat) return;
+    vistaInicio.classList.toggle('hidden', on); vistaChat.classList.toggle('hidden', !on);
+    document.querySelectorAll('[data-solo-chat]').forEach((e) => e.classList.toggle('hidden', !on));
+    document.querySelectorAll('[data-solo-inicio]').forEach((e) => e.classList.toggle('hidden', on));
+    if (!on) { burbuja.textContent = ''; burbuja.classList.add('hidden'); const m = $('main-content'); if (m) m.scrollTop = 0; }
+  }
+  function decirUsuario(t) { if (!burbuja) return; burbuja.textContent = t; burbuja.classList.remove('hidden'); }
+  if (vistaChat) {
+    new MutationObserver(() => { if (resultado.classList.contains('hidden')) modoChat(false); }).observe(resultado, { attributes: true, attributeFilter: ['class'] });
+    document.querySelectorAll('[data-volver-chat]').forEach((b) => b.addEventListener('click', () => { try { speechSynthesis.cancel(); } catch (_) {} resultado.classList.add('hidden'); }));
+  }
   function mostrar(html) {
+    modoChat(true);
     resultado.innerHTML = html; resultado.classList.remove('hidden');
     requestAnimationFrame(() => { try { resultado.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (_) { resultado.scrollIntoView(); } });
   }
@@ -478,7 +494,7 @@
   }
   if (camLeer) {
     $('leeme').addEventListener('click', abrirCamara);
-    camLeer.addEventListener('change', (e) => { const f = e.target.files && e.target.files[0]; if (f) leerFoto(f); });
+    camLeer.addEventListener('change', (e) => { const f = e.target.files && e.target.files[0]; if (f) { decirUsuario('📷 Léeme esto'); leerFoto(f); } });
   }
 
   // El micrófono de la barra de abajo empieza a escuchar de una vez (sin pasar por el de arriba).
