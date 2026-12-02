@@ -128,7 +128,7 @@ html.texto-enorme .etq-nav { display: none; }
 .titulo-barra { font-size: min(1.125rem, 5vw); }
 .mic-grande { width: min(3.1rem, 15vw); height: min(3.1rem, 15vw); }
 .btn-camara { width: min(2.6rem, 13vw); height: min(2.6rem, 13vw); }
-.caja-chat input { font-size: min(1rem, 4.6vw); }
+.caja-chat input { font-size: min(1rem, 4.1vw); }
 html.texto-enorme .sub-pend { display: none; }
 html.texto-enorme .logo-barra { display: none; }
 html.texto-grande #resultado .sticky { position: static; }
