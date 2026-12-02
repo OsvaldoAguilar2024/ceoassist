@@ -521,6 +521,16 @@
     setTimeout(() => { $('hablar').scrollIntoView({ block: 'start' }); auto = true; mic.click(); setTimeout(() => { auto = false; }, 4000); }, 250);
   }
 
+  // Transcripción dudosa: se muestra antes de interpretarla (no se propone guardar nada raro)
+  function confirmarEscucha(texto) {
+    decirUsuario(texto); modoChat(true);
+    mostrar(`<div class="p-5"><p class="mb-1 text-xs font-semibold tracking-wide uppercase text-plata-600">No estoy segura de haberte entendido</p>
+      <p class="mb-3 text-lg">Escuché: <b>“${esc(texto)}”</b><br>¿Es correcto?</p>
+      <div class="flex flex-wrap gap-2"><button type="button" class="boton" data-si>Sí, es eso</button><button type="button" class="boton-claro" data-no>No, la escribo</button></div></div>`);
+    resultado.querySelector('[data-si]').onclick = () => { campo.value = texto; porVoz = false; enviar(); };
+    resultado.querySelector('[data-no]').onclick = () => { resultado.classList.add('hidden'); modoChat(false); campo.value = texto; campo.focus(); };
+  }
+
   async function grabar() {
     if (!navigator.mediaDevices || !window.MediaRecorder) { alerta('Este navegador no permite la voz. Escríbeme.'); return; }
     let flujo;
@@ -549,9 +559,10 @@
       grab = null;
       if (cancelado) { cerrarCapa(); return; }
       const blob = new Blob(trozos, { type: (rec.mimeType || tipo || 'audio/webm').split(';')[0] });
-      if (blob.size < 1200) { cerrarCapa(); alerta('No te escuché. Intenta de nuevo.'); return; }
+      // Un audio casi vacío no se manda: el servicio de voz puede "inventar" texto con silencio
+      if (blob.size < 4000) { cerrarCapa(); alerta('No te escuché. Habla un poco más cerca y vuelve a intentarlo.'); return; }
       capaTexto.textContent = 'Un momento…';
-      try { const j = await post('/api/escuchar', blob, true); cerrarCapa(); if (j.texto) { campo.value = j.texto; porVoz = true; enviar(); } else alerta('No te entendí. Intenta de nuevo.'); }
+      try { const j = await post('/api/escuchar', blob, true); cerrarCapa(); if (j.texto && j.dudoso) confirmarEscucha(j.texto); else if (j.texto) { campo.value = j.texto; porVoz = true; enviar(); } else alerta('No te entendí. Intenta de nuevo.'); }
       catch (err) { cerrarCapa(); alerta(err.message); }
     };
     rec.start(250);

@@ -22,6 +22,7 @@ _CORTESIAS = (r'por favor|porfa|favor|hola|buenas|buenos dias|buenas tardes|buen
 _VERBOS_ORDEN = (r'recuerdame|recuerdeme|acuerdame|recordarme|me recuerdas|me recuerda|recordar|no me dejes olvidar|no se me puede olvidar|no me puedo olvidar|'
                  r'que no se me olvide|no olvides|agendame|agenda|agendar|agendas|agende|agendes|agendarias|anotame|anota|anotar|anotas|anote|anotes|apuntame|apunta|apuntar|apuntas|apunte|'
                  r'guardame|guarda|guardar|guardas|guarde|grabame|graba|grabar|grabas|registrame|registra|registrar|registras|registre|programame|programa|programar|programas|programe|'
+                 r'incluye|incluyes|incluir|incluyeme|incluya|incluyas|añade|añades|añadir|añademe|añada|anade|anadir|sumame|suma|'
                  r'ponme|pon|poner|pones|ponga|crea|crear|creame|creas|cree|agrega|agregar|agregame|agregas|agregue|reservame|reserva|reservar|reservas|separame|separa|'
                  r'tengo que|debo|hay que')
 _RELLENO_ORDEN = r'que|de|del|la|el|una|un|lo|mi|me|por favor|para|tarea|recordatorio|pendiente|cita nueva'
