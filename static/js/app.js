@@ -304,10 +304,10 @@
     resultado.querySelector('[data-cerrar]').onclick = () => { resultado.classList.add('hidden'); campo.value = ''; };
   }
 
-  const TIPOS = [['cita', 'Cita'], ['tarea', 'Tarea'], ['pago', 'Pago'], ['cumpleanos', 'Cumpleaños'], ['medicamento', 'Medicamento'], ['dato', 'Dato para recordar'], ['enlace', 'Descubrimiento (enlace)']];
+  const TIPOS = [['cita', 'Cita'], ['tarea', 'Tarea'], ['pago', 'Pago'], ['cumpleanos', 'Cumpleaños'], ['medicamento', 'Medicamento'], ['dato', 'Dato para recordar'], ['enlace', 'Descubrimiento (enlace)'], ['contacto', 'Contacto rápido']];
   const REPETIR = [['', 'No se repite'], ['FREQ=DAILY', 'Todos los días'], ['FREQ=WEEKLY', 'Cada semana'], ['FREQ=WEEKLY;INTERVAL=2', 'Cada quince días'], ['FREQ=MONTHLY', 'Cada mes'], ['FREQ=YEARLY', 'Cada año']];
   const AVISOS = [[0, 'A la hora'], [15, '15 min antes'], [30, '30 min antes'], [60, '1 hora antes'], [120, '2 horas antes'], [1440, '1 día antes'], [2880, '2 días antes'], [10080, '1 semana antes']];
-  const ETIQUETA = { cita: 'bg-primary-100 text-primary-800', pago: 'bg-amber-100 text-amber-800', cumpleanos: 'bg-pink-100 text-pink-800', medicamento: 'bg-emerald-100 text-emerald-800', tarea: 'bg-plata-200 text-gray-800', dato: 'bg-plata-200 text-gray-800', enlace: 'bg-primary-100 text-primary-800' };
+  const ETIQUETA = { cita: 'bg-primary-100 text-primary-800', pago: 'bg-amber-100 text-amber-800', cumpleanos: 'bg-pink-100 text-pink-800', medicamento: 'bg-emerald-100 text-emerald-800', tarea: 'bg-plata-200 text-gray-800', dato: 'bg-plata-200 text-gray-800', enlace: 'bg-primary-100 text-primary-800', contacto: 'bg-amber-100 text-amber-900' };
   const opciones = (lista, valor, extra) => {
     const l = lista.slice(); if (extra && !l.some(([v]) => String(v) === String(extra[0]))) l.push(extra);
     return l.map(([v, t]) => `<option value="${esc(v)}" ${String(v) === String(valor ?? '') ? 'selected' : ''}>${esc(t)}</option>`).join('');
@@ -315,6 +315,51 @@
   const C = 'bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-primary-500 focus:border-primary-500 block w-full p-2 dark:bg-gray-700 dark:border-gray-600 dark:text-white';
 
   let propuestos = [];
+  const hoyISO = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  // Botones grandes con horas sugeridas ("en una hora", "esta tarde"…) y, para escribir otra, día y hora.
+  function bloqueHora(b, i) {
+    const botones = (b.opciones_hora || []).map((o, k) => `<button type="button" class="boton-claro text-left" data-hora-op="${i}:${k}">${esc(o.texto)}</button>`).join('');
+    return `<div class="mt-3 space-y-2" data-hora-bloque="${i}">
+      ${botones ? `<div class="grid grid-cols-1 gap-2 sm:grid-cols-2">${botones}</div>` : ''}
+      <div class="flex flex-wrap items-end gap-2 p-3 border border-plata-200 rounded-xl dark:border-gray-700">
+        ${b.pide_dia ? `<label class="text-xs">Día<input type="date" class="${C} mt-1" data-hora-dia value="${esc(hoyISO())}" min="${esc(hoyISO())}"></label>` : ''}
+        <label class="text-xs">Otra hora<input type="time" class="${C} mt-1" data-hora-otra></label>
+        <button type="button" class="boton" data-hora-usar="${i}">Usar</button>
+      </div>
+      ${b.pide_dia ? `<button type="button" class="text-sm text-gray-500 underline" data-sin-aviso="${i}">Guardarlo sin aviso, solo en mis pendientes</button>` : ''}
+    </div>`;
+  }
+  function ponerHora(i, fecha, hora, resumen) {
+    const p = propuestos[i], caja = resultado.querySelector(`[data-campos="${i}"]`), tarj = resultado.querySelector(`[data-i="${i}"]`);
+    caja.querySelector('[name="fecha"]').value = fecha; caja.querySelector('[name="hora"]').value = hora;
+    Object.assign(p, { fecha, hora, resumen, pregunta: null, hora_obligatoria: false });
+    tarj.querySelector('[data-resumen]').textContent = resumen;
+    const q = tarj.querySelector('[data-pregunta]'); if (q) q.remove();
+    const bl = tarj.querySelector('[data-hora-bloque]'); if (bl) bl.innerHTML = `<p class="text-sm font-medium text-primary-800 dark:text-primary-200">✓ Te lo recuerdo ${esc(resumen.replace(/^.*?(hoy|mañana|pasado mañana|\w+ \d+ de \w+)/i, '$1'))}. <button type="button" class="underline" data-hora-cambiar="${i}">Cambiar</button></p>`;
+  }
+  function textoHora(h) { const [hh, mm] = h.split(':').map(Number); return `${hh % 12 || 12}:${String(mm).padStart(2, '0')} ${hh < 12 ? 'a. m.' : 'p. m.'}`; }
+  document.addEventListener('click', (e) => {
+    const op = e.target.closest('[data-hora-op]');
+    if (op) { const [i, k] = op.dataset.horaOp.split(':').map(Number); const o = propuestos[i].opciones_hora[k]; ponerHora(i, o.fecha, o.hora, o.resumen); return; }
+    const usar = e.target.closest('[data-hora-usar]');
+    if (usar) {
+      const i = +usar.dataset.horaUsar, p = propuestos[i], bl = usar.closest('[data-hora-bloque]');
+      const hora = bl.querySelector('[data-hora-otra]').value; const dia = bl.querySelector('[data-hora-dia]');
+      const fecha = (dia && dia.value) || p.fecha || p.fecha_base || hoyISO();
+      if (!hora) { alerta('Escribe la hora (por ejemplo 5:30 p. m.).'); return; }
+      const ahora = new Date(), [hh, mm] = hora.split(':').map(Number), [y, m, d] = fecha.split('-').map(Number);
+      if (new Date(y, m - 1, d, hh, mm) <= ahora) { alerta('Esa hora ya pasó. Elige otra o un día más adelante.'); return; }
+      const cuando = fecha === hoyISO() ? 'hoy' : new Date(y, m - 1, d).toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long' });
+      ponerHora(i, fecha, hora, `${cuando} · a las ${textoHora(hora)} · te aviso a la hora`); return;
+    }
+    const sin = e.target.closest('[data-sin-aviso]');
+    if (sin) { const i = +sin.dataset.sinAviso, tarj = resultado.querySelector(`[data-i="${i}"]`); propuestos[i].hora_obligatoria = false; propuestos[i].pregunta = null;
+      const q = tarj.querySelector('[data-pregunta]'); if (q) q.remove(); tarj.querySelector('[data-hora-bloque]').innerHTML = '<p class="text-sm text-gray-600 dark:text-gray-300">Queda en tus pendientes, sin aviso.</p>'; return; }
+    const cambiar = e.target.closest('[data-hora-cambiar]');
+    if (cambiar) { const i = +cambiar.dataset.horaCambiar, tarj = resultado.querySelector(`[data-i="${i}"]`), p = propuestos[i]; p.hora_obligatoria = !!p.pide_dia;
+      tarj.querySelector('[data-hora-bloque]').outerHTML = bloqueHora(p, i); }
+  });
+
   function pintarBorradores(bs) {
     propuestos = JSON.parse(JSON.stringify(bs));
     const salud = bs.some((b) => b.salud);
@@ -324,11 +369,12 @@
           <span class="etiqueta ${ETIQUETA[b.tipo] || 'bg-red-100 text-red-800'}">${esc((TIPOS.find(([v]) => v === b.tipo) || [0, '¿Qué es?'])[1])}</span>
           <div class="flex-1 min-w-[9rem]">
             <p class="font-semibold">${esc(b.titulo)}</p>
-            <p class="text-sm text-gray-600 dark:text-gray-300">${esc(b.resumen || 'Sin fecha')}</p>
+            <p class="text-sm text-gray-600 dark:text-gray-300" data-resumen>${esc(b.resumen || 'Sin fecha')}</p>
             ${(b.quienes || []).length ? `<p class="mt-1 text-sm text-gray-600 dark:text-gray-300">👤 ${b.quienes.map((q) => q.nueva
               ? `<span data-nueva="${i}:${esc(q.nombre)}">${esc(q.nombre)} <span class="text-xs text-plata-600">(la agrego a tus personas · <button type="button" class="underline" data-no-persona>no es una persona</button>)</span></span>`
               : esc(q.nombre)).join(', ')}</p>` : ''}
-            ${b.pregunta ? `<p class="mt-1 text-sm font-medium text-amber-700">${esc(b.pregunta)}</p>` : ''}
+            ${b.pregunta ? `<p class="mt-1 text-sm font-medium text-amber-700" data-pregunta>${esc(b.pregunta)}</p>` : ''}
+            ${b.pide_hora ? bloqueHora(b, i) : ''}
             ${(b.dudas || []).map((d) => `<p class="mt-1 text-xs text-gray-500">${esc(d)}</p>`).join('')}
             ${b.tipo === 'cumpleanos' ? `<label class="flex items-start gap-3 mt-3 text-sm cursor-pointer"><input type="checkbox" class="casilla" data-regalo="${i}" checked> <span>Reservar tiempo para buscar el regalo una semana antes</span></label>` : ''}
             ${b.origen === 'ia' ? '<p class="mt-1 text-[0.7rem] text-plata-600">Completado con IA de respaldo</p>' : ''}
@@ -336,6 +382,12 @@
           <button type="button" class="text-sm font-medium text-primary-700 hover:underline dark:text-primary-300" data-corregir="${i}">Corregir</button>
         </div>
         <div class="hidden grid grid-cols-2 gap-3 mt-4 sm:grid-cols-3" data-campos="${i}">
+          ${b.tipo === 'contacto' ? `<label class="col-span-2 sm:col-span-3 text-xs">Nombre<input class="${C} mt-1" name="nombre" value="${esc(b.nombre || '')}" placeholder="Cómo se llama"></label>
+          <label class="col-span-2 sm:col-span-3 text-xs">Celular<input class="${C} mt-1" name="telefono" type="tel" inputmode="tel" value="${esc(b.telefono || '')}"></label>
+          <label class="col-span-2 sm:col-span-3 text-xs">Nota<input class="${C} mt-1" name="nota" value="${esc(b.nota || '')}"></label>
+          <input type="hidden" name="titulo" value="${esc(b.titulo)}"><input type="hidden" name="tipo" value="contacto">
+          <input type="hidden" name="fecha" value=""><input type="hidden" name="hora" value=""><input type="hidden" name="repeticion" value=""><input type="hidden" name="aviso_antes" value="0"><input type="hidden" name="monto" value=""><input type="hidden" name="fecha_limite" value="">
+          </div><div class="hidden">` : ''}
           <label class="col-span-2 sm:col-span-3 text-xs">Qué es<input class="${C} mt-1" name="titulo" value="${esc(b.titulo)}"></label>
           <label class="text-xs">Tipo<select class="${C} mt-1" name="tipo">${opciones(TIPOS, b.tipo)}</select></label>
           <label class="text-xs">Fecha<input type="date" class="${C} mt-1" name="fecha" value="${esc(b.fecha || '')}"></label>
@@ -377,6 +429,7 @@
       const b = Object.assign({}, p, { titulo: v('titulo') || p.titulo, tipo: v('tipo'), fecha: v('fecha') || null, hora: v('hora') || null, repeticion: v('repeticion') || null,
         aviso_antes: +v('aviso_antes') || 0, monto: v('monto') === '' ? null : +v('monto'), fecha_limite: v('fecha_limite') || null });
       if (b.hora !== p.hora) b.hora_aproximada = false;
+      if (b.tipo === 'contacto') { b.nombre = v('nombre'); b.telefono = v('telefono'); b.nota = v('nota'); b.titulo = b.nombre || p.titulo; }
       const regalo = resultado.querySelector(`[data-regalo="${i}"]`);
       b.regalo = !!(regalo && regalo.checked && b.tipo === 'cumpleanos');
       return b;
@@ -387,6 +440,11 @@
     const boton = $('guardarBorrador');
     boton.disabled = true; boton.textContent = 'Guardando…';
     const borradores = leerBorradores();
+    const sinHora = borradores.findIndex((b, i) => propuestos[i].hora_obligatoria && !b.hora);
+    if (sinHora >= 0) {
+      alerta('Elige a qué hora te recuerdo: así sé cuándo avisarte.'); boton.disabled = false; boton.textContent = 'Sí, guardar';
+      const bl = resultado.querySelector(`[data-hora-bloque="${sinHora}"]`); if (bl) bl.scrollIntoView({ block: 'center', behavior: 'smooth' }); return;
+    }
     const sinFecha = borradores.find((b) => b.repeticion && !b.fecha);
     if (sinFecha) { alerta('Para repetir hace falta la primera fecha.'); boton.disabled = false; boton.textContent = 'Sí, guardar'; return; }
     try {

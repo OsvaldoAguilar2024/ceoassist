@@ -13,6 +13,13 @@
       <p class="text-sm text-gray-500">{% if c.relacion %}Tu {{ c.relacion }}{% endif %}{% if c.cumpleanos %}{% if c.relacion %} · {% endif %}cumple el {{ c.cumpleanos|date:"j \d\e F" }}{% endif %}{% if not c.relacion and not c.cumpleanos %}Cuéntame quién es abajo{% endif %}</p>
     </div>
   </div>
+  {% if c.por_clasificar %}
+  <div class="p-4 mt-4 border-2 border-amber-300 rounded-xl bg-amber-50 dark:bg-gray-700 dark:border-amber-500">
+    <p class="font-semibold text-amber-900 dark:text-amber-200">Contacto rápido: todavía por clasificar</p>
+    <p class="mt-1 text-sm text-amber-900 dark:text-amber-100">Lo guardaste de afán. Cuando tengas un momento, pásalo a contactos normales y cuéntame quién es.</p>
+    <form method="post" action="{% url 'contacto_clasificar' c.pk %}" class="mt-3">{% csrf_token %}<button class="w-full boton">Pasar a contactos normales</button></form>
+  </div>
+  {% endif %}
   {% if c.telefono %}
   <div class="flex gap-2 mt-4">
     <a href="tel:{{ c.telefono }}" class="flex-1 text-center boton">Llamar</a>
@@ -34,12 +41,13 @@
     {% if datos %}<ul class="mb-3 space-y-1">{% for r in datos %}<li class="text-sm">• <a href="{% url 'registro' r.id %}" class="hover:underline">{{ r.titulo }}</a></li>{% endfor %}</ul>{% endif %}
     <form method="post" class="space-y-3">{% csrf_token %}
       <textarea name="notas" rows="4" placeholder="Gustos, talla, alergias, ideas de regalo, el nombre de sus hijos…" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:text-white">{{ c.notas }}</textarea>
+      <div><label class="block mb-1 text-sm font-medium" for="{{ form.telefono.id_for_label }}">Celular</label>{{ form.telefono }}{% for e in form.telefono.errors %}<p class="mt-1 text-xs text-red-600">{{ e }}</p>{% endfor %}
+        <button type="button" id="desdeContactos" class="hidden mt-2 boton-claro">Tomar el celular de mis contactos</button></div>
       <details class="text-sm" {% if form.errors %}open{% endif %}>
-        <summary class="cursor-pointer text-primary-700 dark:text-primary-300">Editar nombre, relación, cumpleaños y celular</summary>
+        <summary class="cursor-pointer text-primary-700 dark:text-primary-300">Editar nombre, relación y cumpleaños</summary>
         <div class="grid grid-cols-1 gap-3 mt-3 sm:grid-cols-2">
-          {% for f in form %}{% if f.name != 'notas' %}<div><label class="block mb-1 text-xs font-medium text-gray-500">{{ f.label }}</label>{{ f }}{% for e in f.errors %}<p class="mt-1 text-xs text-red-600">{{ e }}</p>{% endfor %}</div>{% endif %}{% endfor %}
+          {% for f in form %}{% if f.name != 'notas' and f.name != 'telefono' %}<div><label class="block mb-1 text-xs font-medium text-gray-500">{{ f.label }}</label>{{ f }}{% for e in f.errors %}<p class="mt-1 text-xs text-red-600">{{ e }}</p>{% endfor %}</div>{% endif %}{% endfor %}
         </div>
-        <button type="button" id="desdeContactos" class="hidden mt-3 boton-claro">Tomar el celular de mis contactos</button>
         <p class="mt-2 text-xs text-gray-500">El celular es opcional: solo sirve para llamar o escribirle desde aquí.</p>
       </details>
       <div class="flex items-center gap-2"><button class="boton">Guardar</button>

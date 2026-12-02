@@ -31,6 +31,8 @@ def registrar(usuario, frase, r, canal):
     try:
         texto, clave, salud = texto_seguro(usuario, frase)
         bs = r.get('borradores') or []
+        if any(b.get('tipo') == 'contacto' for b in bs):  # un nombre y un teléfono nuevos: no se guardan en el panel
+            texto, clave = '👤 Contacto rápido (no se guarda el texto)', ''
         if r.get('accion') == 'crear':
             entendida = all(b.get('tipo') for b in bs)
         elif r.get('accion') == 'editar':
