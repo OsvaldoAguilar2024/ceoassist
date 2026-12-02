@@ -6,7 +6,7 @@
   </button>
   <div class="flex-1 min-w-0">
     <a href="{% url 'registro' x.id %}" class="block">
-      <p class="text-sm font-semibold text-gray-900 truncate dark:text-white {% if x.hecho %}line-through{% endif %}">{{ x.titulo }}</p>
+      <p class="text-sm font-semibold text-gray-900 dark:text-white {% if x.hecho %}line-through{% endif %}">{{ x.titulo }}</p>
       <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
         {% if mostrar_fecha %}{{ x.fecha_texto|capfirst }}{% if x.hora_texto %} · {% endif %}{% endif %}{{ x.hora_texto }}{% if not mostrar_fecha and not x.hora_texto %}Todo el día{% endif %}
         {% if x.repite %} · <span class="inline-flex items-center gap-0.5">{% include "_icono.html" with i="repetir" c="w-3 h-3" %}{{ x.repite }}</span>{% endif %}
@@ -17,6 +17,6 @@
   <div class="text-right shrink-0">
     {% if x.monto_texto %}<p class="text-sm font-semibold text-primary-900 dark:text-white">{{ x.monto_texto }}</p>{% endif %}
     <span class="etiqueta {% if x.tipo == 'pago' %}bg-amber-100 text-amber-800{% elif x.tipo == 'cita' %}bg-primary-100 text-primary-800{% elif x.tipo == 'cumpleanos' %}bg-pink-100 text-pink-800{% elif x.tipo == 'medicamento' %}bg-emerald-100 text-emerald-800{% else %}bg-plata-200 text-gray-700{% endif %}">{{ x.tipo_nombre }}</span>
-    {% if x.vencido %}<p class="mt-1 text-[11px] font-medium text-red-600">Vencido</p>{% endif %}
+    {% if x.vencido %}<p class="mt-1 text-[0.7rem] font-medium text-red-600">Vencido</p>{% endif %}
   </div>
 </li>

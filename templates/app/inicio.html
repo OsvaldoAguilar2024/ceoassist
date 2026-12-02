@@ -2,17 +2,18 @@
 {% block titulo %}Mi asistente{% endblock %}
 {% block marca %}
 <button type="button" data-volver-chat data-solo-chat class="hidden p-2 ml-1 text-gray-700 rounded-full hover:bg-plata-100 dark:text-gray-200" aria-label="Volver al inicio">{% include "_icono.html" with i="atras" c="w-6 h-6" %}</button>
-<a href="{% url 'inicio' %}" class="flex items-center ml-2">
-  <img src="{% static 'marca/simbolo.png' %}" class="h-8 w-8 mr-2.5 rounded-lg" alt="">
-  <span class="font-marca text-lg font-extrabold text-gray-900 dark:text-white">Mi asistente</span>
+<a href="{% url 'inicio' %}" class="flex items-center min-w-0 ml-2">
+  <img src="{% static 'marca/simbolo.png' %}" class="h-8 w-8 mr-2.5 rounded-lg shrink-0 logo-barra" alt="">
+  <span class="font-marca titulo-barra font-extrabold text-gray-900 dark:text-white truncate">Mi asistente</span>
 </a>
 {% endblock %}
+{% block clasebody %}{% endblock %}
 {% block barrainferior %}
 <div id="barraEscribir" class="relative z-30 w-full bg-plata-50 dark:bg-gray-900">
   <form id="asistente" autocomplete="off" class="px-3 pt-2 pb-2 mx-auto max-w-2xl lg:ml-64 lg:max-w-none lg:pr-6">
     <label for="frase" class="sr-only">¿Qué necesitas organizar?</label>
     <div class="caja-chat">
-      <input id="frase" name="frase" type="text" class="flex-1 min-w-0 py-2 text-base bg-transparent border-0 text-gray-900 placeholder-plata-500 focus:ring-0 dark:text-white" placeholder="Escríbeme o háblame…" maxlength="600" enterkeyhint="send">
+      <input id="frase" name="frase" type="text" class="flex-1 min-w-0 py-2 text-base bg-transparent border-0 text-gray-900 placeholder-plata-500 focus:ring-0 dark:text-white" placeholder="Escribe o habla" maxlength="600" enterkeyhint="send">
       <button type="button" id="leeme" class="btn-camara" aria-label="Léeme esto: tómale una foto a la letra pequeña y te la leo" title="Léeme esto">{% include "_icono.html" with i="camara" c="w-5 h-5" %}</button>
       <button type="button" id="microfono" class="mic-grande" aria-label="Hablar">{% include "_icono.html" with i="microfono" c="w-6 h-6" %}</button>
     </div>
@@ -31,13 +32,13 @@
   {# ---------- Mi asistente (Fresca): saludo, 6 tareas y la caja de conversación ---------- #}
   <section class="xl:col-span-2 xl:self-start fresca-hero" id="hablar">
     <p class="text-sm font-medium text-plata-600 dark:text-gray-400">{{ hoy_texto }}</p>
-    <h1 class="mt-1 text-[1.45rem] leading-[1.15] sm:text-4xl font-extrabold text-gray-900 dark:text-white">{{ saludo }}.<br>¿En qué te ayudo?</h1>
+    <h1 class="mt-1 titular leading-[1.15] sm:text-4xl font-extrabold text-gray-900 dark:text-white">{{ saludo }}.<br>¿En qué te ayudo?</h1>
 
     <a href="{% url 'agenda' %}" class="flex items-center gap-3 p-3 mt-3 bg-white border border-plata-200/70 rounded-3xl shadow-sm dark:bg-gray-800 dark:border-gray-700">
       <span class="flex items-center justify-center w-12 h-12 rounded-2xl shrink-0 bg-primary-100 text-primary-700">{% include "_icono.html" with i="reloj" c="w-6 h-6" %}</span>
-      <span class="min-w-0">
+      <span class="min-w-0 flex-1">
         <b class="block text-base leading-tight">{% if pendientes_hoy %}Hoy tienes {{ pendientes_hoy }} pendiente{{ pendientes_hoy|pluralize }}{% else %}Hoy no tienes pendientes{% endif %}</b>
-        <span class="block text-sm text-plata-600 dark:text-gray-400 truncate">Cuéntame qué necesitas organizar.</span>
+        <span class="block text-sm text-plata-600 dark:text-gray-400 sub-pend">Cuéntame qué necesitas organizar.</span>
       </span>
     </a>
 
@@ -45,7 +46,7 @@
       {% for e in ejemplos|slice:":5" %}<button type="button" class="chip" data-ejemplo="{{ e }}">{{ e }}</button>{% endfor %}
     </div>
 
-    <div class="grid grid-cols-2 gap-3 mt-3">
+    <div class="rejilla-tareas mt-3">
       <a href="{% url 'agenda' %}" class="boton-tarea t-verde"><span class="ic">{% include "_icono.html" with i="calendario" c="w-6 h-6" %}</span><span><b>Mi tiempo</b><small>Agenda y citas{% if n_semana %} · {{ n_semana }} esta semana{% endif %}</small></span></a>
       <a href="{% url 'tareas' %}" class="boton-tarea t-ambar"><span class="ic">{% include "_icono.html" with i="check" c="w-6 h-6" %}</span><span><b>Pendientes</b><small>{{ pendientes_hoy }} para hoy</small></span></a>
       <a href="{% url 'pagos' %}" class="boton-tarea t-verdeclaro"><span class="ic">{% include "_icono.html" with i="billete" c="w-6 h-6" %}</span><span><b>Mis pagos</b><small>{{ total_pagos|default:"$0" }} en 30 días</small></span></a>
