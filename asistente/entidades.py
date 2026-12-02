@@ -3,6 +3,7 @@
 Se sacan ANTES de cualquier llamada a la IA: a la IA solo llega la frase con marcadores ([MONTO_1], [PERSONA_1]…),
 y si la frase tiene un dato de salud no sale (especificación v2, "Privacidad y datos sensibles").
 """
+import difflib
 import re
 from dataclasses import dataclass, field
 
@@ -21,6 +22,7 @@ DIGITOS = re.compile(r'(?<![\d$])(\d[\d .\-]{2,}\d)(?![\d])')
 CORREO = re.compile(r'\b[a-z0-9._%+\-]+@[a-z0-9.\-]+\.[a-z]{2,}\b')
 MONTO_SIGNO = re.compile(r'\$\s?(\d{1,3}(?:[.,]\d{3})+|\d+)(?:\s?(mil|millones|millon))?')
 MONTO_PALABRA = re.compile(r'\b(\d{1,3}(?:[.,]\d{3})+|\d+(?:[.,]\d+)?)\s?(mil|millones|millon|pesos|cop|lucas|barras)\b')
+MONTO_PUNTOS = re.compile(r'\b(?:por|de|son|valor|total|cuesta|costo)\s+(\d{1,3}(?:\.\d{3})+)\b(?!\s*(?:de |/|:))')
 MONTO_MIL_SOLO = re.compile(r'(?<![\d ])\b(mil|un millon) pesos\b')
 
 
@@ -39,6 +41,7 @@ class Entidades:
     numeros: list = field(default_factory=list)     # [(ini, fin)]
     correos: list = field(default_factory=list)
     salud: bool = False
+    aproximadas: list = field(default_factory=list)  # [(contacto_id, lo_que_dijo)]: nombre parecido, no igual (dictado: Amparo ~ Amparito)
 
     @property
     def monto(self):
@@ -92,6 +95,10 @@ def extraer(original, normal, montos_palabras, contactos=(), tramos_fecha=(), me
                 v, fin = v + mult // 2, fin + 8
             e.montos.append((m.start(), fin, int(v)))
             usar(m.start(), fin)
+    for m in MONTO_PUNTOS.finditer(normal):
+        if libre(m.start(1), m.end(1)):
+            e.montos.append((m.start(1), m.end(1), _numero(m.group(1))))
+            usar(m.start(1), m.end(1))
     for m in MONTO_MIL_SOLO.finditer(normal):
         if libre(*m.span()):
             e.montos.append((m.start(), m.end(), 1000 if m.group(1) == 'mil' else 1_000_000))
@@ -110,6 +117,19 @@ def extraer(original, normal, montos_palabras, contactos=(), tramos_fecha=(), me
             if libre(*m.span()):
                 e.personas.append((m.start(), m.end(), cid, original[m.start():m.end()]))
                 usar(*m.span())
+
+    # Nombres parecidos a uno guardado (dictado y apodos: "Amparo" ~ "Amparito", "Sosmen" ~ "Sesmen"): se toman, pero se avisa para confirmar
+    simples = [(cid, sin_tildes(x), x) for cid, nombres in contactos for x in nombres if ' ' not in x.strip() and len(x.strip()) >= 4 and not x.lower().startswith('mi ')]
+    for m in re.finditer(r'[a-zñ]{5,}', normal):
+        a, b = m.span()
+        w = m.group(0)
+        if w in NO_NOMBRES or not libre(a, b) or not (original[a].isupper() or CON_NOMBRE.search(normal[:a])):
+            continue
+        mejor = max(((difflib.SequenceMatcher(None, w, n).ratio(), cid) for cid, n, _ in simples if n != w), default=(0, None))
+        if mejor[0] >= 0.8 and not any(c == mejor[1] for _, _, c, _ in e.personas):
+            e.personas.append((a, b, mejor[1], original[a:b]))
+            e.aproximadas.append((mejor[1], original[a:b]))
+            usar(a, b)
 
     # Personas que todavía no están guardadas: "mi hermano (Juan)", o un nombre propio después de "con/a/de/para"
     for m in RELACION.finditer(normal):

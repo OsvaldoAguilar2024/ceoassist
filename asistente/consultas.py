@@ -60,7 +60,7 @@ def _respuesta_proxima_cita(x):
     if m:
         resto = m.group(1).strip()
         return f'Tu próxima cita{" " + resto if resto else ""} es {cuando}.'
-    return f'Tu próxima cita es {cuando}: {titulo}.'
+    return f'Tu próxima cita es {titulo}, {cuando}.'
 
 
 def _unir(frases):
@@ -82,6 +82,7 @@ TIPOS_PALABRAS = (('pago', r'\b(pago|pagos|pagar|pague|pagado|debo|deuda|deudas|
 ETIQUETA = {'medicamento': 'medicamentos', 'pago': 'pagos', 'cita': 'citas', 'cumpleanos': 'cumpleaños', 'tarea': 'tareas'}
 
 
+GENERICAS = {'cita', 'citas', 'pago', 'pagos', 'reunion', 'reuniones', 'evento', 'eventos', 'compromiso', 'compromisos', 'tarea', 'tareas', 'cumpleanos', 'actividad'}
 MEDICA = re.compile(r'^(?:medic[oa]s?|medicas|salud)$')
 MEDICOS = re.compile(r'(medic|doctor|dentista|odontolog|cardiolog|pediatr|ginecolog|dermatolog|oftalmolog|optometr|ortoped|urolog|psicolog|psiquiatr|'
                      r'nutricion|fisioterap|terapia|laboratorio|examen|vacuna|especialista|clinica|hospital|eps|salud|control|consulta)')
@@ -318,6 +319,8 @@ def responder(usuario, frase, ahora):
     m = re.search(r'\b(?:cuando|a que hora) (?:es|son|tengo|toca|era|fue|me toca|voy a tener|tendre|vence|vencen) (?:mi |mis |la |el |los |las |lo de |lo del |ese |esa )?(.+)$', t)
     if m and not re.search(r'\b(cumple|cumpleanos)\b', t):
         buscadas = _palabras(re.sub(r'\b(proxima|proximo|siguiente|otra vez|lunes|martes|miercoles|jueves|viernes|sabado|domingo|hoy|manana|semana)\b', '', m.group(1)))
+        if re.search(r'\b(proxim[oa]|siguiente)\b', m.group(1)):
+            buscadas = [w for w in buscadas if w not in GENERICAS]  # "mi próxima cita" pregunta por la agenda, no por un título con "cita"
         if buscadas:
             xs = [x for x in ocurrencias(usuario, *rango_dias(usuario, hoy, 366), incluir_hechos=False)
                   if all(w[:5] in sin_tildes((x['titulo'] + ' ' + ' '.join(x['personas'])).lower()) for w in buscadas)]

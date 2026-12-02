@@ -317,7 +317,7 @@
               : esc(q.nombre)).join(', ')}</p>` : ''}
             ${b.pregunta ? `<p class="mt-1 text-sm font-medium text-amber-700">${esc(b.pregunta)}</p>` : ''}
             ${(b.dudas || []).map((d) => `<p class="mt-1 text-xs text-gray-500">${esc(d)}</p>`).join('')}
-            ${b.tipo === 'cumpleanos' ? `<label class="flex items-start gap-2 mt-2 text-sm"><input type="checkbox" class="mt-0.5 w-4 h-4 rounded border-gray-300" data-regalo="${i}" checked> Reservar tiempo para buscar el regalo una semana antes</label>` : ''}
+            ${b.tipo === 'cumpleanos' ? `<label class="flex items-start gap-3 mt-3 text-sm cursor-pointer"><input type="checkbox" class="casilla" data-regalo="${i}" checked> <span>Reservar tiempo para buscar el regalo una semana antes</span></label>` : ''}
             ${b.origen === 'ia' ? '<p class="mt-1 text-[0.7rem] text-plata-600">Completado con IA de respaldo</p>' : ''}
           </div>
           <button type="button" class="text-sm font-medium text-primary-700 hover:underline dark:text-primary-300" data-corregir="${i}">Corregir</button>
@@ -337,7 +337,7 @@
       <div class="mb-2">${sello('guardar')}</div>
       <div class="flex items-center gap-3 mb-3"><img src="${P}/static/marca/simbolo.png" class="w-8 h-8 rounded-lg" alt=""><h3 class="text-lg font-bold">Esto entendí. ¿Lo guardo?</h3></div>
       <div class="space-y-3">${tarjetas}</div>
-      ${salud ? `<label class="flex items-start gap-2 mt-3 text-xs text-gray-600 dark:text-gray-300"><input type="checkbox" id="autorizoSalud" class="mt-0.5 w-4 h-4 rounded border-gray-300"> Autorizo a CEO Assistant a guardar este dato de salud para recordármelo (Ley 1581). No se envía a ninguna IA.</label>` : ''}
+      ${salud ? `<label class="flex items-start gap-3 mt-3 text-sm cursor-pointer text-gray-600 dark:text-gray-300"><input type="checkbox" id="autorizoSalud" class="casilla"> <span>Autorizo a CEO Assistant a guardar este dato de salud para recordármelo (Ley 1581). No se envía a ninguna IA.</span></label>` : ''}
       <div class="${BOTONES}">
         <button type="button" class="boton" id="guardarBorrador">Sí, guardar</button>
         <button type="button" class="boton-claro" id="cancelarBorrador">Cancelar</button>
@@ -386,7 +386,7 @@
     } catch (err) {
       boton.disabled = false; boton.textContent = 'Sí, guardar';
       if (err.datos && err.datos.pide_salud && !$('autorizoSalud')) {
-        boton.insertAdjacentHTML('beforebegin', '<label class="flex items-start w-full gap-2 mb-2 text-xs"><input type="checkbox" id="autorizoSalud" class="mt-0.5 w-4 h-4 rounded"> Autorizo guardar este dato de salud (Ley 1581).</label>');
+        boton.insertAdjacentHTML('beforebegin', '<label class="flex items-start w-full gap-3 mb-2 text-sm cursor-pointer"><input type="checkbox" id="autorizoSalud" class="casilla"> <span>Autorizo guardar este dato de salud (Ley 1581).</span></label>');
       }
       alerta(err.message);
     }

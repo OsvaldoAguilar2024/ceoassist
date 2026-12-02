@@ -23,15 +23,17 @@ _VERBOS_ORDEN = (r'recuerdame|recuerdeme|acuerdame|recordarme|me recuerdas|me re
                  r'que no se me olvide|no olvides|agendame|agenda|agendar|agendas|agende|agendes|agendarias|anotame|anota|anotar|anotas|anote|anotes|apuntame|apunta|apuntar|apuntas|apunte|'
                  r'guardame|guarda|guardar|guardas|guarde|grabame|graba|grabar|grabas|registrame|registra|registrar|registras|registre|programame|programa|programar|programas|programe|'
                  r'incluye|incluyes|incluir|incluyeme|incluya|incluyas|añade|añades|añadir|añademe|añada|anade|anadir|sumame|suma|'
+                 r'avisame|avisa|avisar|avisas|me avisas|recuerda|tengo|'
                  r'ponme|pon|poner|pones|ponga|crea|crear|creame|creas|cree|agrega|agregar|agregame|agregas|agregue|reservame|reserva|reservar|reservas|separame|separa|'
                  r'tengo que|debo|hay que')
-_RELLENO_ORDEN = r'que|de|del|la|el|una|un|lo|mi|me|por favor|para|tarea|recordatorio|pendiente|cita nueva'
+_RELLENO_ORDEN = (r'que|de|del|la|el|una|un|lo|mi|me|por favor|para|tarea|recordatorio|pendiente|cita nueva|cuando|'
+                  r'a mis pendientes|a mi lista de pendientes|a la lista de pendientes|a mi lista|a mi agenda|en mi agenda|en mis pendientes|a pendientes|en la agenda')
 _ME_VERBO = r'me(?= (?:agendas|agendarias|anotas|apuntas|guardas|registras|programas|reservas|pones|recuerdas|grabas|separas|ayudas|das|haces)\b)'
-_ORDEN_TODO = _VERBOS_ORDEN + '|' + _CORTESIAS + '|' + _ME_VERBO
-ORDEN = re.compile(r'^\s*[,.;:]*\s*(?:(?:' + _ORDEN_TODO + r')\b[\s,]*)(?:(?:' + _ORDEN_TODO + '|' + _RELLENO_ORDEN + r')\b[\s,]*)*')
+_ORDEN_TODO = _VERBOS_ORDEN + '|' + _CORTESIAS + '|' + _ME_VERBO + '|recordatorio|tarea|pendiente|nota'
+ORDEN = re.compile(r'^\s*[,.;:]*\s*(?:(?:' + _ORDEN_TODO + r')\b[\s,:;]*)(?:(?:' + _ORDEN_TODO + '|' + _RELLENO_ORDEN + r')\b[\s,:;]*)*')
 # "cita para de odontología", "cita para odontología" → "cita de odontología"
 PARA_DE = re.compile(r'\b(cita|consulta|control|examen|cirugia|terapia|sesion|turno|revision|chequeo|procedimiento)\s+para(?:\s+de)?\s+(?!el\b|la\b|los\b|las\b|un\b|una\b|hoy\b|manana\b)', re.I)
-SOBRANTE_FIN = re.compile(r'(?:\s+|^)(?:el|la|los|las|a|al|de|del|en|para|por|que|y|con|a las|a la|el dia|este|esta|desde|hasta|antes de|antes del|cada|todos los|avisame|recuerdamelo|me avisas|es|son|sera|era|queda)\s*$')
+SOBRANTE_FIN = re.compile(r'(?:\s+|^)(?:pa|lunes|martes|miercoles|jueves|viernes|sabado|domingo|el|la|los|las|a|al|de|del|en|para|por|que|y|con|a las|a la|el dia|este|esta|desde|hasta|antes de|antes del|cada|todos los|avisame|recuerdamelo|me avisas|es|son|sera|era|queda)\s*$')
 SOBRANTE_INI = re.compile(r'^(?:y|que|de|el|la|para|por)\s+')
 PISTA_FECHA = re.compile(r'\b(quincena|semana|mes|antes de|despues de|proxim\w*|fin de|navidad|ano nuevo|semana santa|puente|vacaciones|'
                          r'cuando|apenas|primeros dias|ultimos dias|inicio de|principio de|mitad de)\b')
@@ -75,6 +77,33 @@ def _limpiar_titulo(original, tramos):
     return titulo[:1].upper() + titulo[1:] if titulo else ''
 
 
+def _propio(texto):
+    """Nombre propio con mayúsculas ("laura gómez" → "Laura Gómez"); "mi mamá" se deja como está."""
+    t = texto.strip()
+    return t if sin_tildes(t).startswith('mi ') else ' '.join(w[:1].upper() + w[1:] for w in t.split())
+
+
+CUMPLE_DE = re.compile(r'\b(?:cumple\s*anos|cumple|cumpleanos|cumpla\s*anos)\s+(?:de\s+|del\s+)?(.+?)(?=\s+(?:el|es|para|este|esta|manana|y)\b|\s+\d|$)')
+
+
+def titulo_cumpleanos(frase, normal, ent, contactos):
+    """"Cumpleaños de Amparito": el título sale de la persona, no de la frase ("recuérdame el cumple de…", "recuerda cuando cumple años…")."""
+    nombres = {cid: ns[0] for cid, ns in contactos}
+    if ent.personas:
+        a, b, cid, dicho = sorted(ent.personas)[0]
+        quien = nombres.get(cid) if any(c == cid for c, _ in ent.aproximadas) else _propio(dicho)
+        return f'Cumpleaños de {quien}'
+    if ent.nuevas:
+        _, _, nombre, rel = ent.nuevas[0]
+        quien = f'mi {rel}' if rel and nombre.lower() == rel.lower() else nombre
+        return f'Cumpleaños de {quien}'
+    m = CUMPLE_DE.search(normal)
+    if m and m.group(1).strip():
+        a = m.start(1)
+        return 'Cumpleaños de ' + _propio(frase[a:m.end(1)].strip(' ,.'))
+    return ''
+
+
 def _contactos(usuario):
     return [(c.id, c.nombres()) for c in usuario.contactos.all()]
 
@@ -106,6 +135,14 @@ def analizar(frase, ahora, contactos=(), medicamentos=()):
         'marcas_personas': {f'[PERSONA_{i}]': (p[3] if len(p) == 4 and isinstance(p[2], int) else p[2]) for i, p in enumerate(e.personas + e.nuevas, 1)},
         'nuevas': [{'nombre': n, 'relacion': r} for _, _, n, r in e.nuevas], '_ahora': ahora,
     }
+    if accion == 'crear' and tipo == 'cumpleanos' and not re.search(r'\b(aniversario|natalicio)\b', compacta):
+        t = titulo_cumpleanos(frase, normal, e, contactos)
+        if t:
+            b['titulo'] = t
+    nombres = {cid: ns[0] for cid, ns in contactos}
+    b['_aprox'] = list(e.aproximadas)
+    for cid, dicho in e.aproximadas:
+        b['dudas'].append(f'¿Es {nombres.get(cid, dicho)}? Dijiste "{dicho}".')
     return completar(b)
 
 
@@ -168,6 +205,43 @@ def describir(b, hoy):
     return ' · '.join(partes)
 
 
+def cumple_existente(usuario, borrador, tz):
+    """Si ya está guardado el cumpleaños de esa persona, responde con lo que hay en vez de proponer uno nuevo (sin duplicar).
+    Devuelve la respuesta de consulta o None."""
+    from django.utils import timezone as tzmod
+    titulo = borrador.get('titulo') or ''
+    if not titulo.lower().startswith('cumpleaños de '):
+        return None
+    quien = titulo[len('Cumpleaños de '):].strip()
+    clave = sin_tildes(quien.lower())
+    ids = set(i for i in borrador.get('personas') or [] if isinstance(i, int))
+    dia = None
+    for r in usuario.registros.filter(tipo='cumpleanos').order_by('-creado'):
+        if (ids and ids & set(r.personas.values_list('id', flat=True))) or clave in sin_tildes(r.titulo.lower()):
+            if r.inicio:
+                f = tzmod.localtime(r.inicio, tz).date()
+                dia = (f.month, f.day)
+                break
+    if not dia:
+        for c in usuario.contactos.filter(id__in=ids):
+            if c.cumpleanos:
+                dia = (c.cumpleanos.month, c.cumpleanos.day)
+                break
+    if not dia:
+        return None
+    from .textos import MESES
+    texto = f'{dia[1]} de {MESES[dia[0] - 1]}'
+    dicho = borrador.get('fecha')
+    if dicho:
+        f = datetime.fromisoformat(dicho).date()
+        if (f.month, f.day) != dia:
+            nuevo = f'{f.day} de {MESES[f.month - 1]}'
+            return {'accion': 'consultar', 'items': [], 'existente': True,
+                    'respuesta': f'Ya tengo el cumpleaños de {quien}: el {texto}. Me dijiste el {nuevo}. Si la fecha cambió, dime «pasa el cumpleaños de {quien} al {nuevo}».'}
+    return {'accion': 'consultar', 'items': [], 'existente': True,
+            'respuesta': f'Ya tengo el cumpleaños de {quien}: el {texto}. Te aviso ese día. Si algo está mal, dime «pasa el cumpleaños de {quien} al…» y lo cambio.'}
+
+
 def entender(usuario, frase, ahora=None):
     """Punto de entrada: devuelve {'accion': 'crear', 'borradores': [...]} o {'accion': 'consultar', ...}."""
     from organizar.models import zona
@@ -189,6 +263,12 @@ def entender(usuario, frase, ahora=None):
     contactos, meds = _contactos(usuario), _medicamentos(usuario)
     partes = segmentar(frase)
     primera = analizar(partes[0], ahora, contactos, meds)
+    if primera['accion'] == 'crear' and primera.get('tipo') == 'cumpleanos' and len(partes) == 1:
+        ya = cumple_existente(usuario, primera, tz)
+        if ya:
+            for cid, dicho in [(c, d) for c, d in (primera.get('_aprox') or [])]:
+                ya['respuesta'] = f'Creo que hablas de {dict(usuario.contactos.values_list("id", "nombre")).get(cid, dicho)}. ' + ya['respuesta']
+            return ya
     # Preguntas de conocimiento o actualidad ("¿quién juega el Monday Night?", "¿va a llover?"): se buscan y se responden,
     # nunca se vuelven recordatorios. Lo de la persona (su agenda, sus datos) se busca primero en lo suyo.
     from motor.saber import es_pregunta_general, responder as saber
@@ -215,6 +295,6 @@ def entender(usuario, frase, ahora=None):
         # Quiénes: los que ya conozco y los que guardo nuevos al confirmar
         b['quienes'] = [{'nombre': nombres[i]} for i in b.get('personas') or [] if i in nombres] + \
             [{'nombre': n['nombre'], 'nueva': True} for n in b.get('nuevas') or []]
-        for k in ('mascara', 'pista_fecha', 'marcas_personas', '_ahora'):
+        for k in ('mascara', 'pista_fecha', 'marcas_personas', '_ahora', '_aprox'):
             b.pop(k, None)
     return {'accion': 'crear', 'borradores': borradores}

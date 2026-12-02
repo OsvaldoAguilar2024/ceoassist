@@ -8,7 +8,7 @@ from .test_banco_preguntas import AHORA, BancoDePreguntas, _bloquear_internet
 
 PREGUNTAS = [
     ('Personas, ¿Cuándo es mi próxima cita médica?', 'dentista'),
-    ('Personas, cuándo es mi próxima cita', 'dentista'),
+    ('Personas, cuándo es mi próxima cita', 'junta'),
     ('Personas, ¿qué tengo hoy?', 'junta'),
     ('Pendientes, qué tengo mañana', 'dentista'),
     ('Mi memoria, ¿cuándo es el cumpleaños de Laura?', 'laura'),
