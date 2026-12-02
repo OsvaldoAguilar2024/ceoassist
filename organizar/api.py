@@ -202,7 +202,7 @@ def escuchar(request):
     """Voz por internet (Whisper en Groq) para navegadores sin reconocimiento de voz. Copiado de AcompañApp."""
     import logging
     import urllib.error
-    from motor.transcribir import EXT, MAX_BYTES, transcribir
+    from motor.transcribir import EXT, MAX_BYTES, revisar, transcribir
     log = logging.getLogger('ceo.voz')
     tipo = (request.content_type or '').split(';')[0].strip().lower()
     if not tipo.startswith('audio/'):
@@ -217,6 +217,8 @@ def escuchar(request):
     cache.set(llave, n + 1, 26 * 3600)
     nombres = ', '.join(c.nombre.split()[0] for c in request.user.contactos.all()[:15])
     pista = 'Recordatorios, citas, pagos y tareas en español de Colombia.' + (f' Personas: {nombres}.' if nombres else '')
+    if len(audio) < 4000:  # un audio así de corto es silencio o un toque: no se manda (Whisper "inventa" el texto de apoyo)
+        return JsonResponse({'texto': '', 'error': 'No te escuché. Habla un poco más cerca y vuelve a intentarlo.'}, status=422)
     try:
         texto = transcribir(audio, tipo, pista)
     except RuntimeError:
@@ -227,7 +229,11 @@ def escuchar(request):
     except Exception as e:
         log.warning('Groq: %s', e)
         return JsonResponse({'error': 'No pude entender. Revisa el internet e intenta de nuevo.'}, status=502)
-    return JsonResponse({'texto': texto})
+    texto, estado = revisar(texto, pista)
+    if estado == 'eco':
+        log.warning('Voz descartada: se parecía al texto de apoyo o era una frase inventada (usuario %s, %s bytes)', request.user.pk, len(audio))
+        return JsonResponse({'texto': '', 'error': 'No te escuché bien. Intenta otra vez, un poco más cerca del micrófono.'}, status=422)
+    return JsonResponse({'texto': texto, 'dudoso': estado == 'dudoso'})
 
 
 @login_required

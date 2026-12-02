@@ -8,7 +8,7 @@ CONSULTA = re.compile(r'^(?:(?:y|oye|oiga|dime|me dices|me puedes decir|me podri
                       r'donde deje|donde estan|donde esta|donde guarde|que habia guardado|que guarde|que pagos|mis pagos|mis pendientes|mis citas|'
                       r'que se de|que sabes de|que sabemos de|que le gusta a|que le gusta al|que tengo con|que tengo pendiente con|que me falta|que vence|que se vence|a que hora|que dia es|mi agenda|mi dia|como tengo|que cumpleanos|quien cumple|resumen)\b')
 CREAR = re.compile(r'\b(recuerdame|recuerdeme|recordarme|me recuerdas|me recuerda|recordar|no me dejes olvidar|no se me puede olvidar|no me puedo olvidar|que no se me olvide|'
-                   r'agenda|agendame|agendar|programa|programame|anota|anotame|apunta|apuntame|guarda|guardame|pon|ponme|crea|agrega|'
+                   r'agenda|agendame|agendar|programa|programame|anota|anotame|apunta|apuntame|guarda|guardame|pon|ponme|crea|agrega|incluye|incluyeme|anade|anademe|'
                    r'tengo que|tengo|debo|hay que|necesito|quiero)\b')
 PAGO = re.compile(r'\b(liquidar|nomina|girar|giro|pagar|pago|pagos|pagarle|abonar|abono|consignar|consignarle|transferir|transferirle|factura|recibo|cuota|tarjeta|arriendo|'
                   r'administracion|predial|impuesto|matricula|pension|servicios publicos|la luz|el agua|el gas|internet|le debo(?! \w+(?:ar|er|ir)\b)|debo(?! \w+(?:ar|er|ir)\b)|deuda|prestamo|'
@@ -39,11 +39,11 @@ PALABRA_PREGUNTA = re.compile(r'^(?:que|cual|cuales|cuando|cuanto|cuantos|cuanta
 VERBO_PROPIO = re.compile(r'^(?:debo|tengo|tendre|tendria|toca|me toca|me tocan|me falta|me faltan|me queda|me quedan|hay|voy a tener)\b')
 INDEFINIDO = re.compile(r'\b(algo|alguna|algun|algunos|algunas|nada|ningun\w*|cuanto|cuantos|cuantas|pendientes|vencimientos|citas|pagos|cuentas|facturas|reuniones|'
                         r'eventos|compromisos|tareas|cosas|hueco|huecos|espacio|tiempo libre)\b')
-EMPIEZA_ACCION = re.compile(r'^(?:recuerdame|recuerdeme|recordarme|agenda|agendame|anota|anotame|apunta|apuntame|guarda|guardame|pon|ponme|crea|agrega|programa|programame|'
+EMPIEZA_ACCION = re.compile(r'^(?:incluye|incluyeme|anade|anademe|recuerdame|recuerdeme|recordarme|agenda|agendame|anota|anotame|apunta|apuntame|guarda|guardame|pon|ponme|crea|agrega|programa|programame|'
                             r'que no se me olvide|que no se me pase|que no se me vaya a pasar|no vaya a ser que se me pase|no se me puede pasar|no se te olvide|no se te vaya a olvidar|que me recuerden|no me dejes|necesito que|quiero que|quiero (?:pagar|llamar|comprar|ir))\b')
 
 
-PREFIJO_ORDEN = re.compile(r'^(?:(?:recuerdame|recuerdeme|acuerdame|recordarme|me recuerdas|agendame|anotame|apuntame|ponme|pon|anota|apunta|guarda|crea|agrega|no me dejes olvidar|que no se me olvide|'
+PREFIJO_ORDEN = re.compile(r'^(?:(?:incluye|incluyeme|anade|anademe|recuerdame|recuerdeme|acuerdame|recordarme|me recuerdas|agendame|anotame|apuntame|ponme|pon|anota|apunta|guarda|crea|agrega|no me dejes olvidar|que no se me olvide|'
                            r'no se me puede olvidar|tengo que|debo|hay que|necesito|quiero|un recordatorio para|recordatorio para|un recordatorio de|recordatorio de|recordatorio)\s+(?:que\s+)?)+')
 
 
