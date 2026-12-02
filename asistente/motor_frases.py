@@ -15,13 +15,21 @@ from .normalizar import normalizar, sin_tildes
 from .segmentar import segmentar
 from .textos import fecha_texto, hora_texto, minutos_texto, pesos, rrule_en_palabras
 
+# Cortesías y rodeos del habla ("favor, me agendas una cita para…", "quisiera que me anotes…"): no son parte del título
+_CORTESIAS = (r'por favor|porfa|favor|hola|buenas|buenos dias|buenas tardes|buenas noches|disculpa|disculpe|gracias|asistente|clara|oye|oiga|dime|sea tan amable|'
+              r'si es tan amable|quisiera|me gustaria|quiero|necesito|me ayudas a|me puedes|me podrias|me podria|me puede|me ayuda a|ayudame a|puedes|podrias|podria|puede|'
+              r'me das|me haces el favor de|haz|haga|hazme|hagame|que me|que|para que')
 _VERBOS_ORDEN = (r'recuerdame|recuerdeme|acuerdame|recordarme|me recuerdas|me recuerda|recordar|no me dejes olvidar|no se me puede olvidar|no me puedo olvidar|'
-                 r'que no se me olvide|no olvides|agendame|agenda|agendar|anotame|anota|anotar|apuntame|apunta|apuntar|guardame|guarda|guardar|'
-                 r'grabame|graba|grabar|registrame|registra|registrar|programame|programa|programar|ponme|pon|poner|'
-                 r'crea|crear|creame|agrega|agregar|agregame|necesito|quiero|tengo que|debo|hay que')
-_RELLENO_ORDEN = r'que|de|del|la|el|una|un|lo|mi|por favor|para|tarea|recordatorio|pendiente'
-ORDEN = re.compile(r'^\s*(?:(?:por favor|porfa|oye|oiga|hola|asistente|clara)\s*,?\s*)*'
-                   r'(?:(?:' + _VERBOS_ORDEN + r')\b\s*)(?:(?:' + _VERBOS_ORDEN + '|' + _RELLENO_ORDEN + r')\b\s*)*')
+                 r'que no se me olvide|no olvides|agendame|agenda|agendar|agendas|agende|agendes|agendarias|anotame|anota|anotar|anotas|anote|anotes|apuntame|apunta|apuntar|apuntas|apunte|'
+                 r'guardame|guarda|guardar|guardas|guarde|grabame|graba|grabar|grabas|registrame|registra|registrar|registras|registre|programame|programa|programar|programas|programe|'
+                 r'ponme|pon|poner|pones|ponga|crea|crear|creame|creas|cree|agrega|agregar|agregame|agregas|agregue|reservame|reserva|reservar|reservas|separame|separa|'
+                 r'tengo que|debo|hay que')
+_RELLENO_ORDEN = r'que|de|del|la|el|una|un|lo|mi|me|por favor|para|tarea|recordatorio|pendiente|cita nueva'
+_ME_VERBO = r'me(?= (?:agendas|agendarias|anotas|apuntas|guardas|registras|programas|reservas|pones|recuerdas|grabas|separas|ayudas|das|haces)\b)'
+_ORDEN_TODO = _VERBOS_ORDEN + '|' + _CORTESIAS + '|' + _ME_VERBO
+ORDEN = re.compile(r'^\s*[,.;:]*\s*(?:(?:' + _ORDEN_TODO + r')\b[\s,]*)(?:(?:' + _ORDEN_TODO + '|' + _RELLENO_ORDEN + r')\b[\s,]*)*')
+# "cita para de odontología", "cita para odontología" → "cita de odontología"
+PARA_DE = re.compile(r'\b(cita|consulta|control|examen|cirugia|terapia|sesion|turno|revision|chequeo|procedimiento)\s+para(?:\s+de)?\s+(?!el\b|la\b|los\b|las\b|un\b|una\b|hoy\b|manana\b)', re.I)
 SOBRANTE_FIN = re.compile(r'(?:\s+|^)(?:el|la|los|las|a|al|de|del|en|para|por|que|y|con|a las|a la|el dia|este|esta|desde|hasta|antes de|antes del|cada|todos los|avisame|recuerdamelo|me avisas|es|son|sera|era|queda)\s*$')
 SOBRANTE_INI = re.compile(r'^(?:y|que|de|el|la|para|por)\s+')
 PISTA_FECHA = re.compile(r'\b(quincena|semana|mes|antes de|despues de|proxim\w*|fin de|navidad|ano nuevo|semana santa|puente|vacaciones|'
@@ -59,6 +67,10 @@ def _limpiar_titulo(original, tramos):
         if m:
             titulo = titulo[m.end():]
     titulo = titulo.strip(' ,.;:-')
+    for _ in range(2):
+        m = PARA_DE.search(sin_tildes(titulo))
+        if m:
+            titulo = titulo[:m.start()] + titulo[m.start():m.end()].replace(' para de ', ' de ').replace(' para ', ' de ') + titulo[m.end():]
     return titulo[:1].upper() + titulo[1:] if titulo else ''
 
 

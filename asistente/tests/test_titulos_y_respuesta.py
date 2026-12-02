@@ -9,6 +9,15 @@ from asistente.motor_frases import analizar, entender
 from .test_banco_preguntas import AHORA, BOG, _bloquear_internet
 
 TITULOS = [
+    # Frases reales (la esposa de Osvaldo, dictado y cortesías)
+    ('Favor, me agendas una cita para de odontología mañana a las 11', 'cita', 'Cita de odontología'),
+    ('Por favor agéndame una cita para odontología el viernes', 'cita', 'Cita de odontología'),
+    ('Hola, quisiera que me anotes una cita con el dentista el lunes a las 9', 'cita', 'Cita con el dentista'),
+    ('Necesito agendar una cita médica para el jueves', 'cita', 'Cita médica'),
+    ('Favor me ayudas a anotar una reunión con Pedro mañana', 'cita', 'Reunión con Pedro'),
+    ('Me agendas una cita para control con el cardiólogo el martes', 'cita', 'Cita de control con el cardiólogo'),
+    ('Gracias, programa una llamada con Juan mañana a las 3', 'cita', 'Llamada con Juan'),
+    ('Quiero pagar el arriendo el 5', 'pago', 'Pagar el arriendo'),
     ('Graba una cita médica para el próximo viernes', 'cita', 'Cita médica'),
     ('graba cita médica el viernes a la 1', 'cita', 'Cita médica'),
     ('grábame una cita con el dentista el lunes', 'cita', 'Cita con el dentista'),
@@ -37,6 +46,7 @@ class TitulosSinOrden(TestCase):
 class RespuestaNatural(TestCase):
     def setUp(self):
         from organizar.models import Registro
+        self.Registro = Registro
         reloj = mock.patch('django.utils.timezone.now', return_value=AHORA)
         reloj.start()
         self.addCleanup(reloj.stop)
@@ -50,8 +60,11 @@ class RespuestaNatural(TestCase):
         for frase in ('¿Cuándo es mi próxima cita médica?', 'cuándo es mi cita médica'):
             r = entender(self.u, frase, AHORA)
             self.assertEqual(r['respuesta'], 'Tu cita médica es el viernes 4 de diciembre a la 1:00 p. m.', frase)
-        r = entender(self.u, '¿Cuál es mi próxima cita?', AHORA)
-        self.assertEqual(r['respuesta'], 'Tu próxima cita es el viernes 4 de diciembre a la 1:00 p. m. (Cita médica).')
+        self.Registro.objects.create(usuario=self.u, tipo='cita', titulo='Cita de odontología', inicio=datetime(2026, 12, 3, 11, 0, tzinfo=BOG))
+        r = entender(self.u, 'Dime cuál es mi próxima cita de odontología.', AHORA)
+        self.assertEqual(r['respuesta'], 'Tu próxima cita de odontología es el jueves 3 de diciembre a las 11:00 a. m.')
+        r = entender(self.u, '¿Cuál es mi próxima cita?', AHORA)  # la más cercana es la de odontología (jueves)
+        self.assertEqual(r['respuesta'], 'Tu próxima cita de odontología es el jueves 3 de diciembre a las 11:00 a. m.')
 
 
 class FormularioSinPersonas(TestCase):
@@ -84,7 +97,11 @@ class MigracionTitulos(TestCase):
         b = Registro.objects.create(usuario=u, tipo='cita', titulo='Cita con el dentista')
         c = Registro.objects.create(usuario=u, tipo='tarea', titulo='Llamar al contador')
         importlib.import_module('organizar.migrations.0006_limpiar_titulos_con_orden').limpiar(apps, None)
-        for x in (a, b, c):
+        d = Registro.objects.create(usuario=u, tipo='cita', titulo='Favor, me agendas una cita para de odontología', frase_original='Favor, me agendas una cita para de odontología')
+        e = Registro.objects.create(usuario=u, tipo='tarea', titulo='Favor')
+        importlib.import_module('organizar.migrations.0007_limpiar_titulos_cortesias').limpiar(apps, None)
+        for x in (a, b, c, d, e):
             x.refresh_from_db()
+        self.assertEqual((d.titulo, e.titulo), ('Cita de odontología', 'Favor'))  # nunca deja un título vacío
         self.assertEqual((a.titulo, b.titulo, c.titulo), ('Cita médica', 'Cita con el dentista', 'Llamar al contador'))
         self.assertEqual(a.frase_original, 'Graba una cita médica para el próximo viernes')

@@ -52,6 +52,17 @@ def _respuesta_cuando(x):
     return f'{titulo}: {_cuando_natural(x).rstrip(".")}.'
 
 
+def _respuesta_proxima_cita(x):
+    """"Tu próxima cita de odontología es mañana a las 11:00 a. m." (sin repetir el título entre paréntesis)."""
+    titulo = x['titulo'].strip().rstrip('.')
+    cuando = _cuando_natural(x).rstrip('.')
+    m = re.match(r'^cita\b\s*(.*)$', titulo, re.I)
+    if m:
+        resto = m.group(1).strip()
+        return f'Tu próxima cita{" " + resto if resto else ""} es {cuando}.'
+    return f'Tu próxima cita es {cuando}: {titulo}.'
+
+
 def _unir(frases):
     if not frases:
         return ''
@@ -211,7 +222,7 @@ def _agenda(usuario, t, normal, ahora):
         pref = {'cumpleanos': 'El próximo cumpleaños es', 'pago': 'El próximo pago es', 'cita': 'Tu próxima cita es'}.get(tipos[0] if len(tipos) == 1 else '', 'Lo próximo que tienes es')
         monto = f" ({x['monto_texto']})" if x['monto_texto'] else ''
         if pref.startswith('Tu próxima cita'):
-            return {'accion': 'consultar', 'respuesta': f"{pref} {cuando_x} ({x['titulo']}).", 'items': [como_json(x)]}
+            return {'accion': 'consultar', 'respuesta': _respuesta_proxima_cita(x), 'items': [como_json(x)]}
         return {'accion': 'consultar', 'respuesta': f"{pref}: {x['titulo']}{monto}, {cuando_x.rstrip('.')}.", 'items': [como_json(x)]}
     if not xs:
         ya = ' de eso' if extras else ''
