@@ -23,9 +23,9 @@ class Estilo:
         for f in self.fields.values():
             w = f.widget
             if isinstance(w, forms.CheckboxInput):
-                w.attrs['class'] = 'w-4 h-4 border-gray-300 rounded bg-gray-50 focus:ring-3 focus:ring-primary-300'
+                w.attrs['class'] = 'casilla'
             elif isinstance(w, forms.CheckboxSelectMultiple):
-                continue
+                w.attrs['class'] = 'casilla'
             else:
                 w.attrs['class'] = CLASE
 

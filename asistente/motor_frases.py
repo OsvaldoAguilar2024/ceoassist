@@ -15,11 +15,13 @@ from .normalizar import normalizar, sin_tildes
 from .segmentar import segmentar
 from .textos import fecha_texto, hora_texto, minutos_texto, pesos, rrule_en_palabras
 
+_VERBOS_ORDEN = (r'recuerdame|recuerdeme|acuerdame|recordarme|me recuerdas|me recuerda|recordar|no me dejes olvidar|no se me puede olvidar|no me puedo olvidar|'
+                 r'que no se me olvide|no olvides|agendame|agenda|agendar|anotame|anota|anotar|apuntame|apunta|apuntar|guardame|guarda|guardar|'
+                 r'grabame|graba|grabar|registrame|registra|registrar|programame|programa|programar|ponme|pon|poner|'
+                 r'crea|crear|creame|agrega|agregar|agregame|necesito|quiero|tengo que|debo|hay que')
+_RELLENO_ORDEN = r'que|de|del|la|el|una|un|lo|mi|por favor|para|tarea|recordatorio|pendiente'
 ORDEN = re.compile(r'^\s*(?:(?:por favor|porfa|oye|oiga|hola|asistente|clara)\s*,?\s*)*'
-                   r'(?:(?:recuerdame|recuerdeme|recordarme|me recuerdas|me recuerda|recordar|no me dejes olvidar|no se me puede olvidar|no me puedo olvidar|'
-                   r'que no se me olvide|no olvides|agendame|agenda|agendar|anotame|anota|apuntame|apunta|guardame|guarda|programame|programa|ponme|pon|'
-                   r'crea|crear|agrega|agregar|registra|necesito|quiero|tengo que|debo|hay que)\b\s*)+'
-                   r'(?:(?:que|de|del|la|el|una|un|lo|por favor)\b\s*)*')
+                   r'(?:(?:' + _VERBOS_ORDEN + r')\b\s*)(?:(?:' + _VERBOS_ORDEN + '|' + _RELLENO_ORDEN + r')\b\s*)*')
 SOBRANTE_FIN = re.compile(r'(?:\s+|^)(?:el|la|los|las|a|al|de|del|en|para|por|que|y|con|a las|a la|el dia|este|esta|desde|hasta|antes de|antes del|cada|todos los|avisame|recuerdamelo|me avisas|es|son|sera|era|queda)\s*$')
 SOBRANTE_INI = re.compile(r'^(?:y|que|de|el|la|para|por)\s+')
 PISTA_FECHA = re.compile(r'\b(quincena|semana|mes|antes de|despues de|proxim\w*|fin de|navidad|ano nuevo|semana santa|puente|vacaciones|'

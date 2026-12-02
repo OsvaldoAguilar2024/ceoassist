@@ -28,6 +28,30 @@ def _lista(items, max_n=8):
     return out
 
 
+def _cuando_natural(x):
+    """"el viernes 4 de diciembre a la 1:00 p. m.", "mañana a las 3:00 p. m.", "hoy"."""
+    dia = x['fecha_texto']
+    if dia not in ('hoy', 'mañana', 'pasado mañana') and not dia.startswith('el '):
+        dia = 'el ' + dia
+    h = x['hora_texto']
+    if not h:
+        return dia
+    if h.startswith('hacia'):
+        return f'{dia} {h}'
+    return f"{dia} {'a la' if h.startswith('1:') else 'a las'} {h}"
+
+
+NOMBRES_DE_EVENTO = re.compile(r'^(cita|reunion|reunión|junta|consulta|entrevista|audiencia|clase|examen|control|sesion|sesión|terapia|vuelo|almuerzo|cena|desayuno|llamada|visita|evento)\b', re.I)
+
+
+def _respuesta_cuando(x):
+    """"Tu cita médica es el viernes 4 de diciembre a la 1:00 p. m." (y no "Graba una cita médica: viernes 4…")."""
+    titulo = x['titulo'].strip().rstrip('.')
+    if NOMBRES_DE_EVENTO.match(titulo):
+        return f'Tu {titulo[0].lower() + titulo[1:]} es {_cuando_natural(x).rstrip(".")}.'
+    return f'{titulo}: {_cuando_natural(x).rstrip(".")}.'
+
+
 def _unir(frases):
     if not frases:
         return ''
@@ -183,9 +207,11 @@ def _agenda(usuario, t, normal, ahora):
         return {'accion': 'consultar', 'respuesta': f'{donde.capitalize()} ya tienes: ' + _unir(_lista(xs)) + '. El resto del tiempo lo tienes libre.', 'items': [como_json(x) for x in xs[:8]]}
     if proximo and xs:
         x = xs[0]
-        cuando_x = x['fecha_texto'] + (f" a las {x['hora_texto']}" if x['hora_texto'] and not x['hora_texto'].startswith('hacia') else (f" {x['hora_texto']}" if x['hora_texto'] else ''))
+        cuando_x = _cuando_natural(x)
         pref = {'cumpleanos': 'El próximo cumpleaños es', 'pago': 'El próximo pago es', 'cita': 'Tu próxima cita es'}.get(tipos[0] if len(tipos) == 1 else '', 'Lo próximo que tienes es')
         monto = f" ({x['monto_texto']})" if x['monto_texto'] else ''
+        if pref.startswith('Tu próxima cita'):
+            return {'accion': 'consultar', 'respuesta': f"{pref} {cuando_x} ({x['titulo']}).", 'items': [como_json(x)]}
         return {'accion': 'consultar', 'respuesta': f"{pref}: {x['titulo']}{monto}, {cuando_x.rstrip('.')}.", 'items': [como_json(x)]}
     if not xs:
         ya = ' de eso' if extras else ''
@@ -286,8 +312,7 @@ def responder(usuario, frase, ahora):
                   if all(w[:5] in sin_tildes((x['titulo'] + ' ' + ' '.join(x['personas'])).lower()) for w in buscadas)]
             if xs:
                 x = xs[0]
-                cuando = x['fecha_texto'] + (f" a las {x['hora_texto']}" if x['hora_texto'] and not x['hora_texto'].startswith('hacia') else (f" {x['hora_texto']}" if x['hora_texto'] else ''))
-                return {'accion': 'consultar', 'respuesta': f"{x['titulo']}: {cuando.rstrip('.')}.", 'items': [como_json(x)]}
+                return {'accion': 'consultar', 'respuesta': _respuesta_cuando(x), 'items': [como_json(x)]}
 
     # ¿Dónde dejé…?
     m = re.search(r'\b(?:donde (?:deje|estan|esta|guarde|quedo|quedaron|puse|puso|meti|tengo|pongo|queda|quedan|anote|apunte)) (?:mis |mi |las |los |el |la )?(.+)$', t)
