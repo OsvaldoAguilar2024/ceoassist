@@ -314,6 +314,40 @@ def cumple_existente(usuario, borrador, tz):
             'respuesta': f'Ya tengo el cumpleaños de {quien}: el {texto}. Te aviso ese día. Si algo está mal, dime «pasa el cumpleaños de {quien} al…» y lo cambio.'}
 
 
+TIPOS_ELEGIBLES = ('contacto', 'tarea', 'pago', 'cita', 'dato')
+
+
+def _cerrar(usuario, borradores, ahora):
+    """Resumen, personas y limpieza de lo interno: lo que le llega a la pantalla."""
+    nombres = dict(usuario.contactos.values_list('id', 'nombre'))
+    for b in borradores:
+        b['resumen'] = b.get('resumen') if b.get('tipo') == 'contacto' else describir(b, ahora.date())
+        b['quienes'] = [{'nombre': nombres[i]} for i in b.get('personas') or [] if i in nombres] + \
+            [{'nombre': n['nombre'], 'nueva': True} for n in b.get('nuevas') or []]
+        for k in ('mascara', 'pista_fecha', 'marcas_personas', '_ahora', '_aprox'):
+            b.pop(k, None)
+    return {'accion': 'crear', 'borradores': borradores}
+
+
+def entender_como(usuario, frase, tipo, ahora=None):
+    """La persona eligió el tipo con los botones de la tarjeta «¿Qué es?» (Contacto, Tarea, Pago, Cita, Dato): se arma el borrador de ese tipo."""
+    from organizar.models import zona
+    ahora = timezone.localtime(ahora or timezone.now(), zona(usuario)).replace(tzinfo=None, second=0, microsecond=0)
+    frase = (frase or '').strip()[:600]
+    if tipo not in TIPOS_ELEGIBLES or not frase:
+        return {'accion': 'no_entendido', 'respuesta': 'No pude armar eso. Intenta de nuevo.'}
+    if tipo == 'contacto':
+        from .contacto import detectar as detectar_contacto
+        b = detectar_contacto(frase, forzar=True)
+        return _cerrar(usuario, [b], ahora)
+    b = analizar(frase, ahora, _contactos(usuario), _medicamentos(usuario))
+    b.update(accion='crear', tipo=tipo, pregunta=None, origen='reglas')
+    if tipo == 'dato':
+        b.update(fecha=None, hora=None, repeticion=None, fecha_limite=None)
+    b['dudas'] = [d for d in b.get('dudas') or [] if not d.startswith('No dijiste el día')]
+    return _cerrar(usuario, [completar(b)], ahora)
+
+
 def entender(usuario, frase, ahora=None):
     """Punto de entrada: devuelve {'accion': 'crear', 'borradores': [...]} o {'accion': 'consultar', ...}."""
     from organizar.models import zona
@@ -366,12 +400,4 @@ def entender(usuario, frase, ahora=None):
         necesita = (not b['tipo']) or (b['pista_fecha'] and not b['pregunta'])
         if necesita and not b['salud']:
             borradores[i] = completar_con_ia(usuario, b, ahora)
-    nombres = dict(usuario.contactos.values_list('id', 'nombre'))
-    for b in borradores:
-        b['resumen'] = describir(b, ahora.date())
-        # Quiénes: los que ya conozco y los que guardo nuevos al confirmar
-        b['quienes'] = [{'nombre': nombres[i]} for i in b.get('personas') or [] if i in nombres] + \
-            [{'nombre': n['nombre'], 'nueva': True} for n in b.get('nuevas') or []]
-        for k in ('mascara', 'pista_fecha', 'marcas_personas', '_ahora', '_aprox'):
-            b.pop(k, None)
-    return {'accion': 'crear', 'borradores': borradores}
+    return _cerrar(usuario, borradores, ahora)

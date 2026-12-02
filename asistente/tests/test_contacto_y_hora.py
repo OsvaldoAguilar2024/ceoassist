@@ -83,3 +83,47 @@ class PreguntaHora(Base):
         r = Registro.objects.get()
         self.assertFalse(r.todo_el_dia)
         self.assertIsNotNone(r.inicio)
+
+
+class ContactoVariantes(Base):
+    """Frases sin comas, con celulares escritos de muchas formas (lo que se escribe de afán en el celular)."""
+    CASOS = [
+        ('Guarda Gonzalo Plomero 314-218-1020', 'Gonzalo', '314 218 1020', 'Plomero'),
+        ('guarda a Pedro pintor 3001234567', 'Pedro', '300 123 4567', 'Pintor'),
+        ('anota el número de Luis electricista 310 555 11 22', 'Luis', '310 555 1122', 'Electricista'),
+        ('Guarda a Pedro, plomero, 3001234567', 'Pedro', '300 123 4567', 'Plomero'),
+        ('guardame a María Gómez 321.456.7890', 'María Gómez', '321 456 7890', ''),
+        ('agrega a Carlos mecánico +57 315 222 3344', 'Carlos', '315 222 3344', 'Mecánico'),
+        ('guarda plomero Gonzalo 314 218 1020', 'Gonzalo', '314 218 1020', 'Plomero'),
+        ('apunta a Juan (314) 218-1020', 'Juan', '314 218 1020', ''),
+        ('guarda el celular de Rosa 3182223344 vende empanadas', 'Rosa', '318 222 3344', 'Vende empanadas'),
+        ('graba a don Jairo albañil 300-111-2233', 'Jairo', '300 111 2233', 'Albañil'),
+        ('guarda Sandra 3112223344', 'Sandra', '311 222 3344', ''),
+        ('GUARDA GONZALO PLOMERO 3142181020', 'GONZALO', '314 218 1020', ''),
+        ('Anota a Laura la contadora 320 111 22 33', 'Laura', '320 111 2233', ''),
+        ('guarda a Andrés, trabaja en pintura, 3105551122', 'Andrés', '310 555 1122', 'Trabaja en pintura'),
+    ]
+
+    def test_variantes(self):
+        for frase, nombre, tel, nota in self.CASOS:
+            with self.subTest(frase=frase):
+                r = entender(self.u, frase, AHORA)
+                b = r['borradores'][0]
+                self.assertEqual((b['tipo'], b['telefono']), ('contacto', tel), b)
+                self.assertEqual(b['nombre'].lower(), nombre.lower())
+                if nota:
+                    self.assertIn(nota.lower(), b['nota'].lower())
+
+    def test_no_son_contactos(self):
+        for f in ('guarda la placa ABC123', 'guarda el pasaporte 123456789', 'anota la cuenta 3001234567', 'guarda mi celular 3001234567',
+                  'guarda 3.000.000 de pesos', 'anota el radicado 3001234567 de la DIAN'):
+            self.assertNotEqual(entender(self.u, f, AHORA)['borradores'][0].get('tipo'), 'contacto', f)
+
+    def test_botones_de_tipo(self):
+        r = self.c.post('/ceoassist/api/entender', json.dumps({'texto': 'Gonzalo Plomero 314-218-1020', 'tipo': 'contacto'}), content_type='application/json').json()
+        b = r['borradores'][0]
+        self.assertEqual((b['tipo'], b['nombre'], b['telefono']), ('contacto', 'Gonzalo', '314 218 1020'))
+        r = self.c.post('/ceoassist/api/entender', json.dumps({'texto': 'llamar a Gonzalo mañana a las 9', 'tipo': 'cita'}), content_type='application/json').json()
+        self.assertEqual(r['borradores'][0]['tipo'], 'cita')
+        r = self.c.post('/ceoassist/api/entender', json.dumps({'texto': 'x', 'tipo': 'basura'}), content_type='application/json').json()
+        self.assertEqual(r['accion'], 'no_entendido')

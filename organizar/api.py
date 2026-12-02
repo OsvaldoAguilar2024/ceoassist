@@ -32,6 +32,12 @@ def entender(request):
     if n > 500:
         return JsonResponse({'error': 'Por hoy ya fueron muchas frases. Mañana seguimos.'}, status=429)
     cache.set(llave, n + 1, 26 * 3600)
+    if d.get('tipo'):  # eligió el tipo con los botones de «¿Qué es?»: no cuenta como frase nueva en el panel
+        from asistente.motor_frases import entender_como
+        r = entender_como(request.user, d.get('texto', ''), d['tipo'])
+        for b in r.get('borradores') or []:
+            b['frase_id'] = d.get('frase_id') if isinstance(d.get('frase_id'), int) else None
+        return JsonResponse(r)
     r = entender_frase(request.user, d.get('texto', ''))
     if (d.get('texto') or '').strip():
         from .monitoreo import registrar

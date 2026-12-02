@@ -9,16 +9,18 @@ import re
 from .normalizar import sin_tildes
 
 # Celular o fijo: 7 a 12 dígitos, con espacios, puntos o guiones, y opcionalmente +57
-TELEFONO = re.compile(r'(?<![\d$.,])(\+?\s?(?:57[\s.\-]?)?\d(?:[\s.\-]?\d){6,11})(?![\d]|\s?(?:mil|millones|millon|pesos|cop)\b)', re.I)
+TELEFONO = re.compile(r'(?<![\d$.,])(\+?\s?(?:57[\s.\-]?)?\d(?:[\s.\-]{0,2}\d){6,11})(?![\d]|\s?(?:mil|millones|millon|pesos|cop)\b)', re.I)
 
 VERBO_GUARDAR = r'(?:guarda|guardame|guardar|guardalo|anota|anotame|anotar|agrega|agregame|agregar|apunta|apuntame|apuntar|graba|grabame|grabar|registra|registrame|registrar|salva|crea|creame|incluye|incluyeme|ponme|pon)'
 # "guarda a Pedro 300…", "anota el celular de Pedro…", "agrega un contacto…", "guarda este número…"
 GUARDAR_CONTACTO = re.compile(r'\b' + VERBO_GUARDAR + r'\b.*\b(?:a|al|contacto|numero|celular|telefono|whatsapp)\b|\bnuevo contacto\b|\bcontacto rapido\b')
 CONOCI = re.compile(r'\b(?:conoci|encontre|me encontre|me presentaron|me presento|me dio (?:el|su) (?:numero|celular|telefono|whatsapp)|me paso (?:el|su) (?:numero|celular|telefono|whatsapp))\b')
+EMPIEZA_GUARDAR = re.compile(r'^\W*(?:(?:por favor|favor|porfa|oye|hola|clara|asistente|quiero|necesito|puedes|podrias|me puedes|me podrias|me ayudas a)\s+)*' + VERBO_GUARDAR + r'\b')
+CELULAR_CO = re.compile(r'^3\d{9}$')
 SOLO_CONTACTO = re.compile(r'\b(?:nuevo contacto|contacto rapido|(?:guarda|guardame|agrega|agregame|anota|anotame|crea|creame)\s+(?:un |el )?contacto)\b')
 
 # Datos propios o sensibles: no son un contacto ("mi celular es…", "el número de la cédula…", "la cuenta…")
-PROPIO = re.compile(r'\b(?:mi|mis)\s+(?:numero|celular|telefono|whatsapp|cuenta|cedula|clave|pin)\b|\bnumero de (?:cuenta|cedula|serie|poliza|tarjeta|radicado|guia|pedido|factura|placa)\b|\b(?:cuenta|cedula|tarjeta|clave|contrasena|pin|nit)\b')
+PROPIO = re.compile(r'\b(?:mi|mis)\s+(?:numero|celular|telefono|whatsapp|cuenta|cedula|clave|pin)\b|\bnumero de (?:cuenta|cedula|serie|poliza|tarjeta|radicado|guia|pedido|factura|placa)\b|\b(?:cuenta|cedula|tarjeta|clave|contrasena|pin|nit|radicado|placa|poliza|serial|guia|pedido|factura|dian)\b')
 SALUD_O_FECHA = re.compile(r'\b(?:cita|medic\w+|doctor\w*|pastilla\w*|recuerdame|recuerdeme|avisame|acuerdame|manana|hoy a las|pasado manana)\b')
 
 PARA_NOMBRE = re.compile(
@@ -30,14 +32,22 @@ PALABRA_NOMBRE = re.compile(r"[A-Za-zÁÉÍÓÚÜÑáéíóúüñ][A-Za-zÁÉÍ�
 CORTE = {'el', 'la', 'los', 'las', 'un', 'una', 'que', 'es', 'de', 'del', 'para', 'por', 'con', 'en', 'su', 'mi', 'y', 'o', 'se', 'ese', 'esa', 'este',
          'esta', 'quien', 'hoy', 'ayer', 'esta', 'numero', 'celular', 'telefono', 'whatsapp', 'contacto', 'trabaja', 'hace', 'vende', 'es', 'era',
          'a', 'al', 'lo', 'le', 'me', 'nos', 'ya', 'como', 'donde', 'cuando', 'pintor', 'plomero', 'electricista', 'mecanico', 'maestro', 'albanil',
-         'conductor', 'carpintero', 'tecnico', 'abogado', 'contador', 'senor', 'senora'}
+         'conductor', 'carpintero', 'tecnico', 'abogado', 'contador', 'senor', 'senora'} | {
+    'pintora', 'plomera', 'fontanero', 'cerrajero', 'soldador', 'jardinero', 'vidriero', 'herrero', 'enchapador', 'tapicero', 'modista', 'costurera',
+    'peluquera', 'peluquero', 'taxista', 'mensajero', 'domiciliario', 'vendedor', 'vendedora', 'proveedor', 'proveedora', 'cliente', 'vecino', 'vecina',
+    'amigo', 'amiga', 'socio', 'socia', 'jefe', 'jefa', 'arquitecto', 'arquitecta', 'ingeniero', 'ingeniera', 'contadora', 'abogada', 'obrero', 'ayudante',
+    'trabajador', 'trabajadora', 'tecnica', 'electrico', 'mecanica', 'chofer', 'celador', 'portero', 'veterinario', 'veterinaria', 'fotografo', 'fotografa'}
+# Oficios que a veces se dicen antes del nombre ("guarda plomero Gonzalo 314…"): se saltan y quedan en la nota
+OFICIOS = CORTE - {'el', 'la', 'los', 'las', 'un', 'una', 'que', 'es', 'de', 'del', 'para', 'por', 'con', 'en', 'su', 'mi', 'y', 'o', 'se', 'ese', 'esa',
+                   'este', 'esta', 'quien', 'hoy', 'ayer', 'numero', 'celular', 'telefono', 'whatsapp', 'contacto', 'trabaja', 'hace', 'vende', 'era', 'a',
+                   'al', 'lo', 'le', 'me', 'nos', 'ya', 'como', 'donde', 'cuando', 'senor', 'senora'}
 NO_ES_NOMBRE = {'contacto', 'numero', 'celular', 'telefono', 'whatsapp', 'nuevo', 'rapido', 'este', 'ese', 'un', 'una', 'el', 'la', 'dato', 'nota'}
 
 
 def telefonos(frase):
     """Teléfonos que aparecen en la frase: (inicio, fin, número_legible)."""
     salida = []
-    for m in TELEFONO.finditer(frase):
+    for m in TELEFONO.finditer(frase.replace('(', ' ').replace(')', ' ')):
         digitos = re.sub(r'\D', '', m.group(1))
         if digitos.startswith('57') and len(digitos) in (11, 12):
             digitos = digitos[2:]
@@ -60,24 +70,30 @@ def solo_digitos(t):
     return re.sub(r'\D', '', t or '')
 
 
-def _nombre(frase, normal):
-    """El nombre: las palabras con que se nombra a la persona justo después de "a / contacto de / conocí a…" (hasta 3), con mayúscula."""
+def _palabras_nombre(resto):
+    palabras, saltadas = [], 0
+    for w in re.finditer(r'\S+', resto):
+        limpio = w.group(0).strip(',.;:!?¿¡"()')
+        if not limpio or not PALABRA_NOMBRE.fullmatch(limpio):
+            break
+        if not palabras and saltadas < 2 and sin_tildes(limpio.lower()) in OFICIOS:
+            saltadas += 1  # "plomero Gonzalo": primero el oficio, después el nombre
+            continue
+        if sin_tildes(limpio.lower()) in CORTE or sin_tildes(limpio.lower()) in NO_ES_NOMBRE:
+            break
+        palabras.append(limpio)
+        if len(palabras) == 3 or w.group(0)[-1:] in ',.;:':
+            break
+    return ' '.join(p[:1].upper() + p[1:] if p.islower() else p for p in palabras)
+
+
+def _nombre(frase, normal, desde_inicio=False):
+    """El nombre: las palabras con que se nombra a la persona justo después de "guarda / a / contacto de / conocí a…" (hasta 3), con mayúscula."""
     for m in PARA_NOMBRE.finditer(sin_tildes(frase)):
-        resto = frase[m.end():]
-        palabras = []
-        for w in re.finditer(r'\S+', resto):
-            limpio = w.group(0).strip(',.;:!?¿¡"()')
-            if not limpio or not PALABRA_NOMBRE.fullmatch(limpio):
-                break
-            if sin_tildes(limpio.lower()) in CORTE or sin_tildes(limpio.lower()) in NO_ES_NOMBRE:
-                break
-            palabras.append(limpio)
-            terminal = w.group(0)[-1:] in ',.;:'
-            if len(palabras) == 3 or terminal:
-                break
-        if palabras:
-            return ' '.join(p[:1].upper() + p[1:] if p.islower() else p for p in palabras)
-    return ''
+        n = _palabras_nombre(frase[m.end():])
+        if n:
+            return n
+    return _palabras_nombre(frase) if desde_inicio else ''
 
 
 def _nota(frase, nombre, tels):
@@ -98,16 +114,21 @@ def _nota(frase, nombre, tels):
     return t[:1].upper() + t[1:] if t else ''
 
 
-def detectar(frase):
-    """¿La frase pide guardar un contacto? Devuelve el borrador o None. No toca la base de datos."""
+def detectar(frase, forzar=False):
+    """¿La frase pide guardar un contacto? Devuelve el borrador o None. No toca la base de datos.
+    forzar=True: la persona eligió «Contacto» en los botones, así que se arma el borrador con lo que haya."""
     normal = ' '.join(sin_tildes(frase.lower()).split())
-    if PROPIO.search(normal) or SALUD_O_FECHA.search(normal):
+    if not forzar and (PROPIO.search(normal) or SALUD_O_FECHA.search(normal)):
         return None
     tels = telefonos(frase)
-    pide = bool(SOLO_CONTACTO.search(normal)) or bool(tels and (GUARDAR_CONTACTO.search(normal) or CONOCI.search(normal)))
+    # Con un celular colombiano (3xx xxx xxxx) basta empezar con "guarda / anota / agrega…": "Guarda Gonzalo Plomero 314-218-1020".
+    # Con otro número (fijo, corto) hace falta decir "a / contacto / número / celular…" para no confundirlo con una cuenta o un dato.
+    celular = bool(tels) and bool(CELULAR_CO.match(solo_digitos(tels[0][2])))
+    pide = forzar or bool(SOLO_CONTACTO.search(normal)) or bool(tels and (GUARDAR_CONTACTO.search(normal) or CONOCI.search(normal)
+                                                                         or (celular and EMPIEZA_GUARDAR.match(normal))))
     if not pide or len(tels) > 1:
         return None
-    nombre = _nombre(frase, normal)
+    nombre = _nombre(frase, normal, desde_inicio=forzar)
     nota = _nota(frase, nombre, tels)
     telefono = tels[0][2] if tels else ''
     b = {'accion': 'crear', 'tipo': 'contacto', 'titulo': nombre or 'Contacto nuevo', 'nombre': nombre, 'telefono': telefono, 'nota': nota,

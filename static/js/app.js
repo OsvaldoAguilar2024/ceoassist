@@ -360,6 +360,17 @@
       tarj.querySelector('[data-hora-bloque]').outerHTML = bloqueHora(p, i); }
   });
 
+  // «¿Qué es?»: si no supo decidir, se elige el tipo con un botón y se arma el borrador de ese tipo.
+  document.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-elegir-tipo]'); if (!b) return;
+    const [i, tipo] = b.dataset.elegirTipo.split(':'), p = propuestos[+i];
+    b.disabled = true;
+    try {
+      const r = await post('/api/entender', { texto: p.frase, tipo, frase_id: p.frase_id });
+      if (r.accion === 'crear') pintarBorradores(r.borradores); else { b.disabled = false; alerta(r.respuesta || 'No pude armar eso.'); }
+    } catch (err) { b.disabled = false; alerta(err.message); }
+  });
+
   function pintarBorradores(bs) {
     propuestos = JSON.parse(JSON.stringify(bs));
     const salud = bs.some((b) => b.salud);
@@ -375,6 +386,7 @@
               : esc(q.nombre)).join(', ')}</p>` : ''}
             ${b.pregunta ? `<p class="mt-1 text-sm font-medium text-amber-700" data-pregunta>${esc(b.pregunta)}</p>` : ''}
             ${b.pide_hora ? bloqueHora(b, i) : ''}
+            ${!b.tipo && bs.length === 1 ? `<div class="grid grid-cols-2 gap-2 mt-3" data-tipos="${i}">${[['contacto', '👤 Contacto'], ['tarea', '✅ Tarea'], ['pago', '💵 Pago'], ['cita', '📅 Cita'], ['dato', '📝 Dato']].map(([v, t]) => `<button type="button" class="boton-claro" data-elegir-tipo="${i}:${v}">${t}</button>`).join('')}</div>` : ''}
             ${(b.dudas || []).map((d) => `<p class="mt-1 text-xs text-gray-500">${esc(d)}</p>`).join('')}
             ${b.tipo === 'cumpleanos' ? `<label class="flex items-start gap-3 mt-3 text-sm cursor-pointer"><input type="checkbox" class="casilla" data-regalo="${i}" checked> <span>Reservar tiempo para buscar el regalo una semana antes</span></label>` : ''}
             ${b.origen === 'ia' ? '<p class="mt-1 text-[0.7rem] text-plata-600">Completado con IA de respaldo</p>' : ''}
