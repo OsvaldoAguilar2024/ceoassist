@@ -10,7 +10,8 @@ from django.utils import timezone
 
 from . import entidades as ent_mod
 from . import fechas as fechas_mod
-from .intencion import intencion
+from .imperativos import orden_a_infinitivo
+from .intencion import PREFIJO_ORDEN, intencion
 from .normalizar import normalizar, sin_tildes
 from .segmentar import segmentar
 from .textos import fecha_texto, hora_texto, minutos_texto, pesos, rrule_en_palabras
@@ -74,6 +75,7 @@ def _limpiar_titulo(original, tramos):
         m = PARA_DE.search(sin_tildes(titulo))
         if m:
             titulo = titulo[:m.start()] + titulo[m.start():m.end()].replace(' para de ', ' de ').replace(' para ', ' de ') + titulo[m.end():]
+    titulo = orden_a_infinitivo(titulo)  # "Paga la tarjeta" → "Pagar la tarjeta"; "llámame al contador" → "Llamar al contador"
     return titulo[:1].upper() + titulo[1:] if titulo else ''
 
 
@@ -112,13 +114,21 @@ def _medicamentos(usuario):
     return list(usuario.registros.filter(tipo='medicamento').values_list('titulo', flat=True)[:30])
 
 
+def _con_infinitivo(compacta):
+    """La intención se decide por el verbo: "toma losartán" y "paga la luz" se miran como "tomar losartán" y "pagar la luz"."""
+    q = PREFIJO_ORDEN.sub('', compacta).strip()
+    if not q or q == compacta:
+        return orden_a_infinitivo(compacta)
+    return compacta[:len(compacta) - len(q)] + orden_a_infinitivo(q)
+
+
 def analizar(frase, ahora, contactos=(), medicamentos=()):
     """Una parte de la frase → borrador por reglas (sin IA ni base de datos). Se puede probar sin Django."""
     normal, montos_palabras = normalizar(frase)
     f = fechas_mod.extraer(normal, ahora)
     e = ent_mod.extraer(frase, normal, montos_palabras, contactos, f.tramos, medicamentos)
     compacta = ' '.join(normal.split())
-    accion, tipo = intencion(compacta, tiene_fecha=bool(f.fecha or f.repeticion or f.fecha_limite), tiene_monto=bool(e.montos))
+    accion, tipo = intencion(_con_infinitivo(compacta), tiene_fecha=bool(f.fecha or f.repeticion or f.fecha_limite), tiene_monto=bool(e.montos))
     tramos = list(f.tramos)
     # El monto sale del título, con el "por" o "de" que lo precede
     for a, b, _ in e.montos:

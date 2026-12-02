@@ -178,10 +178,23 @@
     });
   }
 
+  // Ejemplos de cómo hablarle en esta pantalla: se ven en la barra, rotan despacio y, si da Enter con la barra vacía, se usa el que está a la vista.
+  const ejemplos = (campo.dataset.ejemplos || '').split('|').map((x) => x.trim()).filter(Boolean);
+  let ejIdx = 0;
+  const ejemploVisible = () => (ejemplos.length ? ejemplos[ejIdx % ejemplos.length] : '');
+  const pintarEjemplo = () => { if (ejemplos.length) campo.placeholder = 'Ej: ' + ejemploVisible(); };
+  pintarEjemplo();
+  if (ejemplos.length > 1 && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+    setInterval(() => { if (!campo.value && document.activeElement !== campo && !document.hidden) { ejIdx++; pintarEjemplo(); } }, 7000);
+  }
+
   async function enviar() {
-    const texto = campo.value.trim();
+    let texto = campo.value.trim();
+    let usoEjemplo = false;
+    if (!texto && ejemplos.length) { texto = ejemploVisible(); usoEjemplo = true; }
     if (!texto) { campo.focus(); return; }
     decirUsuario(texto); modoChat(true); campo.value = '';
+    if (usoEjemplo && burbuja) { const n = document.createElement('small'); n.className = 'block mt-1 text-xs opacity-80'; n.textContent = 'Ejemplo de la barra. No se guarda nada sin tu «Sí, guardar».'; burbuja.appendChild(n); }
     if (capLugar && !/https?:\/\/|www\./i.test(texto) && /(recu[eé]rda(me)?|gu[aá]rda(me)?|anota)\s+(este|esta|ese|esa)\s+(restaurante|lugar|sitio|bar|caf[eé]|hotel|tienda|plan|evento|sitio)/i.test(texto)) {
       campo.value = '';
       mostrar(`<div class="p-5"><p class="mb-3">Súbeme la captura de pantalla (de Instagram, Maps o la página) y yo saco el nombre, la dirección y el link.</p><button type="button" class="boton" data-subir>Subir la captura</button></div>`);

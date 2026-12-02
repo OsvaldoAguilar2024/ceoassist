@@ -175,7 +175,7 @@
       </div>
     </div>
     <div class="caja-chat">
-      <input id="frase" name="frase" type="text" class="flex-1 min-w-0 py-2 text-base bg-transparent border-0 text-gray-900 placeholder-plata-500 focus:ring-0 dark:text-white" placeholder="{% block placeholder %}Escribe o habla{% endblock %}" maxlength="600" enterkeyhint="send">
+      <input id="frase" name="frase" type="text" class="flex-1 min-w-0 py-2 text-base bg-transparent border-0 text-gray-900 placeholder-plata-500 focus:ring-0 dark:text-white" placeholder="{% block placeholder %}Escribe o habla{% endblock %}" data-ejemplos="{% block ejemplos %}{% endblock %}" maxlength="600" enterkeyhint="send">
       <button type="button" id="microfono" class="mic-grande" aria-label="Hablar">{% include "_icono.html" with i="microfono" c="w-6 h-6" %}</button>
     </div>
     <button type="submit" class="sr-only">Enviar</button>
