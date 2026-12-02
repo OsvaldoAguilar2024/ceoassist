@@ -144,13 +144,47 @@
         <div class="flex items-center p-4 text-sm rounded-lg {% if m.tags == 'error' %}text-red-800 bg-red-50 dark:bg-gray-800 dark:text-red-400{% else %}text-primary-900 bg-primary-50 dark:bg-gray-800 dark:text-primary-200{% endif %}" role="alert">{{ m }}</div>
       {% endfor %}</div>
       {% endif %}
-      {% block contenido %}{% endblock %}
+      {# Chat: burbuja tuya + respuesta de la asistente, en cualquier pantalla que tenga la caja de abajo #}
+      <div id="vistaChat" class="hidden flex flex-col gap-3 max-w-2xl mx-auto">
+        <div id="burbujaUsuario" class="hidden self-end max-w-[85%] px-4 py-2.5 text-base text-white bg-primary-600 rounded-3xl rounded-br-lg whitespace-pre-line"></div>
+        <div id="resultado" class="hidden text-gray-900 dark:text-white"></div>
+      </div>
+      <div id="vistaInicio">{% block contenido %}{% endblock %}</div>
     </main>
   </div>
 </div>
 
 {# Barra inferior en el celular #}
-{% block barrainferior %}{% endblock %}
+{% block barrainferior %}
+<div id="barraEscribir" class="relative z-30 w-full bg-plata-50 dark:bg-gray-900">
+  <form id="asistente" autocomplete="off" class="px-3 pt-2 pb-2 mx-auto max-w-2xl lg:ml-64 lg:max-w-none lg:pr-6">
+    <label for="frase" class="sr-only">¿Qué necesitas organizar?</label>
+    <div class="caja-chat">
+      <input id="frase" name="frase" type="text" class="flex-1 min-w-0 py-2 text-base bg-transparent border-0 text-gray-900 placeholder-plata-500 focus:ring-0 dark:text-white" placeholder="{% block placeholder %}Escribe o habla{% endblock %}" maxlength="600" enterkeyhint="send">
+      <button type="button" id="leeme" class="btn-camara" aria-label="Léeme esto: tómale una foto a la letra pequeña y te la leo" title="Léeme esto">{% include "_icono.html" with i="camara" c="w-5 h-5" %}</button>
+      <button type="button" id="microfono" class="mic-grande" aria-label="Hablar">{% include "_icono.html" with i="microfono" c="w-6 h-6" %}</button>
+    </div>
+    <button type="submit" class="sr-only">Enviar</button>
+  </form>
+    {# Mientras graba: una ventana grande, imposible de no ver (para letra grande y personas mayores también) #}
+    <div id="escuchando" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-primary-950/80 backdrop-blur-sm" role="dialog" aria-live="polite" aria-label="Grabando">
+      <div class="w-full max-w-sm p-6 text-center bg-white shadow-2xl rounded-3xl dark:bg-gray-800">
+        <div class="relative mx-auto mb-4 w-24 h-24">
+          <span class="absolute inset-0 rounded-full bg-red-500/40 animate-ping"></span>
+          <span class="relative flex items-center justify-center w-24 h-24 text-white bg-red-600 rounded-full shadow-lg">{% include "_icono.html" with i="microfono" c="w-10 h-10" %}</span>
+        </div>
+        <p class="text-xs font-bold tracking-widest text-red-600 uppercase">● Grabando</p>
+        <p id="escuchandoTexto" class="mt-2 text-xl font-semibold text-gray-900 dark:text-white">Te escucho…</p>
+        <p class="mt-1 text-sm text-gray-500">Habla con calma. Cuando termines, toca el botón verde.</p>
+        <span class="onda text-red-500 mt-3 inline-block"><span></span><span></span><span></span><span></span><span></span></span>
+        <button type="button" id="listo" class="flex items-center justify-center w-full gap-2 py-4 mt-4 text-lg font-bold text-white bg-primary-600 rounded-full hover:bg-primary-700">✓ Listo, ya terminé</button>
+        <button type="button" id="cancelarVoz" class="w-full py-3 mt-2 text-base text-gray-600 dark:text-gray-300">Cancelar</button>
+      </div>
+    </div>
+    <input type="file" id="camLeer" accept="image/*" capture="environment" class="hidden">
+    <input type="file" id="capLugar" accept="image/*" class="hidden">
+</div>
+{% endblock %}
 {% endblock %}
 <script src="{% static 'js/app.js' %}?v={{ VERSION }}"></script>
 {% block scripts %}{% endblock %}

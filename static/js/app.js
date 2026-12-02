@@ -252,6 +252,11 @@
     if (!on) { burbuja.textContent = ''; burbuja.classList.add('hidden'); const m = $('main-content'); if (m) m.scrollTop = 0; }
   }
   function decirUsuario(t) { if (!burbuja) return; burbuja.textContent = t; burbuja.classList.remove('hidden'); }
+  // En las pantallas que no son el inicio, la flecha de atrás primero cierra el chat y solo después regresa.
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('#volverPagina');
+    if (a && vistaChat && !vistaChat.classList.contains('hidden')) { e.preventDefault(); e.stopImmediatePropagation(); try { speechSynthesis.cancel(); } catch (_) {} resultado.classList.add('hidden'); }
+  }, true);
   if (vistaChat) {
     new MutationObserver(() => { if (resultado.classList.contains('hidden')) modoChat(false); }).observe(resultado, { attributes: true, attributeFilter: ['class'] });
     document.querySelectorAll('[data-volver-chat]').forEach((b) => b.addEventListener('click', () => { try { speechSynthesis.cancel(); } catch (_) {} resultado.classList.add('hidden'); }));
