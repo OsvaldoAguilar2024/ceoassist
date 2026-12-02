@@ -20,7 +20,7 @@ ORDINAL = {'primer': 1, 'primero': 1, 'primera': 1, 'segundo': 2, 'segunda': 2, 
            'cuarto': 4, 'cuarta': 4, 'ultimo': -1, 'ultima': -1, 'penultimo': -2}
 ORD_RE = r'(primer|primero|primera|segundo|segunda|tercer|tercero|tercera|cuarto|cuarta|ultimo|ultima|penultimo)'
 UNIDAD_MIN = {'minuto': 1, 'minutos': 1, 'hora': 60, 'horas': 60, 'dia': 1440, 'dias': 1440, 'semana': 10080, 'semanas': 10080}
-EP = r'(?:de la (?P<ep>manana|tarde|noche|madrugada)|(?P<ap>am|pm|a m|p m|a\.m|p\.m)\b)'
+EP = r'(?:de la (?P<ep>manana|tarde|noche|madrugada)|(?P<ap>am|pm|a\s+m|p\s+m|a\.m|p\.m)\b)'
 
 
 def _dia(nombre):
@@ -294,7 +294,7 @@ def extraer(t, ahora):
             hh, supuesta = _hora(h, mi, gd.get('ep'), gd.get('ap')) if con_ep else _hora(h, mi)
             if hh is None:
                 continue
-            if not gd.get('ep') and not gd.get('ap') and 1 <= hh.hour < 12 and re.search(r'\b(esta noche|en la noche|por la noche|esta tarde|en la tarde|por la tarde)\b', t):
+            if not gd.get('ep') and not gd.get('ap') and 1 <= hh.hour < 12 and re.search(r'\b(esta noche|en la noche|por la noche|esta tarde|en la tarde|por la tarde|todas las noches|todas las tardes|cada noche|cada tarde)\b', t):
                 hh = hh.replace(hour=hh.hour + 12)  # "esta noche a las 8" es 8 p. m.
             if menos:
                 hh = (datetime.combine(hoy, hh) - timedelta(minutes=15)).time()

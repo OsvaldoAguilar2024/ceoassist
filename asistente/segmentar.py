@@ -17,7 +17,8 @@ CONECTOR = re.compile(r'(?:,\s*|\s+)(?:(?:y tambien|y ademas|ademas|ah,? y|y lue
                       r'|,\s*(?!pagar(?:le|la|lo)\b)(?=' + VERBO_INF + r')'
                       r'|\s+y\s+(?=(?:el |para el )?(?:lunes|martes|miercoles|jueves|viernes|sabado|domingo|manana|hoy|pasado manana) ' + INFINITIVO + r')'
                       r'|\s+y\s+(?=a las? \w+ (?:' + EVENTO + r'|' + VERBO_INF + r'))')
-CONECTOR_PUNTO = re.compile(r'[.;]\s+(?=\S)')
+# El punto de "a. m." / "p. m." no termina la frase
+CONECTOR_PUNTO = re.compile(r'(?:(?<!\b[ap])|(?<=\b[ap])(?!\.\s+m\b))[.;]\s+(?=\S)')
 
 
 def segmentar(frase):

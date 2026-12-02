@@ -23,6 +23,8 @@ CITA = re.compile(r'\b(cita|reunion|junta|consulta|odontolog\w*|medic[oa]|doctor
 ENLACE = re.compile(r'(https?://\S+|www\.\S+)')
 DATO = re.compile(r'\b(esta|estan|queda|quedan|guarde|deje|la clave|el codigo|la contrasena|el numero de|(?:mi|su|el|la) (?:numero|cuenta|cedula|pin|usuario|placa|talla|clave|codigo|contrasena|correo|email|telefono|celular|direccion|whatsapp)\b|numero de (?:cuenta|cedula|telefono|celular|serie|poliza)|la placa|la talla|le gusta|le gustan|'
                   r'es alergic\w*|prefiere|su talla)\b')
+# Un medicamento nombrado a secas con su horario o frecuencia ("Losartán todos los días a las 7", "Metformina cada 12 horas")
+DROGA_SOLA = re.compile(r'^(?:losartan|metformina|insulina|omeprazol|acetaminofen|ibuprofeno|levotiroxina|atorvastatina|vitaminas?(?: \w)?|suplementos?|antibiotico|antihistaminico|aspirina|loratadina|pastillas?|jarabe|gotas)\b')
 VERBOS_TAREA = re.compile(r'\b(llevarle|llevar|enviarle|entregarle|pasarle|devolverle|estudiar|pedir|cotizar|imprimir|cargar|redactar|descargar|cerrar|apagar|regar|tramitar|solicitar|felicitar|preparar|cuadrar|llamar|llamarle|comprar|enviar|mandar|escribir|escribirle|revisar|recoger|llevar|traer|buscar|devolver|confirmar|'
                           r'preguntar|reservar|renovar|cancelar|sacar|hacer|preparar|organizar|limpiar|arreglar|terminar|entregar|firmar|imprimir)\b')
 
@@ -105,6 +107,8 @@ def intencion(t, tiene_fecha=False, tiene_monto=False):
     if re.search(r'\b(cumpleanos|cumple|cumpla|cumplen)\b', t) or (re.search(r'\b(aniversario|natalicio)\b', t) and not VERBOS_TAREA.search(t)):
         return 'crear', 'cumpleanos'
     if MEDICAMENTO.search(t):
+        return 'crear', 'medicamento'
+    if DROGA_SOLA.match(q) and (tiene_fecha or re.search(r'\b(cada|todos|todas|diari\w*|\d+ (?:horas|dias)|a las|noche|manana|tarde)\b', t)):
         return 'crear', 'medicamento'
     if PAGO.search(t) or (tiene_monto and re.search(r'\b(debo|deber|cobrar|pagar|pago)\b', t)):
         return 'crear', 'pago'

@@ -178,3 +178,7 @@ html.texto-enorme .chip-foto small { display: none; }
 .dark .menu-foto { background: #0c302d; border-color: rgba(150, 200, 190, .3); }
 .dark .menu-foto button { background: rgba(255, 255, 255, .06); }
 .dark .menu-foto b { color: #fff; }
+
+/* Ejemplo en la barra: si no cabe con letra grande, termina en puntos suspensivos en vez de cortarse */
+.caja-chat input{text-overflow:ellipsis}
+.caja-chat input::placeholder{font-size:.88em}
