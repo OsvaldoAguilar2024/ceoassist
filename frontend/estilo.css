@@ -107,3 +107,31 @@
 .dark .btn-camara { background: rgba(255, 255, 255, .1); color: #e3efe9; }
 .dark .boton { background: #1b9181; }
 .dark .text-primary-800 { color: #a8e2d6; } .dark .bg-primary-50 { background-color: rgba(255, 255, 255, .08); }
+
+/* ---------- Letra grande (Tamaño de texto del iPhone) ----------
+   La página toma el tamaño de texto del sistema (Dynamic Type) y todo se mide en rem, así que crece parejo.
+   Los botones de tarea pasan a una columna cuando ya no caben dos, y nada se sale de la pantalla. */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+@supports (font: -apple-system-body) { html { font: -apple-system-body; font-family: var(--font-sans); } }
+body { overflow-wrap: break-word; }
+.rejilla-tareas { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.25rem), 1fr)); }
+.rejilla-tareas > *, .boton-tarea > span, .caja-chat > input { min-width: 0; }
+.boton-tarea b, .boton-tarea small { overflow-wrap: anywhere; hyphens: auto; }
+.boton-tarea { min-height: 4.6rem; height: auto; }
+.cinta { max-width: 100vw; }
+.chip { max-width: 85vw; white-space: normal; text-align: left; }
+.onda span { width: .25rem; height: 1.4rem; margin: 0 .125rem; }
+html.texto-enorme .etq-nav { display: none; }
+
+/* Con letra grande los títulos y los botones redondos crecen con tope, para que quede espacio de pantalla */
+.titular { font-size: min(1.45rem, 7vw); font-weight: 800; }
+.titulo-barra { font-size: min(1.125rem, 5vw); }
+.mic-grande { width: min(3.1rem, 15vw); height: min(3.1rem, 15vw); }
+.btn-camara { width: min(2.6rem, 13vw); height: min(2.6rem, 13vw); }
+.caja-chat input { font-size: min(1rem, 4.6vw); }
+html.texto-enorme .sub-pend { display: none; }
+html.texto-enorme .logo-barra { display: none; }
+html.texto-grande #resultado .sticky { position: static; }
+.logo-barra { width: min(2rem, 9vw); height: min(2rem, 9vw); }
+#barraSuperior img { width: min(2.25rem, 10vw); height: min(2.25rem, 10vw); }
+#barraInferior a > span.rounded-full { width: min(3.5rem, 16vw); height: min(3.5rem, 16vw); }

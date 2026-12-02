@@ -30,6 +30,14 @@
         document.documentElement.classList.toggle('con-franja', falta > 20 && falta < 120);
       }
       medir(); addEventListener('resize', medir);
+      // Letra grande del iPhone: se respeta, pero con tope para que la pantalla no se rompa; con letra enorme la barra de abajo solo lleva íconos.
+      function letra() {
+        var px = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+        if (px > 30) { document.documentElement.style.fontSize = '30px'; px = 30; }
+        document.documentElement.classList.toggle('texto-grande', px >= 20);
+        document.documentElement.classList.toggle('texto-enorme', px >= 24);
+      }
+      letra();
     })();
     window.CEO = { prefijo: '{{ PREFIJO }}', csrf: '{{ csrf_token }}' };
   </script>
@@ -39,14 +47,14 @@
     /* Armazón de app: encabezado arriba, barra abajo y en medio lo único que se desplaza. Nada con position:fixed en el
        celular, porque Safari de iPhone los suelta a mitad de pantalla al hacer scroll o al cerrar el teclado. */
     /* inset:0 y no 100vh/100dvh: en la app instalada del iPhone esas medidas no cuentan la barra de estado y sobra una franja abajo. */
-    body.armazon { position: fixed; inset: 0; overflow: hidden; display: flex; flex-direction: column; overscroll-behavior: none; }
+    body.armazon { position: fixed; inset: 0; overflow: hidden; max-width: 100vw; display: flex; flex-direction: column; overscroll-behavior: none; }
     #barraSuperior { padding-top: var(--arriba); flex: none; }
     #cuerpoApp { flex: 1 1 auto; min-height: 0; }
-    #main-content { height: 100%; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior-y: contain; }
+    #main-content { height: 100%; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; overscroll-behavior-y: contain; }
     #sidebar { padding-top: calc(60px + var(--arriba)) !important; }
     /* Abajo solo el espacio justo para la rayita de inicio del iPhone (no los 34 px completos). */
-    #barraInferior { flex: none; --abajo: max(0px, calc(env(safe-area-inset-bottom, 0px) - 16px)); height: calc(60px + var(--abajo)); padding-bottom: var(--abajo); }
-    #barraInferior > div { height: 60px !important; }
+    #barraInferior { flex: none; --abajo: max(0px, calc(env(safe-area-inset-bottom, 0px) - 16px)); min-height: calc(3.75rem + var(--abajo)); padding-bottom: var(--abajo); }
+    #barraInferior > div { min-height: 3.75rem; height: auto !important; }
     #barraEscribir { flex: none; padding-bottom: max(0px, calc(env(safe-area-inset-bottom, 0px) - 16px)); }
     /* App instalada (iOS 26): la ventana "visible" mide 47 px menos que la pantalla (le resta la barra de estado), pero
        100vh sí mide la pantalla completa. Lo fijo se recorta a la ventana corta; lo normal no. Por eso aquí el armazón no es
@@ -71,7 +79,7 @@
 <nav id="barraSuperior" class="relative z-30 w-full bg-white border-b border-plata-200 dark:bg-gray-800 dark:border-gray-700">
   <div class="px-3 py-2.5 lg:px-5 lg:pl-3">
     <div class="flex items-center justify-between">
-      <div class="flex items-center justify-start">
+      <div class="flex items-center justify-start min-w-0">
         <button data-drawer-target="sidebar" data-drawer-toggle="sidebar" aria-controls="sidebar" type="button" class="p-2 text-gray-600 rounded-lg cursor-pointer lg:hidden hover:bg-plata-100 focus:ring-2 focus:ring-plata-200 dark:text-gray-400 dark:hover:bg-gray-700">
           <span class="sr-only">Abrir menú</span>{% include "_icono.html" with i="menu" c="w-6 h-6" %}
         </button>
@@ -79,7 +87,7 @@
           <img src="{% static 'marca/simbolo.png' %}" class="h-9 w-9 mr-2.5 rounded-lg" alt="">
           <span class="self-center leading-tight">
             <span class="block font-marca text-lg font-extrabold tracking-wide text-primary-900 dark:text-white">CEO</span>
-            <span class="block -mt-1 text-[10px] font-semibold tracking-[0.28em] text-plata-600 dark:text-plata-400">ASSISTANT</span>
+            <span class="block -mt-1 text-[0.625rem] font-semibold tracking-[0.28em] text-plata-600 dark:text-plata-400">ASSISTANT</span>
           </span>
         </a>{% endblock %}
       </div>
@@ -107,7 +115,7 @@
   <aside id="sidebar" class="fixed top-0 left-0 z-40 w-64 h-screen pt-[60px] transition-transform -translate-x-full lg:translate-x-0" aria-label="Menú">
     <div class="h-full flex flex-col marino-degradado border-r border-primary-800">
       <div class="flex-1 px-3 pt-5 pb-4 overflow-y-auto">
-        <p class="px-2 mb-2 text-[11px] font-semibold tracking-[0.2em] text-plata-400/80 uppercase">Tu asistente</p>
+        <p class="px-2 mb-2 text-[0.7rem] font-semibold tracking-[0.2em] text-plata-400/80 uppercase">Tu asistente</p>
         <ul class="space-y-1">
           {% with a=activo %}
           <li><a href="{% url 'inicio' %}" class="flex items-center p-2.5 rounded-lg group {% if a == 'inicio' %}bg-white/10 text-white{% else %}text-plata-300 hover:bg-white/5 hover:text-white{% endif %}">{% include "_icono.html" with i="chispa" %}<span class="ml-3">Mi asistente</span></a></li>
@@ -147,12 +155,12 @@
 {# Barra inferior en el celular #}
 {% block barrainferior %}<nav id="barraInferior" class="relative z-30 w-full bg-white border-t border-plata-200 lg:hidden dark:bg-gray-800 dark:border-gray-700">
   <div class="h-16">
-  <div class="grid h-full max-w-lg grid-cols-5 mx-auto text-[11px] font-medium">
-    <a href="{% url 'inicio' %}" class="inline-flex flex-col items-center justify-center {% if activo == 'inicio' %}text-primary-900 dark:text-white{% else %}text-gray-500{% endif %}">{% include "_icono.html" with i="chispa" c="w-6 h-6" %}Asistente</a>
-    <a href="{% url 'agenda' %}" class="inline-flex flex-col items-center justify-center {% if activo == 'agenda' %}text-primary-900 dark:text-white{% else %}text-gray-500{% endif %}">{% include "_icono.html" with i="calendario" c="w-6 h-6" %}Tiempo</a>
+  <div class="grid h-full max-w-lg grid-cols-5 mx-auto text-[0.7rem] font-medium">
+    <a href="{% url 'inicio' %}" class="inline-flex flex-col items-center justify-center {% if activo == 'inicio' %}text-primary-900 dark:text-white{% else %}text-gray-500{% endif %}">{% include "_icono.html" with i="chispa" c="w-6 h-6" %}<span class="etq-nav">Asistente</span></a>
+    <a href="{% url 'agenda' %}" class="inline-flex flex-col items-center justify-center {% if activo == 'agenda' %}text-primary-900 dark:text-white{% else %}text-gray-500{% endif %}">{% include "_icono.html" with i="calendario" c="w-6 h-6" %}<span class="etq-nav">Tiempo</span></a>
     <a href="{% url 'inicio' %}#hablar" data-hablar class="inline-flex flex-col items-center justify-center" aria-label="Hablar"><span class="-mt-7 flex items-center justify-center w-14 h-14 rounded-full marino-degradado text-white shadow-lg ring-4 ring-white dark:ring-gray-800">{% include "_icono.html" with i="microfono" c="w-6 h-6" %}</span></a>
-    <a href="{% url 'pagos' %}" class="inline-flex flex-col items-center justify-center {% if activo == 'pagos' %}text-primary-900 dark:text-white{% else %}text-gray-500{% endif %}">{% include "_icono.html" with i="billete" c="w-6 h-6" %}Pagos</a>
-    <a href="{% url 'memoria' %}" class="inline-flex flex-col items-center justify-center {% if activo == 'memoria' %}text-primary-900 dark:text-white{% else %}text-gray-500{% endif %}">{% include "_icono.html" with i="memoria" c="w-6 h-6" %}Memoria</a>
+    <a href="{% url 'pagos' %}" class="inline-flex flex-col items-center justify-center {% if activo == 'pagos' %}text-primary-900 dark:text-white{% else %}text-gray-500{% endif %}">{% include "_icono.html" with i="billete" c="w-6 h-6" %}<span class="etq-nav">Pagos</span></a>
+    <a href="{% url 'memoria' %}" class="inline-flex flex-col items-center justify-center {% if activo == 'memoria' %}text-primary-900 dark:text-white{% else %}text-gray-500{% endif %}">{% include "_icono.html" with i="memoria" c="w-6 h-6" %}<span class="etq-nav">Memoria</span></a>
   </div></div>
 </nav>{% endblock %}
 {% endblock %}

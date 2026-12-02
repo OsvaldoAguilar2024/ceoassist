@@ -259,7 +259,8 @@
   function mostrar(html) {
     modoChat(true);
     resultado.innerHTML = html; resultado.classList.remove('hidden');
-    requestAnimationFrame(() => { try { resultado.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (_) { resultado.scrollIntoView(); } });
+    const ancla = (burbuja && !burbuja.classList.contains('hidden')) ? burbuja : resultado;
+    requestAnimationFrame(() => { try { ancla.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (_) { ancla.scrollIntoView(); } });
   }
 
   // Tres tipos de resultado que se ven distintos: lo que se GUARDA, lo que se CAMBIA y lo que solo se RESPONDE.
@@ -301,9 +302,9 @@
     const salud = bs.some((b) => b.salud);
     const tarjetas = bs.map((b, i) => `
       <div class="p-4 border border-plata-200 rounded-xl dark:border-gray-700" data-i="${i}">
-        <div class="flex items-start gap-3">
+        <div class="flex flex-wrap items-start gap-x-3 gap-y-2">
           <span class="etiqueta ${ETIQUETA[b.tipo] || 'bg-red-100 text-red-800'}">${esc((TIPOS.find(([v]) => v === b.tipo) || [0, '¿Qué es?'])[1])}</span>
-          <div class="flex-1 min-w-0">
+          <div class="flex-1 min-w-[9rem]">
             <p class="font-semibold">${esc(b.titulo)}</p>
             <p class="text-sm text-gray-600 dark:text-gray-300">${esc(b.resumen || 'Sin fecha')}</p>
             ${(b.quienes || []).length ? `<p class="mt-1 text-sm text-gray-600 dark:text-gray-300">👤 ${b.quienes.map((q) => q.nueva
@@ -312,7 +313,7 @@
             ${b.pregunta ? `<p class="mt-1 text-sm font-medium text-amber-700">${esc(b.pregunta)}</p>` : ''}
             ${(b.dudas || []).map((d) => `<p class="mt-1 text-xs text-gray-500">${esc(d)}</p>`).join('')}
             ${b.tipo === 'cumpleanos' ? `<label class="flex items-start gap-2 mt-2 text-sm"><input type="checkbox" class="mt-0.5 w-4 h-4 rounded border-gray-300" data-regalo="${i}" checked> Reservar tiempo para buscar el regalo una semana antes</label>` : ''}
-            ${b.origen === 'ia' ? '<p class="mt-1 text-[11px] text-plata-600">Completado con IA de respaldo</p>' : ''}
+            ${b.origen === 'ia' ? '<p class="mt-1 text-[0.7rem] text-plata-600">Completado con IA de respaldo</p>' : ''}
           </div>
           <button type="button" class="text-sm font-medium text-primary-700 hover:underline dark:text-primary-300" data-corregir="${i}">Corregir</button>
         </div>

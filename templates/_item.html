@@ -17,6 +17,6 @@
   <div class="text-right shrink-0">
     {% if x.monto_texto %}<p class="text-sm font-semibold text-primary-900 dark:text-white">{{ x.monto_texto }}</p>{% endif %}
     <span class="etiqueta {% if x.tipo == 'pago' %}bg-amber-100 text-amber-800{% elif x.tipo == 'cita' %}bg-primary-100 text-primary-800{% elif x.tipo == 'cumpleanos' %}bg-pink-100 text-pink-800{% elif x.tipo == 'medicamento' %}bg-emerald-100 text-emerald-800{% else %}bg-plata-200 text-gray-700{% endif %}">{{ x.tipo_nombre }}</span>
-    {% if x.vencido %}<p class="mt-1 text-[11px] font-medium text-red-600">Vencido</p>{% endif %}
+    {% if x.vencido %}<p class="mt-1 text-[0.7rem] font-medium text-red-600">Vencido</p>{% endif %}
   </div>
 </li>
