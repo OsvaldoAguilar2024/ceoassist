@@ -9,12 +9,11 @@
     {% if form.non_field_errors %}<div class="p-3 text-sm text-red-800 rounded-lg bg-red-50">{{ form.non_field_errors }}</div>{% endif %}
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
     {% for f in form %}
-      <div class="{% if f.name in 'titulo nota personas notas' %}sm:col-span-2{% endif %}">
+      <div class="{% if f.name in 'titulo nota notas' %}sm:col-span-2{% endif %}">
         {% if f.field.widget.input_type == 'checkbox' %}
-          <label class="flex items-center gap-2 text-sm font-medium">{{ f }} {{ f.label }}</label>
+          <label class="fila-casilla">{{ f }} <span>{{ f.label }}</span></label>
         {% else %}
-          <label for="{{ f.id_for_label }}" class="block mb-1.5 text-sm font-medium">{{ f.label }}</label>
-          {% if f.name == 'personas' %}<div class="flex flex-wrap gap-3 text-sm">{% for c in f %}<label class="inline-flex items-center gap-1.5">{{ c.tag }} {{ c.choice_label }}</label>{% empty %}<span class="text-gray-500">Aún no tienes personas en Mi memoria.</span>{% endfor %}</div>{% else %}{{ f }}{% endif %}
+            <label for="{{ f.id_for_label }}" class="block mb-1.5 text-sm font-medium">{{ f.label }}</label>{{ f }}
           {% if f.help_text %}<p class="mt-1 text-xs text-gray-500">{{ f.help_text }}</p>{% endif %}
         {% endif %}
         {% for e in f.errors %}<p class="mt-1 text-xs text-red-600">{{ e }}</p>{% endfor %}

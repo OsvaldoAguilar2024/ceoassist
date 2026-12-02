@@ -144,3 +144,21 @@ html.texto-grande #resultado .sticky { position: static; }
 .texto-plata { color: #fff; }
 html.texto-grande #main-content li.flex { flex-wrap: wrap; }
 html.texto-grande #main-content li > .flex-1 { min-width: 9rem; }
+
+/* Casillas de los formularios: verde azulado de Fresca, grandes para el dedo (en iPhone salían azules y diminutas) */
+.casilla { color: #0f766e; -webkit-appearance: none; appearance: none; flex: none; width: 1.6rem; height: 1.6rem; margin: 0; border: 2px solid #8fb0aa; border-radius: .5rem; background: #fff; display: inline-grid; place-content: center; cursor: pointer; }
+.casilla:checked { background-color: #0f766e; border-color: #0f766e; }
+.casilla:focus-visible { outline: 3px solid rgba(15, 118, 110, .35); outline-offset: 2px; }
+.fila-casilla { display: flex; align-items: center; gap: .75rem; min-height: 3rem; padding: .35rem .75rem; border-radius: .9rem; cursor: pointer; font-size: 1rem; font-weight: 500; }
+.lista-casillas { display: flex; flex-direction: column; gap: .35rem; }
+.lista-casillas .fila-casilla { border: 1px solid rgba(191, 213, 202, .9); background: #f7fbf9; }
+.lista-casillas .fila-casilla:has(:checked) { border-color: #0f766e; background: #e3f3ee; }
+.dark .casilla { background: transparent; border-color: #aac6c1; }
+.dark .lista-casillas .fila-casilla { background: rgba(255, 255, 255, .05); border-color: rgba(150, 200, 190, .3); }
+.dark .lista-casillas .fila-casilla:has(:checked) { background: rgba(15, 118, 110, .3); }
+/* Casillas: gana a la regla azul de los formularios de Flowbite */
+.casilla:checked, input[type="checkbox"].casilla:checked { background-color: #0f766e !important; border-color: #0f766e !important; }
+.casilla:focus, input[type="checkbox"].casilla:focus { box-shadow: none !important; outline: none; }
+.casilla:focus-visible { outline: 3px solid rgba(15, 118, 110, .35) !important; outline-offset: 2px; }
+.fila-casilla:not(.lista-casillas .fila-casilla) { padding-left: 0; }
+.casilla:checked { background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 16 12'%3e%3cpath stroke='white' stroke-linecap='round' stroke-linejoin='round' stroke-width='3' d='M1 5.917 5.724 10.5 15 1.5'/%3e%3c/svg%3e"); background-position: 50%; background-repeat: no-repeat; background-size: 65% 65%; }
