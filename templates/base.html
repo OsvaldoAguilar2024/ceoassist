@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>{% block titulo %}{{ NOMBRE_APP }}{% endblock %} · CEO Assistant</title>
   <meta name="description" content="Tu vida también merece una asistente personal.">
-  <meta name="theme-color" content="#0F2140">
+  <meta name="theme-color" content="#EDF5F1">
   <link rel="icon" type="image/png" href="{% static 'marca/favicon.png' %}">
   <link rel="apple-touch-icon" href="{% static 'marca/apple-touch-icon.png' %}">
   <link rel="manifest" href="{{ PREFIJO }}/manifest.webmanifest">
@@ -19,8 +19,8 @@
   <link rel="stylesheet" href="{% static 'css/app.css' %}?v={{ VERSION }}">
   <script>
     // Modo oscuro (igual que flowbite-admin-dashboard)
-    // Noche ejecutiva: la app es azul marino; el modo claro queda para quien lo pida con el botón del sol.
-    try { if (localStorage.getItem('tema') !== 'claro') document.documentElement.classList.add('dark'); } catch (_) { document.documentElement.classList.add('dark'); }
+    // Fresca: la app es clara (menta y verde azulado); el modo oscuro queda para quien lo pida con el botón de la luna.
+    try { if (localStorage.getItem('tema') === 'oscuro') document.documentElement.classList.add('dark'); } catch (_) {}
     // App instalada en iPhone: algunos iOS dejan la ventana de la app más baja que la pantalla y abajo queda una franja
     // que la página no puede pintar. Si pasa, esa franja ya da el espacio de la rayita de inicio: la barra no lo repite.
     (function () {
@@ -56,7 +56,7 @@
     }
     /* Lo que iOS pinta fuera de la página (esa franja, el rebote) toma el color de la barra de abajo, no el del fondo. */
     html { background: #fff; }
-    html.dark { background: #081226; }
+    html.dark { background: #07201e; }
     #hablar, #resultado { scroll-margin-top: 12px; }
     /* Cambio de pantalla suave (Safari 18.2+, Chrome): la página nueva entra sin el parpadeo blanco */
     @view-transition { navigation: auto; }

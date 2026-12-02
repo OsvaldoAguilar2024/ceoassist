@@ -2,71 +2,67 @@
 {% block titulo %}Mi asistente{% endblock %}
 {% block contenido %}
 <div class="grid grid-cols-1 gap-4 xl:grid-cols-3">
-  {# ---------- Mi asistente: la puerta de entrada ---------- #}
-  <section class="xl:col-span-2 xl:self-start overflow-clip rounded-3xl text-white noche-hero" id="hablar">
-    <div class="px-5 pt-6 pb-5 sm:p-8">
-      <p class="text-xs font-semibold tracking-[0.14em] uppercase text-plata-400">{{ hoy_texto }}</p>
-      <h1 class="mt-2 text-[2rem] leading-tight sm:text-4xl font-extrabold texto-plata">{{ saludo }}.</h1>
-      <p class="mt-2 text-base text-plata-300">{% if pendientes_hoy %}Hoy tienes <b class="text-white">{{ pendientes_hoy }} pendiente{{ pendientes_hoy|pluralize }}</b>. {% endif %}Cuéntame qué necesitas organizar.</p>
+  {# ---------- Mi asistente (Fresca): saludo, 6 tareas y la caja de conversación ---------- #}
+  <section class="xl:col-span-2 xl:self-start fresca-hero" id="hablar">
+    <p class="text-sm font-medium text-plata-600 dark:text-gray-400">{{ hoy_texto }}</p>
+    <h1 class="mt-1 text-[1.6rem] leading-[1.15] sm:text-4xl font-extrabold text-gray-900 dark:text-white">{{ saludo }}.<br>¿En qué te ayudo?</h1>
 
-      <form id="asistente" autocomplete="off">
-        {# El micrófono grande es la puerta de entrada #}
-        <div class="flex flex-col items-center mt-7">
-          <button type="button" id="microfono" class="mic-grande" aria-label="Hablar">
-            <span>{% include "_icono.html" with i="microfono" c="w-14 h-14" %}</span>
-          </button>
-          <p class="mt-5 text-lg font-bold">Tócame y háblame</p>
-          <p class="text-sm text-plata-400">Te escucho hasta que toques “Listo”</p>
-        </div>
-        <label for="frase" class="sr-only">¿Qué necesitas organizar?</label>
-        <div class="flex items-center gap-2 p-1.5 pl-4 mt-6 border rounded-2xl border-plata-400/35 bg-white/5 focus-within:border-plata-300">
-          <input id="frase" name="frase" type="text" class="flex-1 min-w-0 p-2 text-base text-white bg-transparent border-0 placeholder-plata-500 focus:ring-0" placeholder="…o escríbeme aquí" maxlength="600">
-          <button type="submit" class="inline-flex items-center justify-center w-11 h-11 rounded-xl shrink-0 plata-degradado text-primary-900 hover:opacity-90" aria-label="Enviar">
-            {% include "_icono.html" with i="enviar" c="w-5 h-5" %}
-          </button>
-        </div>
-      </form>
-      {# Mientras graba: una ventana grande, imposible de no ver (para letra grande y personas mayores también) #}
-      <div id="escuchando" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-primary-950/80 backdrop-blur-sm" role="dialog" aria-live="polite" aria-label="Grabando">
-        <div class="w-full max-w-sm p-6 text-center bg-white shadow-2xl rounded-3xl dark:bg-gray-800">
-          <div class="relative mx-auto mb-4 w-24 h-24">
-            <span class="absolute inset-0 rounded-full bg-red-500/40 animate-ping"></span>
-            <span class="relative flex items-center justify-center w-24 h-24 text-white bg-red-600 rounded-full shadow-lg">{% include "_icono.html" with i="microfono" c="w-10 h-10" %}</span>
-          </div>
-          <p class="text-xs font-bold tracking-widest text-red-600 uppercase">● Grabando</p>
-          <p id="escuchandoTexto" class="mt-2 text-xl font-semibold text-gray-900 dark:text-white">Te escucho…</p>
-          <p class="mt-1 text-sm text-gray-500">Habla con calma. Cuando termines, toca el botón verde.</p>
-          <span class="onda text-red-500 mt-3 inline-block"><span></span><span></span><span></span><span></span><span></span></span>
-          <button type="button" id="listo" class="flex items-center justify-center w-full gap-2 py-4 mt-4 text-lg font-bold text-white bg-emerald-600 rounded-2xl hover:bg-emerald-700">✓ Listo, ya terminé</button>
-          <button type="button" id="cancelarVoz" class="w-full py-3 mt-2 text-base text-gray-600 dark:text-gray-300">Cancelar</button>
-        </div>
+    <a href="{% url 'agenda' %}" class="flex items-center gap-3 p-3 mt-3 bg-white border border-plata-200/70 rounded-3xl shadow-sm dark:bg-gray-800 dark:border-gray-700">
+      <span class="flex items-center justify-center w-12 h-12 rounded-2xl shrink-0 bg-primary-100 text-primary-700">{% include "_icono.html" with i="reloj" c="w-6 h-6" %}</span>
+      <span class="min-w-0">
+        <b class="block text-lg leading-tight">{% if pendientes_hoy %}Hoy tienes {{ pendientes_hoy }} pendiente{{ pendientes_hoy|pluralize }}{% else %}Hoy no tienes pendientes{% endif %}</b>
+        <span class="block text-sm text-plata-600 dark:text-gray-400 truncate">Cuéntame qué necesitas organizar.</span>
+      </span>
+    </a>
+
+    <div class="cinta" id="ejemplos">
+      {% for e in ejemplos|slice:":5" %}<button type="button" class="chip" data-ejemplo="{{ e }}">{{ e }}</button>{% endfor %}
+    </div>
+
+    <form id="asistente" autocomplete="off" class="mt-3">
+      <label for="frase" class="sr-only">¿Qué necesitas organizar?</label>
+      <div class="caja-chat">
+        <input id="frase" name="frase" type="text" class="flex-1 min-w-0 py-2 text-base bg-transparent border-0 text-gray-900 placeholder-plata-500 focus:ring-0 dark:text-white" placeholder="Escríbeme o háblame…" maxlength="600">
+        <button type="button" id="leeme" class="btn-camara" aria-label="Léeme esto: tómale una foto a la letra pequeña y te la leo" title="Léeme esto">{% include "_icono.html" with i="camara" c="w-5 h-5" %}</button>
+        <button type="button" id="microfono" class="mic-grande" aria-label="Hablar">{% include "_icono.html" with i="microfono" c="w-6 h-6" %}</button>
       </div>
-      <input type="file" id="camLeer" accept="image/*" capture="environment" class="hidden">
-      <input type="file" id="capLugar" accept="image/*" class="hidden">
-      <button type="button" id="leeme" class="flex items-center w-full gap-3 px-4 py-3 mt-3 text-left text-white border rounded-2xl border-plata-400/20 bg-white/5 hover:bg-white/10 sm:w-auto">
-        {% include "_icono.html" with i="camara" c="w-6 h-6 shrink-0" %}
-        <span><span class="block font-semibold">Léeme esto</span><span class="block text-xs text-plata-300">Tómale una foto a la letra pequeña y te la leo</span></span>
-      </button>
-      <div class="flex flex-wrap gap-2 mt-4" id="ejemplos">
-        {% for e in ejemplos|slice:":4" %}<button type="button" class="px-3 py-1.5 text-xs rounded-full border border-plata-400/25 hover:bg-white/10 text-plata-200" data-ejemplo="{{ e }}">{{ e }}</button>{% endfor %}
+      <button type="submit" class="sr-only">Enviar</button>
+    </form>
+    <p class="mt-2 px-2 text-xs text-plata-600 dark:text-gray-400">Toca la cámara para que te lea una etiqueta o una factura.</p>
+
+    <div class="grid grid-cols-2 gap-3 mt-4">
+      <a href="{% url 'agenda' %}" class="boton-tarea t-verde"><span class="ic">{% include "_icono.html" with i="calendario" c="w-6 h-6" %}</span><span><b>Mi tiempo</b><small>Agenda y citas{% if n_semana %} · {{ n_semana }} esta semana{% endif %}</small></span></a>
+      <a href="{% url 'tareas' %}" class="boton-tarea t-ambar"><span class="ic">{% include "_icono.html" with i="check" c="w-6 h-6" %}</span><span><b>Pendientes</b><small>{{ pendientes_hoy }} para hoy</small></span></a>
+      <a href="{% url 'pagos' %}" class="boton-tarea t-verdeclaro"><span class="ic">{% include "_icono.html" with i="billete" c="w-6 h-6" %}</span><span><b>Mis pagos</b><small>{{ total_pagos|default:"$0" }} en 30 días</small></span></a>
+      <a href="{% url 'bienestar' %}" class="boton-tarea t-coral"><span class="ic">{% include "_icono.html" with i="pastilla" c="w-6 h-6" %}</span><span><b>Medicamentos</b><small>Mis tomas</small></span></a>
+      <a href="{% url 'descubrimientos' %}" class="boton-tarea t-violeta"><span class="ic">{% include "_icono.html" with i="estrella" c="w-6 h-6" %}</span><span><b>Descubrir</b><small>Restaurantes y planes</small></span></a>
+      <a href="{% url 'memoria' %}" class="boton-tarea t-azul"><span class="ic">{% include "_icono.html" with i="memoria" c="w-6 h-6" %}</span><span><b>¿Dónde dejé…?</b><small>Mi memoria</small></span></a>
+    </div>
+    <p class="mt-2 text-xs text-plata-600 dark:text-gray-400">Restaurantes cerca de ti: próximamente.</p>
+
+    {# Mientras graba: una ventana grande, imposible de no ver (para letra grande y personas mayores también) #}
+    <div id="escuchando" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-primary-950/80 backdrop-blur-sm" role="dialog" aria-live="polite" aria-label="Grabando">
+      <div class="w-full max-w-sm p-6 text-center bg-white shadow-2xl rounded-3xl dark:bg-gray-800">
+        <div class="relative mx-auto mb-4 w-24 h-24">
+          <span class="absolute inset-0 rounded-full bg-red-500/40 animate-ping"></span>
+          <span class="relative flex items-center justify-center w-24 h-24 text-white bg-red-600 rounded-full shadow-lg">{% include "_icono.html" with i="microfono" c="w-10 h-10" %}</span>
+        </div>
+        <p class="text-xs font-bold tracking-widest text-red-600 uppercase">● Grabando</p>
+        <p id="escuchandoTexto" class="mt-2 text-xl font-semibold text-gray-900 dark:text-white">Te escucho…</p>
+        <p class="mt-1 text-sm text-gray-500">Habla con calma. Cuando termines, toca el botón verde.</p>
+        <span class="onda text-red-500 mt-3 inline-block"><span></span><span></span><span></span><span></span><span></span></span>
+        <button type="button" id="listo" class="flex items-center justify-center w-full gap-2 py-4 mt-4 text-lg font-bold text-white bg-primary-600 rounded-full hover:bg-primary-700">✓ Listo, ya terminé</button>
+        <button type="button" id="cancelarVoz" class="w-full py-3 mt-2 text-base text-gray-600 dark:text-gray-300">Cancelar</button>
       </div>
     </div>
-    <div id="resultado" class="hidden bg-white text-gray-900 dark:bg-gray-800 dark:text-white"></div>
+    <input type="file" id="camLeer" accept="image/*" capture="environment" class="hidden">
+    <input type="file" id="capLugar" accept="image/*" class="hidden">
+    <div id="resultado" class="hidden mt-4 overflow-clip bg-white text-gray-900 border border-plata-200/70 shadow-sm dark:bg-gray-800 dark:text-white"></div>
   </section>
 
   {# ---------- Resumen ---------- #}
-  <section class="grid grid-cols-2 gap-4 xl:grid-cols-1">
-    <a href="{% url 'pagos' %}" class="tarjeta block hover:border-plata-400">
-      <div class="flex items-center justify-between"><p class="text-sm text-gray-500 dark:text-gray-400">Pagos próximos 30 días</p><span class="p-2 rounded-lg bg-amber-50 text-amber-700">{% include "_icono.html" with i="billete" %}</span></div>
-      <p class="mt-2 text-3xl font-extrabold font-marca text-primary-900 dark:text-white">{{ total_pagos|default:"$0" }}</p>
-      <p class="text-xs text-gray-500">{{ n_pagos }} pago{{ n_pagos|pluralize }} pendiente{{ n_pagos|pluralize }}</p>
-    </a>
-    <a href="{% url 'agenda' %}?vista=semana&tipo=" class="tarjeta block hover:border-plata-400">
-      <div class="flex items-center justify-between"><p class="text-sm text-gray-500 dark:text-gray-400">Próximos 7 días</p><span class="p-2 rounded-lg bg-primary-50 text-primary-800">{% include "_icono.html" with i="calendario" %}</span></div>
-      <p class="mt-2 text-3xl font-extrabold font-marca text-primary-900 dark:text-white">{{ n_semana }}</p>
-      <p class="text-xs text-gray-500">compromisos agendados</p>
-    </a>
-    <div class="hidden col-span-2 xl:col-span-1 tarjeta" id="tarjetaAvisos">
+  <section class="grid grid-cols-1 gap-4 xl:self-start">
+    <div class="hidden tarjeta" id="tarjetaAvisos">
       <div class="flex items-center justify-between mb-1"><h3 class="font-bold">Avisos en este celular</h3>{% include "_icono.html" with i="campana" c="w-5 h-5 text-plata-600" %}</div>
       <p class="text-sm text-gray-500 dark:text-gray-400" id="estadoAvisos">Actívalos en este dispositivo para que te recuerde aunque no tengas la app abierta.</p>
       <button type="button" class="mt-3 boton w-full" id="activarAvisos">{% include "_icono.html" with i="campana" c="w-4 h-4" %} Activar avisos</button>
