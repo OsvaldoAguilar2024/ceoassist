@@ -25,6 +25,7 @@ class Contacto(models.Model):
     telefono = models.CharField('celular', max_length=20, blank=True)
     cumpleanos = models.DateField('cumpleaños', null=True, blank=True)
     notas = models.TextField('notas', blank=True, help_text='Gustos, talla, alergias, ideas de regalo…')
+    por_clasificar = models.BooleanField('contacto rápido por clasificar', default=False)
     creado = models.DateTimeField(auto_now_add=True)
 
     class Meta:

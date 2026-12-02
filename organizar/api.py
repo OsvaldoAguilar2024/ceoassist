@@ -64,6 +64,30 @@ def _personas_nuevas(u, nuevas):
     return salida
 
 
+def _guardar_contacto(u, b):
+    """Contacto rápido: nombre, teléfono y nota; queda "por clasificar" hasta que la persona lo pase a contacto normal.
+    Si ya hay uno con ese mismo teléfono, no se duplica: se le suma la nota. Devuelve (contacto, es_nuevo) o (mensaje de error, False)."""
+    from asistente.contacto import formato, solo_digitos
+    nombre = (b.get('nombre') or b.get('titulo') or '').strip()[:80]
+    if nombre.lower() == 'contacto nuevo':
+        nombre = ''
+    digitos = solo_digitos(b.get('telefono'))
+    if digitos.startswith('57') and len(digitos) in (11, 12):
+        digitos = digitos[2:]
+    if not nombre and not digitos:
+        return 'Escribe al menos el nombre o el celular.', False
+    nombre = nombre or f'Contacto {formato(digitos)}'
+    nota = (b.get('nota') or '').strip()[:500]
+    if digitos:
+        for c in Contacto.objects.filter(usuario=u):
+            if solo_digitos(c.telefono)[-10:] == digitos[-10:]:
+                if nota and nota not in c.notas:
+                    c.notas = (c.notas + '\n' + nota).strip()
+                    c.save(update_fields=['notas'])
+                return c, False
+    return Contacto.objects.create(usuario=u, nombre=nombre, telefono=formato(digitos) if digitos else '', notas=nota, por_clasificar=True), True
+
+
 @login_required
 @require_POST
 def guardar(request):
@@ -88,6 +112,15 @@ def guardar(request):
                                           imagen=og['imagen'], sitio=og['sitio'], categoria=categoria(url + ' ' + og['titulo'] + ' ' + og['descripcion']),
                                           nota=(b.get('frase') or '').replace(m.group(1), '').strip()[:500])
                 guardados.append({'id': e.id, 'tipo': 'enlace', 'titulo': e.titulo or e.url})
+            continue
+        if tipo == 'contacto':
+            c, nuevo = _guardar_contacto(u, b)
+            if isinstance(c, str):
+                return JsonResponse({'error': c}, status=400)
+            guardados.append({'id': c.id, 'tipo': 'contacto', 'titulo': c.nombre, 'ya_existia': not nuevo})
+            if isinstance(b.get('frase_id'), int):
+                from .models import Frase
+                Frase.objects.filter(pk=b['frase_id'], usuario=u).update(guardada=True)
             continue
         if b.get('salud') and not u.salud_autorizada_en:
             return JsonResponse({'error': 'Para guardar datos de salud necesito tu autorización.', 'pide_salud': True}, status=400)

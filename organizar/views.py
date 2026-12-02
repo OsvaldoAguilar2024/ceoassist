@@ -16,7 +16,7 @@ from django.views.decorators.http import require_POST
 from asistente.textos import MESES, fecha_texto, pesos
 
 from .agenda import como_json, hoy_y_proximos, ocurrencias, pendientes_sin_fecha, rango_dias
-from .forms import ContactoForm, CosaForm, EnlaceForm, PerfilForm, RegistroForm, RegistroUsuarioForm
+from .forms import ContactoForm, ContactoRapidoForm, CosaForm, EnlaceForm, PerfilForm, RegistroForm, RegistroUsuarioForm
 from .models import Contacto, Correccion, Cosa, Enlace, Registro, zona
 
 EJEMPLOS = ['Recuérdame pagar la tarjeta el 25 por 1 millón', 'Reunión con el equipo el próximo lunes a las 9 am',
@@ -222,7 +222,7 @@ def memoria(request):
         messages.success(request, 'Guardado.')
         return redirect('memoria')
     return render(request, 'app/memoria.html', {'datos': u.registros.filter(tipo='dato').order_by('-creado'), 'cosas': u.cosas.all(),
-                                                'contactos': u.contactos.all(), 'form_cosa': form_cosa, 'activo': 'memoria'})
+                                                'contactos': u.contactos.filter(por_clasificar=False), 'rapidos': u.contactos.filter(por_clasificar=True).order_by('-creado'), 'form_cosa': form_cosa, 'activo': 'memoria'})
 
 
 @login_required
@@ -233,12 +233,14 @@ def cosa_borrar(request, pk):
 
 
 @login_required
-def contacto(request, pk=None):
+def contacto(request, pk=None, rapido=False):
     c = get_object_or_404(Contacto, pk=pk, usuario=request.user) if pk else None
-    form = ContactoForm(request.POST or None, instance=c)
+    form = (ContactoRapidoForm if rapido else ContactoForm)(request.POST or None, instance=c)
     if request.method == 'POST' and form.is_valid():
         c = form.save(commit=False)
         c.usuario = request.user
+        if rapido:
+            c.por_clasificar = True
         c.save()
         if c.cumpleanos and not c.registros.filter(tipo='cumpleanos').exists():
             r = Registro.objects.create(usuario=request.user, tipo='cumpleanos', titulo=f'Cumpleaños de {c.nombre}', repeticion='FREQ=YEARLY',
@@ -248,7 +250,7 @@ def contacto(request, pk=None):
         messages.success(request, 'Guardado.')
         return redirect('contacto', c.pk)
     if not c:
-        return render(request, 'app/form.html', {'form': form, 'titulo': 'Nueva persona', 'activo': 'memoria', 'borrar': ''})
+        return render(request, 'app/form.html', {'form': form, 'titulo': 'Guardar contacto rápido' if rapido else 'Nueva persona', 'activo': 'memoria', 'borrar': ''})
     # Ficha: lo que solo tú sabes de la persona y lo que tienes pendiente con ella (no es otra agenda de contactos)
     hoy = _hoy(request.user)
     ids = set(c.registros.values_list('id', flat=True))
@@ -269,6 +271,17 @@ def _proxima_fecha_anual(f, hoy):
 def reverse_lazy_str(nombre, *args):
     from django.urls import reverse
     return reverse(nombre, args=args)
+
+
+@login_required
+@require_POST
+def contacto_clasificar(request, pk):
+    """El botón de la ficha: pasa un contacto rápido a contacto normal (queda en Personas, sin la marca "por clasificar")."""
+    c = get_object_or_404(Contacto, pk=pk, usuario=request.user)
+    c.por_clasificar = False
+    c.save(update_fields=['por_clasificar'])
+    messages.success(request, f'Listo: {c.nombre} ya es un contacto normal. Cuéntame quién es y cuándo cumple, si quieres.')
+    return redirect('contacto', c.pk)
 
 
 @login_required

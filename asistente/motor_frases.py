@@ -156,6 +156,66 @@ def analizar(frase, ahora, contactos=(), medicamentos=()):
     return completar(b)
 
 
+RECUERDA = re.compile(r'\b(recuerd\w*|recordar\w*|acuerd\w*|avis\w*|no se me olvide|no me dejes olvidar|que no se me pase)\b')
+HORA_AVISO_DIA = time(8, 0)  # los recordatorios de todo el día salen a las 8 a. m. (ver Registro.momento_aviso)
+
+
+def _opciones_hora(b, ahora):
+    """Horas sugeridas para un recordatorio sin hora: botones grandes ("en una hora", "esta tarde"…). Cada una trae el día, la hora y el resumen."""
+    hoy = ahora.date()
+    dia = datetime.fromisoformat(b['fecha']).date() if b.get('fecha') else hoy
+    cand = []
+    if dia == hoy:
+        t = (ahora + timedelta(minutes=60)).replace(second=0, microsecond=0)
+        t += timedelta(minutes=(-t.minute) % 5)
+        if t.date() == hoy and t.hour < 23:
+            cand.append(('En una hora', hoy, t.time()))
+        for etiqueta, h in (('Esta tarde', time(15, 0)), ('Esta noche', time(20, 0))):
+            if datetime.combine(hoy, h) - ahora >= timedelta(minutes=30) and all(abs(datetime.combine(hoy, h) - datetime.combine(hoy, x[2])) >= timedelta(minutes=45) for x in cand):
+                cand.append((etiqueta, hoy, h))
+        cand.append(('Mañana temprano', hoy + timedelta(days=1), HORA_AVISO_DIA))
+    else:
+        cand = [('Temprano', dia, HORA_AVISO_DIA), ('Al mediodía', dia, time(12, 0)), ('En la tarde', dia, time(15, 0)), ('En la noche', dia, time(19, 0))]
+    salida = []
+    for etiqueta, f, h in cand[:4]:
+        nuevo = dict(b, fecha=f.isoformat(), hora=h.strftime('%H:%M'), hora_aproximada=False, aviso_antes=0)
+        salida.append({'texto': f'{etiqueta} · {hora_texto(h)}' + (' (mañana)' if f != dia and dia == hoy else ''), 'fecha': f.isoformat(), 'hora': h.strftime('%H:%M'),
+                       'resumen': describir(nuevo, hoy)})
+    return salida
+
+
+def pedir_hora(b):
+    """"Recuérdame hoy" sin hora quedaba "de todo el día" y el aviso salía a las 8 a. m.: si ya pasaron, nunca avisaba.
+    Ahora se pregunta la hora con botones. Si es hoy y las 8 ya pasaron, la hora es obligatoria para guardar."""
+    tipo, ahora = b.get('tipo'), b.get('_ahora')
+    if tipo not in ('tarea', 'cita') or not ahora or b.get('hora') or b.get('repeticion') or b.get('fecha_limite'):
+        return
+    if tipo == 'cita':
+        if b.get('fecha'):
+            b['pide_hora'] = True
+        return
+    if b.get('pregunta'):
+        return
+    pidio = bool(RECUERDA.search(sin_tildes((b.get('frase') or '').lower())))
+    if not b.get('fecha') and not pidio:
+        return  # una tarea suelta, sin fecha ni "recuérdame", se queda en la lista de pendientes
+    hoy = ahora.date()
+    dia = datetime.fromisoformat(b['fecha']).date() if b.get('fecha') else hoy
+    if dia < hoy:
+        return
+    b['pide_hora'] = True
+    b['opciones_hora'] = _opciones_hora(b, ahora)
+    b['fecha_texto'] = fecha_texto(dia, hoy)
+    b['fecha_base'] = dia.isoformat()
+    b['pregunta'] = '¿A qué hora te recuerdo?'
+    if not b.get('fecha'):
+        b['pide_dia'] = True  # "recuérdame cancelar Airbnb": no trae ni día ni hora, se pregunta cuándo y a qué hora
+        b['pregunta'] = '¿Cuándo y a qué hora te recuerdo?'
+        b['hora_obligatoria'] = True
+    elif dia == hoy and ahora.time() >= time(7, 50):
+        b['hora_obligatoria'] = True  # sin hora, el aviso de las 8 a. m. de hoy ya pasó y nunca llegaría
+
+
 def completar(b):
     """Valores por tipo: cumpleaños cada año, avisos por defecto, todo el día, preguntas que faltan."""
     tipo = b.get('tipo')
@@ -182,6 +242,7 @@ def completar(b):
     b['todo_el_dia'] = bool(b.get('fecha') and not b.get('hora'))
     if tipo == 'cita' and b.get('fecha') and not b.get('hora') and not b.get('pregunta'):
         b['pregunta'] = '¿A qué hora es?'
+    pedir_hora(b)
     if tipo == 'pago' and not b.get('fecha') and not b.get('fecha_limite') and not b.get('pregunta'):
         b['pregunta'] = '¿Para qué día es el pago?'
     if tipo == 'cumpleanos' and not b.get('fecha') and not b.get('pregunta'):
@@ -211,7 +272,8 @@ def describir(b, hoy):
     if b.get('monto'):
         partes.append(pesos(b['monto']))
     if (b.get('fecha') or b.get('fecha_limite')) and b.get('tipo') != 'dato':
-        partes.append('te aviso ' + minutos_texto(b.get('aviso_antes') or 0))
+        sin_hora = not b.get('hora') and not b.get('aviso_antes')
+        partes.append('te aviso ' + ('a las 8:00 a. m.' if sin_hora else minutos_texto(b.get('aviso_antes') or 0)))
     return ' · '.join(partes)
 
 
@@ -270,6 +332,11 @@ def entender(usuario, frase, ahora=None):
     cambio = detectar(usuario, frase, ahora)
     if cambio:
         return cambio
+    # Contacto rápido ("guarda a Pedro, el pintor que conocí hoy, 300 123 4567"): nombre, teléfono y nota; se confirma antes de guardar
+    from .contacto import detectar as detectar_contacto
+    rapido = detectar_contacto(frase)
+    if rapido:
+        return {'accion': 'crear', 'borradores': [rapido]}
     contactos, meds = _contactos(usuario), _medicamentos(usuario)
     partes = segmentar(frase)
     primera = analizar(partes[0], ahora, contactos, meds)

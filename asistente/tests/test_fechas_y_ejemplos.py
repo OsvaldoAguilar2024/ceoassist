@@ -69,7 +69,7 @@ class SinDesfaseDeDia(TestCase):
 @override_settings(GROQ_API_KEY='prueba')
 class EjemplosEnLaBarra(TestCase):
     PANTALLAS = {'/': None, '/agenda/': {'cita', 'tarea'}, '/tareas/': {'tarea', 'cita', 'pago'}, '/pagos/': {'pago'}, '/cumpleanos/': {'cumpleanos'},
-                 '/bienestar/': {'medicamento'}, '/memoria/': {'dato'}}
+                 '/bienestar/': {'medicamento'}, '/memoria/': {'dato', 'contacto'}}
 
     def setUp(self):
         for destino in ('motor.ia.json_de', 'motor.ia._groq', 'motor.saber.titulares', 'motor.saber.wikipedia'):

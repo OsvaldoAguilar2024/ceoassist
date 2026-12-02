@@ -101,7 +101,17 @@ class ContactoForm(Estilo, forms.ModelForm):
         model = Contacto
         fields = ['nombre', 'relacion', 'cumpleanos', 'telefono', 'apodos', 'notas']
         labels = {'relacion': 'Quién es (tu hermano, tu socia…)', 'telefono': 'Celular (opcional)', 'apodos': 'Otros nombres con que le dices'}
-        widgets = {'cumpleanos': forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'), 'notas': forms.Textarea(attrs={'rows': 3})}
+        widgets = {'telefono': forms.TextInput(attrs={'type': 'tel', 'inputmode': 'tel', 'autocomplete': 'off'}),
+                   'cumpleanos': forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'), 'notas': forms.Textarea(attrs={'rows': 3})}
+
+
+class ContactoRapidoForm(Estilo, forms.ModelForm):
+    """Para guardar de afán: solo nombre, celular y una nota. Después se pasa a contacto normal desde su ficha."""
+    class Meta:
+        model = Contacto
+        fields = ['nombre', 'telefono', 'notas']
+        labels = {'nombre': 'Nombre (o como lo recuerdes)', 'telefono': 'Celular', 'notas': 'Nota (quién es, para qué trabajo, dónde lo conociste)'}
+        widgets = {'telefono': forms.TextInput(attrs={'type': 'tel', 'inputmode': 'tel', 'autocomplete': 'off'}), 'notas': forms.Textarea(attrs={'rows': 3})}
 
 
 class CosaForm(Estilo, forms.ModelForm):
