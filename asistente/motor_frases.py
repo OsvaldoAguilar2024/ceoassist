@@ -26,6 +26,18 @@ PISTA_FECHA = re.compile(r'\b(quincena|semana|mes|antes de|despues de|proxim\w*|
                          r'cuando|apenas|primeros dias|ultimos dias|inicio de|principio de|mitad de)\b')
 
 
+# Nombre de una pantalla pegado al inicio ("Personas, ¿cuándo es mi próxima cita?"): no es parte de lo que se pide
+ETIQUETA_PANTALLA = re.compile(r'^\s*(?:mi |mis |el |la )?(?:personas|pendientes|tareas|pagos|citas|agenda|cumplea[ñn]os|bienestar|medicamentos|medicinas|'
+                               r'descubrimientos|memoria|inicio|asistente|ajustes|contactos)\s*[,:;\-–—]\s*(?=\S)', re.I)
+
+
+def quitar_etiqueta(frase):
+    """Quita el nombre de la pantalla del inicio, solo si va separado con coma/dos puntos y lo que sigue es una frase completa."""
+    m = ETIQUETA_PANTALLA.match(frase)
+    resto = frase[m.end():] if m else frase
+    return resto if m and len(resto.split()) >= 2 else frase
+
+
 def _limpiar_titulo(original, tramos):
     t = list(original)
     for a, b in tramos:
@@ -146,7 +158,7 @@ def entender(usuario, frase, ahora=None):
     from organizar.models import zona
     tz = zona(usuario)
     ahora = timezone.localtime(ahora or timezone.now(), tz).replace(tzinfo=None, second=0, microsecond=0)
-    frase = (frase or '').strip()[:600]
+    frase = quitar_etiqueta((frase or '').strip()[:600]).strip()
     if not frase:
         return {'accion': 'no_entendido', 'respuesta': 'No escuché nada. Intenta de nuevo.'}
     # Cambiar algo que ya está guardado ("cancela…", "pasa … al jueves", "ya pagué…"): siempre se confirma

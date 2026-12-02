@@ -47,6 +47,9 @@ TIPOS_PALABRAS = (('pago', r'\b(pago|pagos|pagar|pague|pagado|debo|deuda|deudas|
 ETIQUETA = {'medicamento': 'medicamentos', 'pago': 'pagos', 'cita': 'citas', 'cumpleanos': 'cumpleaños', 'tarea': 'tareas'}
 
 
+MEDICA = re.compile(r'^(?:medic[oa]s?|medicas|salud)$')
+MEDICOS = re.compile(r'(medic|doctor|dentista|odontolog|cardiolog|pediatr|ginecolog|dermatolog|oftalmolog|optometr|ortoped|urolog|psicolog|psiquiatr|'
+                     r'nutricion|fisioterap|terapia|laboratorio|examen|vacuna|especialista|clinica|hospital|eps|salud|control|consulta)')
 ESTRUCTURA = set(('pago pagos pagar pague pagado debo deuda deudas vence vencen vencido vencidos vencida vencidas vencimiento vencimientos cuentas facturas cuotas '
                   'tengo tener hay algo alguna algun cita citas reunion reuniones compromiso compromisos evento eventos actividad actividades recordatorio recordatorios '
                   'tarea tareas pendiente pendientes cumpleanos cumple cumples medicamento medicamentos agenda agendado programado hoy manana pasado semana mes proximo proxima '
@@ -106,8 +109,12 @@ def _agenda(usuario, t, normal, ahora):
         if f.hora and not f.hora_aproximada:
             xs = [x for x in xs if x['hora'] and x['hora'].hour == f.hora.hour]
         if extras:
-            con = [x for x in xs if any(w[:5] in sin_tildes((x['titulo'] + ' ' + ' '.join(x['personas'])).lower()) for w in extras)]
-            xs = con
+            def coincide(x, w):
+                texto = sin_tildes((x['titulo'] + ' ' + ' '.join(x['personas'])).lower())
+                if MEDICA.match(w):  # "cita médica" también es el dentista, el cardiólogo, el laboratorio…
+                    return bool(MEDICOS.search(texto))
+                return w[:5] in texto
+            xs = [x for x in xs if any(coincide(x, w) for w in extras)]
         return xs
 
     if vencidos or (faltan and solo_pagos):
