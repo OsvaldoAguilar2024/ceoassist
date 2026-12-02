@@ -74,7 +74,7 @@
     ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .15s; }
   </style>
 </head>
-<body class="{% block armazon %}armazon{% endblock %} bg-plata-50 dark:bg-gray-900 antialiased text-gray-900 dark:text-gray-100">
+<body class="{% block armazon %}armazon{% endblock %} {% block clasebody %}secundaria{% endblock %} bg-plata-50 dark:bg-gray-900 antialiased text-gray-900 dark:text-gray-100">
 {% block cuerpo %}
 <nav id="barraSuperior" class="relative z-30 w-full bg-white border-b border-plata-200 dark:bg-gray-800 dark:border-gray-700">
   <div class="px-3 py-2.5 lg:px-5 lg:pl-3">
@@ -83,13 +83,10 @@
         <button data-drawer-target="sidebar" data-drawer-toggle="sidebar" aria-controls="sidebar" type="button" class="p-2 text-gray-600 rounded-lg cursor-pointer lg:hidden hover:bg-plata-100 focus:ring-2 focus:ring-plata-200 dark:text-gray-400 dark:hover:bg-gray-700">
           <span class="sr-only">Abrir menú</span>{% include "_icono.html" with i="menu" c="w-6 h-6" %}
         </button>
-        {% block marca %}<a href="{% url 'inicio' %}" class="flex items-center ml-2 md:mr-24">
-          <img src="{% static 'marca/simbolo.png' %}" class="h-9 w-9 mr-2.5 rounded-lg" alt="">
-          <span class="self-center leading-tight">
-            <span class="block font-marca text-lg font-extrabold tracking-wide text-primary-900 dark:text-white">CEO</span>
-            <span class="block -mt-1 text-[0.625rem] font-semibold tracking-[0.28em] text-plata-600 dark:text-plata-400">ASSISTANT</span>
-          </span>
-        </a>{% endblock %}
+        {% block marca %}<a href="{% url 'inicio' %}" id="volverPagina" class="p-2 ml-1 text-gray-700 rounded-full hover:bg-plata-100 dark:text-gray-200" aria-label="Volver">{% include "_icono.html" with i="atras" c="w-6 h-6" %}</a>
+        <span id="tituloPagina" class="ml-1 font-marca titulo-barra font-extrabold text-gray-900 truncate dark:text-white"></span>
+        <script>(function () { var t = document.title.split(' · ')[0]; document.getElementById('tituloPagina').textContent = t;
+          document.getElementById('volverPagina').addEventListener('click', function (e) { try { if (history.length > 1 && document.referrer.indexOf(location.host) > -1) { e.preventDefault(); history.back(); } } catch (_) {} }); })();</script>{% endblock %}
       </div>
       <div class="relative flex items-center gap-1">
         <a href="{% url 'registro_nuevo' %}" class="hidden sm:inline-flex boton-claro">{% include "_icono.html" with i="mas" c="w-4 h-4" %} Nuevo</a>
@@ -153,16 +150,7 @@
 </div>
 
 {# Barra inferior en el celular #}
-{% block barrainferior %}<nav id="barraInferior" class="relative z-30 w-full bg-white border-t border-plata-200 lg:hidden dark:bg-gray-800 dark:border-gray-700">
-  <div class="h-16">
-  <div class="grid h-full max-w-lg grid-cols-5 mx-auto text-[0.7rem] font-medium">
-    <a href="{% url 'inicio' %}" class="inline-flex flex-col items-center justify-center {% if activo == 'inicio' %}text-primary-900 dark:text-white{% else %}text-gray-500{% endif %}">{% include "_icono.html" with i="chispa" c="w-6 h-6" %}<span class="etq-nav">Asistente</span></a>
-    <a href="{% url 'agenda' %}" class="inline-flex flex-col items-center justify-center {% if activo == 'agenda' %}text-primary-900 dark:text-white{% else %}text-gray-500{% endif %}">{% include "_icono.html" with i="calendario" c="w-6 h-6" %}<span class="etq-nav">Tiempo</span></a>
-    <a href="{% url 'inicio' %}#hablar" data-hablar class="inline-flex flex-col items-center justify-center" aria-label="Hablar"><span class="-mt-7 flex items-center justify-center w-14 h-14 rounded-full marino-degradado text-white shadow-lg ring-4 ring-white dark:ring-gray-800">{% include "_icono.html" with i="microfono" c="w-6 h-6" %}</span></a>
-    <a href="{% url 'pagos' %}" class="inline-flex flex-col items-center justify-center {% if activo == 'pagos' %}text-primary-900 dark:text-white{% else %}text-gray-500{% endif %}">{% include "_icono.html" with i="billete" c="w-6 h-6" %}<span class="etq-nav">Pagos</span></a>
-    <a href="{% url 'memoria' %}" class="inline-flex flex-col items-center justify-center {% if activo == 'memoria' %}text-primary-900 dark:text-white{% else %}text-gray-500{% endif %}">{% include "_icono.html" with i="memoria" c="w-6 h-6" %}<span class="etq-nav">Memoria</span></a>
-  </div></div>
-</nav>{% endblock %}
+{% block barrainferior %}{% endblock %}
 {% endblock %}
 <script src="{% static 'js/app.js' %}?v={{ VERSION }}"></script>
 {% block scripts %}{% endblock %}

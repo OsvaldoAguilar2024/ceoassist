@@ -135,3 +135,12 @@ html.texto-grande #resultado .sticky { position: static; }
 .logo-barra { width: min(2rem, 9vw); height: min(2rem, 9vw); }
 #barraSuperior img { width: min(2.25rem, 10vw); height: min(2.25rem, 10vw); }
 #barraInferior a > span.rounded-full { width: min(3.5rem, 16vw); height: min(3.5rem, 16vw); }
+
+/* Pantallas secundarias: el título ya va en la cabecera, así que se oculta el título grande repetido */
+.secundaria #main-content main h1 { display: none; }
+.secundaria #main-content main > div:first-child > div > p:first-child { margin-top: 0; }
+.rejilla-stats { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr)); }
+.rejilla-stats > * { min-width: 0; }
+.texto-plata { color: #fff; }
+html.texto-grande #main-content li.flex { flex-wrap: wrap; }
+html.texto-grande #main-content li > .flex-1 { min-width: 9rem; }
