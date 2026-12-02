@@ -38,6 +38,14 @@
         document.documentElement.classList.toggle('texto-enorme', px >= 24);
       }
       letra();
+      // App instalada: la ventana del documento no debe moverse nunca (el desplazamiento es solo el de #main-content);
+      // si iOS la corre al enfocar un campo o cerrar el teclado, la cabecera se sube bajo la barra de estado. Se vuelve a su sitio.
+      if (window.matchMedia && matchMedia('(display-mode: standalone)').matches || navigator.standalone) {
+        var volver = function () { if (window.scrollY || document.documentElement.scrollTop || document.body.scrollTop) { window.scrollTo(0, 0); document.documentElement.scrollTop = 0; document.body.scrollTop = 0; } };
+        addEventListener('scroll', volver, { passive: true });
+        document.addEventListener('focusout', function () { setTimeout(volver, 50); setTimeout(volver, 350); });
+        if (window.visualViewport) visualViewport.addEventListener('resize', volver);
+      }
     })();
     window.CEO = { prefijo: '{{ PREFIJO }}', csrf: '{{ csrf_token }}' };
   </script>

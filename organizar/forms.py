@@ -38,15 +38,12 @@ class RegistroForm(Estilo, forms.ModelForm):
 
     class Meta:
         model = Registro
-        fields = ['tipo', 'titulo', 'fecha', 'hora', 'repeticion', 'aviso_antes', 'avisar', 'monto', 'fecha_limite', 'personas', 'nota']
-        widgets = {'fecha_limite': forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'), 'nota': forms.Textarea(attrs={'rows': 3}),
-                   'personas': forms.CheckboxSelectMultiple}
+        fields = ['tipo', 'titulo', 'fecha', 'hora', 'repeticion', 'aviso_antes', 'avisar', 'monto', 'fecha_limite', 'nota']
+        widgets = {'fecha_limite': forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'), 'nota': forms.Textarea(attrs={'rows': 3})}
 
     def __init__(self, *a, usuario=None, **k):
         super().__init__(*a, **k)
         self.usuario = usuario
-        self.fields['personas'].queryset = Contacto.objects.filter(usuario=usuario)
-        self.fields['personas'].required = False
         r = self.instance
         if r and r.repeticion and r.repeticion not in dict(REPETICIONES):
             self.fields['repeticion'].choices = REPETICIONES + [(r.repeticion, rrule_en_palabras(r.repeticion).capitalize())]

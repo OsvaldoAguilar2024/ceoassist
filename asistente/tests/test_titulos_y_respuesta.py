@@ -54,28 +54,24 @@ class RespuestaNatural(TestCase):
         self.assertEqual(r['respuesta'], 'Tu próxima cita es el viernes 4 de diciembre a la 1:00 p. m. (Cita médica).')
 
 
-class FormularioCasillas(TestCase):
-    def test_personas_y_avisar_usan_casilla_fresca(self):
-        from organizar.models import Contacto
-        u = get_user_model().objects.create_user('f@x.co', 'x12345678zz')
-        Contacto.objects.create(usuario=u, nombre='Arturo')
-        Contacto.objects.create(usuario=u, nombre='One Software')
-        self.client.force_login(u)
+class FormularioSinPersonas(TestCase):
+    def test_no_hay_lista_de_contactos_y_el_vinculo_se_conserva(self):
         from django.urls import reverse
-        html = ''
-        for nombre in ('registro_nuevo', 'cita_nueva', 'nueva'):
-            try:
-                html = self.client.get(reverse(nombre)).content.decode()
-                break
-            except Exception:
-                continue
-        if not html:
-            from organizar.forms import RegistroForm
-            from django.template.loader import render_to_string
-            html = render_to_string('app/form.html', {'form': RegistroForm(usuario=u), 'titulo': 'Cita', 'request': None})
-        self.assertIn('lista-casillas', html)
-        self.assertEqual(html.count('class="casilla"'), 3)  # Arturo, One Software y "Avisar en el celular"
-        self.assertIn('id="rotulo-personas"', html)
+        from organizar.models import Contacto, Registro
+        u = get_user_model().objects.create_user('f@x.co', 'x12345678zz')
+        c = Contacto.objects.create(usuario=u, nombre='Arturo')
+        Contacto.objects.create(usuario=u, nombre='One Software')
+        r = Registro.objects.create(usuario=u, tipo='cita', titulo='Cita con Arturo', inicio=datetime(2026, 12, 4, 13, 0, tzinfo=BOG))
+        r.personas.add(c)
+        self.client.force_login(u)
+        html = self.client.get(reverse('registro', args=[r.pk])).content.decode()
+        self.assertNotIn('One Software', html)
+        self.assertNotIn('name="personas"', html)
+        self.assertEqual(html.count('class="casilla"'), 1)  # solo "Avisar en el celular"
+        resp = self.client.post(reverse('registro', args=[r.pk]), {'tipo': 'cita', 'titulo': 'Cita con Arturo', 'fecha': '2026-12-05', 'hora': '10:00', 'aviso_antes': 60, 'avisar': 'on'})
+        self.assertEqual(resp.status_code, 302)
+        r.refresh_from_db()
+        self.assertEqual(list(r.personas.all()), [c])  # editar no desvincula a nadie
 
 
 class MigracionTitulos(TestCase):
