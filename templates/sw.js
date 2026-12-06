@@ -1,4 +1,4 @@
-// Service worker de CEO Assistant (base: el de AcompañApp): guarda lo básico para abrir sin internet y recibe los avisos.
+// Service worker de MiAliada (base: el de AcompañApp): guarda lo básico para abrir sin internet y recibe los avisos.
 const CACHE = 'ceo-{{ VERSION }}';
 const P = '{{ PREFIJO }}';
 const BASICOS = [P + '/static/css/app.css', P + '/static/js/app.js', P + '/static/marca/simbolo.png', P + '/static/marca/icono-192.png'];
@@ -26,7 +26,7 @@ self.addEventListener('fetch', (e) => {
 self.addEventListener('push', (event) => {
   let d = {};
   try { d = event.data ? event.data.json() : {}; } catch (_) { d = { texto: event.data && event.data.text() }; }
-  event.waitUntil(self.registration.showNotification(d.titulo || 'CEO Assistant', {
+  event.waitUntil(self.registration.showNotification(d.titulo || 'MiAliada', {
     body: d.texto || 'Tienes un recordatorio', icon: P + '/static/marca/icono-192.png', badge: P + '/static/marca/icono-192.png',
     tag: d.tag || 'ceo', data: { url: d.url || P + '/' },
   }));

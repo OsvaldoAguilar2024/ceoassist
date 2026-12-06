@@ -3,19 +3,19 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>{% block titulo %}{{ NOMBRE_APP }}{% endblock %} · CEO Assistant</title>
-  <meta name="description" content="Tu vida también merece una asistente personal.">
-  <meta name="theme-color" content="#EDF5F1">
+  <title>{% block titulo %}{{ NOMBRE_APP }}{% endblock %} · {{ NOMBRE_APP }}</title>
+  <meta name="description" content="MiAliada: Tu asistente inteligente. Tú me lo cuentas, yo lo recuerdo y te ayudo a organizarlo.">
+  <meta name="theme-color" content="#FFFFFF">
   <link rel="icon" type="image/png" href="{% static 'marca/favicon.png' %}">
   <link rel="apple-touch-icon" href="{% static 'marca/apple-touch-icon.png' %}">
   <link rel="manifest" href="{{ PREFIJO }}/manifest.webmanifest">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="CEO Assistant">
+  <meta name="apple-mobile-web-app-title" content="MiAliada">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   {# Las fuentes no frenan la página: se pinta de una vez y la letra se cambia cuando llega #}
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="{% static 'css/app.css' %}?v={{ VERSION }}">
   <script>
     // Modo oscuro (igual que flowbite-admin-dashboard)
@@ -73,7 +73,7 @@
     }
     /* Lo que iOS pinta fuera de la página (esa franja, el rebote) toma el color de la barra de abajo, no el del fondo. */
     html { background: #fff; }
-    html.dark { background: #07201e; }
+    html.dark { background: #0a1f19; }
     #hablar, #resultado { scroll-margin-top: 12px; }
     /* Cambio de pantalla suave (Safari 18.2+, Chrome): la página nueva entra sin el parpadeo blanco */
     @view-transition { navigation: auto; }

@@ -1,5 +1,5 @@
-/* CEO Assistant: Tailwind 4 + Flowbite (misma base de themesberg/flowbite-admin-dashboard). Tema "Fresca":
-   verde azulado #0F766E, coral #E8512B, fondo menta, esquinas muy redondeadas. */
+/* MiAliada: Tailwind 4 + Flowbite (misma base de themesberg/flowbite-admin-dashboard). Tema "Fresca" con la marca MiAliada:
+   verde #0B5D46, dorado #F4B400 (solo acento), crema #FFF7E6, terracota #E07A5F, esquinas muy redondeadas. */
 @import "tailwindcss";
 @plugin "flowbite/plugin";
 
@@ -10,31 +10,38 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-    --color-primary-50: #effaf7;
-    --color-primary-100: #d3f1ea;
-    --color-primary-200: #a8e2d6;
-    --color-primary-300: #6fcbbb;
-    --color-primary-400: #3aae9d;
-    --color-primary-500: #1b9181;
-    --color-primary-600: #0f766e;
-    --color-primary-700: #0e625c;
-    --color-primary-800: #0f4f4b;
-    --color-primary-900: #0f766e;
-    --color-primary-950: #0b3f3c;
+    /* Verde MiAliada #0B5D46 */
+    --color-primary-50: #edf6f2;
+    --color-primary-100: #d4e9e0;
+    --color-primary-200: #a9d3c1;
+    --color-primary-300: #78b8a0;
+    --color-primary-400: #3f9677;
+    --color-primary-500: #167a5d;
+    --color-primary-600: #0b5d46;
+    --color-primary-700: #094d3a;
+    --color-primary-800: #083e2f;
+    --color-primary-900: #0b5d46;
+    --color-primary-950: #052a20;
 
-    /* "plata" ahora son los neutros menta del tema */
-    --color-plata-50: #edf5f1;
-    --color-plata-100: #e3efe9;
-    --color-plata-200: #d5e5dd;
-    --color-plata-300: #bfd5ca;
-    --color-plata-400: #98b3a6;
-    --color-plata-500: #6f8a7d;
-    --color-plata-600: #55706a;
+    /* "plata" ahora son los neutros crema/beige de MiAliada */
+    --color-plata-50: #fff7e6;
+    --color-plata-100: #f5ebd9;
+    --color-plata-200: #e6dcc6;
+    --color-plata-300: #d3c8b0;
+    --color-plata-400: #a39b88;
+    --color-plata-500: #6f685a;
+    --color-plata-600: #5a5446;
 
-    --color-coral: #e8512b;
+    --color-salvia: #a8c4a2;
+    --color-terracota: #e07a5f;
+    --color-coral: #e07a5f;
+    --color-azul-suave: #4f90a6;
+    --color-lavanda: #b8a7d9;
+    /* Dorado: solo acento (líneas, brillos, bordes), nunca texto sobre crema */
+    --color-dorado: #f4b400;
 
     --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-    --font-marca: 'Montserrat', 'Inter', ui-sans-serif, system-ui, sans-serif;
+    --font-marca: 'Poppins', 'Montserrat', 'Inter', ui-sans-serif, system-ui, sans-serif;
 }
 
 @layer base {
@@ -48,8 +55,8 @@
     .boton-claro { @apply inline-flex items-center justify-center gap-2 text-primary-950 bg-white border border-plata-300 hover:bg-plata-100 focus:ring-4 focus:ring-plata-200 font-semibold rounded-full text-sm px-4 py-2 cursor-pointer dark:bg-gray-800 dark:text-white dark:border-gray-600 dark:hover:bg-gray-700; }
     .boton-peligro { @apply inline-flex items-center justify-center gap-2 text-white bg-red-700 hover:bg-red-800 focus:ring-4 focus:ring-red-300 font-semibold rounded-full text-sm px-4 py-2 cursor-pointer; }
     .etiqueta { @apply inline-flex items-center text-xs font-medium px-2.5 py-0.5 rounded-full; }
-    .plata-degradado { background: linear-gradient(135deg, #3aae9d 0%, #0f766e 100%); color: #fff; }
-    .marino-degradado { background: linear-gradient(160deg, #1b9181 0%, #0f766e 55%, #0b5a54 100%); }
+    .plata-degradado { background: linear-gradient(135deg, #3f9677 0%, #0b5d46 100%); color: #fff; }
+    .marino-degradado { background: linear-gradient(160deg, #167a5d 0%, #0b5d46 55%, #073d2f 100%); }
     .texto-plata { color: inherit; }
 }
 
@@ -60,53 +67,53 @@
 
 /* ---------- Fresca: inicio conversacional ---------- */
 .fresca-hero { background: transparent; }
-.chip { display: inline-flex; flex: none; align-items: center; padding: .55rem 1rem; border-radius: 9999px; background: #fff; border: 1px solid rgba(191, 213, 202, .6);
-    font-size: .9rem; font-weight: 500; color: #1f2d2a; white-space: nowrap; box-shadow: 0 1px 2px rgba(15, 118, 110, .06); cursor: pointer; }
-.chip:active { background: #d3f1ea; }
+.chip { display: inline-flex; flex: none; align-items: center; padding: .55rem 1rem; border-radius: 9999px; background: #fff; border: 1px solid rgba(168, 196, 162, .6);
+    font-size: .9rem; font-weight: 500; color: #1f2d28; white-space: nowrap; box-shadow: 0 1px 2px rgba(11, 93, 70, .06); cursor: pointer; }
+.chip:active { background: #d4e9e0; }
 .cinta { display: flex; gap: .5rem; overflow-x: auto; scrollbar-width: none; margin: .75rem -1rem 0; padding: .25rem 1rem; }
 .cinta::-webkit-scrollbar { display: none; }
-.boton-tarea { display: flex; align-items: center; gap: .6rem; padding: .7rem; min-height: 4.6rem; min-width: 0; border-radius: 1.5rem; background: #fff; border: 1px solid rgba(191, 213, 202, .6);
-    box-shadow: 0 1px 3px rgba(15, 118, 110, .07); text-align: left; transition: transform .12s; }
+.boton-tarea { display: flex; align-items: center; gap: .6rem; padding: .7rem; min-height: 4.6rem; min-width: 0; border-radius: 1.5rem; background: #fff; border: 1px solid rgba(168, 196, 162, .6);
+    box-shadow: 0 1px 3px rgba(11, 93, 70, .07); text-align: left; transition: transform .12s; }
 .boton-tarea:active { transform: scale(.97); }
 .boton-tarea .ic { display: flex; flex: none; align-items: center; justify-content: center; width: 2.6rem; height: 2.6rem; border-radius: .9rem; }
 .boton-tarea > span:last-child { min-width: 0; }
-.boton-tarea b { display: block; font-size: .85rem; line-height: 1.15; font-weight: 700; color: #14211f; }
-.boton-tarea small { display: block; margin-top: .15rem; font-size: .75rem; line-height: 1.2; color: #55706a; }
-.t-verde .ic { background: #d3f1ea; color: #0f766e; } .t-coral .ic { background: #fde3da; color: #e8512b; }
-.t-ambar .ic { background: #fdebcf; color: #d97706; } .t-verdeclaro .ic { background: #d8f3e0; color: #16a34a; }
-.t-violeta .ic { background: #f6dcf9; color: #a21caf; } .t-azul .ic { background: #dde5fb; color: #4f46e5; }
-.caja-chat { display: flex; align-items: center; gap: .5rem; padding: .4rem .4rem .4rem 1.1rem; border-radius: 9999px; background: #fff; border: 1px solid rgba(191, 213, 202, .8);
-    box-shadow: 0 4px 16px rgba(15, 118, 110, .1); }
-.caja-chat:focus-within { border-color: #0f766e; }
+.boton-tarea b { display: block; font-size: .85rem; line-height: 1.15; font-weight: 700; color: #1f2d28; }
+.boton-tarea small { display: block; margin-top: .15rem; font-size: .75rem; line-height: 1.2; color: #5b6b64; }
+.t-verde .ic { background: #d4e9e0; color: #0b5d46; } .t-coral .ic { background: #fbe3db; color: #c4573b; }
+.t-ambar .ic { background: #fdf0c2; color: #8a6500; } .t-verdeclaro .ic { background: #e3eede; color: #4a774a; }
+.t-violeta .ic { background: #ebe5f6; color: #6b56a8; } .t-azul .ic { background: #d9e8ee; color: #2f6f86; }
+.caja-chat { display: flex; align-items: center; gap: .5rem; padding: .4rem .4rem .4rem 1.1rem; border-radius: 9999px; background: #fff; border: 1px solid rgba(168, 196, 162, .8);
+    box-shadow: 0 4px 16px rgba(11, 93, 70, .1); }
+.caja-chat:focus-within { border-color: #0b5d46; }
 .mic-grande { display: flex; align-items: center; justify-content: center; width: 3.1rem; height: 3.1rem; flex: none; border-radius: 9999px; color: #fff; cursor: pointer;
-    background: #0f766e; box-shadow: 0 4px 12px rgba(15, 118, 110, .35); transition: transform .15s; }
+    background: #0b5d46; box-shadow: 0 4px 12px rgba(11, 93, 70, .35); transition: transform .15s; }
 .mic-grande:active { transform: scale(.94); }
-.mic-grande.animate-pulse { background: #dc2626; }
-.btn-camara { display: flex; align-items: center; justify-content: center; width: 2.6rem; height: 2.6rem; flex: none; border-radius: 9999px; background: #e3efe9; color: #0f4f4b; cursor: pointer; }
+.mic-grande.animate-pulse { background: #e07a5f; }
+.btn-camara { display: flex; align-items: center; justify-content: center; width: 2.6rem; height: 2.6rem; flex: none; border-radius: 9999px; background: #f5ebd9; color: #083e2f; cursor: pointer; }
 /* Respuesta de la asistente: tarjeta blanca a la izquierda, como un mensaje */
-#resultado > div { background: #fff; border: 1px solid rgba(191, 213, 202, .7) !important; border-radius: 1.5rem; border-top-left-radius: .5rem; box-shadow: 0 1px 3px rgba(15, 118, 110, .07); max-width: 100%; }
+#resultado > div { background: #fff; border: 1px solid rgba(168, 196, 162, .7) !important; border-radius: 1.5rem; border-top-left-radius: .5rem; box-shadow: 0 1px 3px rgba(11, 93, 70, .07); max-width: 100%; }
 .dark #resultado > div { background: rgba(255, 255, 255, .06); }
 .chip { padding: .45rem .85rem; font-size: .82rem; }
 
 /* ---------- Modo oscuro (opcional, con el botón de la luna): verde azulado muy oscuro ---------- */
 .dark {
-    --color-gray-950: #04100f;
-    --color-gray-900: #07201e;
-    --color-gray-800: #0c302d;
-    --color-gray-700: #174541;
-    --color-gray-600: #245b56;
-    --color-gray-500: #8fb0aa;
-    --color-gray-400: #aac6c1;
-    --color-gray-300: #cfe3df;
+    --color-gray-950: #050f0c;
+    --color-gray-900: #0a1f19;
+    --color-gray-800: #0f2d24;
+    --color-gray-700: #1d443a;
+    --color-gray-600: #2b5b4e;
+    --color-gray-500: #7d9c78;
+    --color-gray-400: #b6cdbd;
+    --color-gray-300: #dbe9de;
 }
-.dark .tarjeta, .dark .boton-tarea { background: rgba(255, 255, 255, .05); border-color: rgba(150, 200, 190, .2); box-shadow: none; }
-.dark .boton-tarea b { color: #fff; } .dark .boton-tarea small { color: #aac6c1; }
-.dark .chip { background: rgba(255, 255, 255, .06); color: #e3efe9; border-color: rgba(150, 200, 190, .25); }
-.dark .caja-chat { background: rgba(255, 255, 255, .06); border-color: rgba(150, 200, 190, .3); }
-.dark #barraSuperior, .dark #barraInferior { background: rgba(7, 32, 30, .95); border-color: rgba(150, 200, 190, .16); }
-.dark .btn-camara { background: rgba(255, 255, 255, .1); color: #e3efe9; }
-.dark .boton { background: #1b9181; }
-.dark .text-primary-800 { color: #a8e2d6; } .dark .bg-primary-50 { background-color: rgba(255, 255, 255, .08); }
+.dark .tarjeta, .dark .boton-tarea { background: rgba(255, 255, 255, .05); border-color: rgba(168, 196, 162, .2); box-shadow: none; }
+.dark .boton-tarea b { color: #fff; } .dark .boton-tarea small { color: #b6cdbd; }
+.dark .chip { background: rgba(255, 255, 255, .06); color: #f5ebd9; border-color: rgba(168, 196, 162, .25); }
+.dark .caja-chat { background: rgba(255, 255, 255, .06); border-color: rgba(168, 196, 162, .3); }
+.dark #barraSuperior, .dark #barraInferior { background: rgba(10, 31, 25, .95); border-color: rgba(168, 196, 162, .16); }
+.dark .btn-camara { background: rgba(255, 255, 255, .1); color: #f5ebd9; }
+.dark .boton { background: #167a5d; }
+.dark .text-primary-800 { color: #a9d3c1; } .dark .bg-primary-50 { background-color: rgba(255, 255, 255, .08); }
 
 /* ---------- Letra grande (Tamaño de texto del iPhone) ----------
    La página toma el tamaño de texto del sistema (Dynamic Type) y todo se mide en rem, así que crece parejo.
@@ -124,7 +131,7 @@ body { overflow-wrap: break-word; }
 html.texto-enorme .etq-nav { display: none; }
 
 /* Con letra grande los títulos y los botones redondos crecen con tope, para que quede espacio de pantalla */
-.titular { font-size: min(1.45rem, 7vw); font-weight: 800; }
+.titular { font-size: min(1.45rem, 7vw); font-weight: 600; }
 .titulo-barra { font-size: min(1.125rem, 5vw); }
 .mic-grande { width: min(3.1rem, 15vw); height: min(3.1rem, 15vw); }
 .btn-camara { width: min(2.6rem, 13vw); height: min(2.6rem, 13vw); }
@@ -146,39 +153,45 @@ html.texto-grande #main-content li.flex { flex-wrap: wrap; }
 html.texto-grande #main-content li > .flex-1 { min-width: 9rem; }
 
 /* Casillas de los formularios: verde azulado de Fresca, grandes para el dedo (en iPhone salían azules y diminutas) */
-.casilla { color: #0f766e; -webkit-appearance: none; appearance: none; flex: none; width: 1.6rem; height: 1.6rem; margin: 0; border: 2px solid #8fb0aa; border-radius: .5rem; background: #fff; display: inline-grid; place-content: center; cursor: pointer; }
-.casilla:checked { background-color: #0f766e; border-color: #0f766e; }
-.casilla:focus-visible { outline: 3px solid rgba(15, 118, 110, .35); outline-offset: 2px; }
+.casilla { color: #0b5d46; -webkit-appearance: none; appearance: none; flex: none; width: 1.6rem; height: 1.6rem; margin: 0; border: 2px solid #7d9c78; border-radius: .5rem; background: #fff; display: inline-grid; place-content: center; cursor: pointer; }
+.casilla:checked { background-color: #0b5d46; border-color: #0b5d46; }
+.casilla:focus-visible { outline: 3px solid rgba(11, 93, 70, .35); outline-offset: 2px; }
 .fila-casilla { display: flex; align-items: center; gap: .75rem; min-height: 3rem; padding: .35rem .75rem; border-radius: .9rem; cursor: pointer; font-size: 1rem; font-weight: 500; }
 .lista-casillas { display: flex; flex-direction: column; gap: .35rem; }
-.lista-casillas .fila-casilla { border: 1px solid rgba(191, 213, 202, .9); background: #f7fbf9; }
-.lista-casillas .fila-casilla:has(:checked) { border-color: #0f766e; background: #e3f3ee; }
-.dark .casilla { background: transparent; border-color: #aac6c1; }
-.dark .lista-casillas .fila-casilla { background: rgba(255, 255, 255, .05); border-color: rgba(150, 200, 190, .3); }
-.dark .lista-casillas .fila-casilla:has(:checked) { background: rgba(15, 118, 110, .3); }
+.lista-casillas .fila-casilla { border: 1px solid rgba(168, 196, 162, .9); background: #fffbf2; }
+.lista-casillas .fila-casilla:has(:checked) { border-color: #0b5d46; background: #e6efe2; }
+.dark .casilla { background: transparent; border-color: #b6cdbd; }
+.dark .lista-casillas .fila-casilla { background: rgba(255, 255, 255, .05); border-color: rgba(168, 196, 162, .3); }
+.dark .lista-casillas .fila-casilla:has(:checked) { background: rgba(11, 93, 70, .3); }
 /* Casillas: gana a la regla azul de los formularios de Flowbite */
-.casilla:checked, input[type="checkbox"].casilla:checked { background-color: #0f766e !important; border-color: #0f766e !important; }
+.casilla:checked, input[type="checkbox"].casilla:checked { background-color: #0b5d46 !important; border-color: #0b5d46 !important; }
 .casilla:focus, input[type="checkbox"].casilla:focus { box-shadow: none !important; outline: none; }
-.casilla:focus-visible { outline: 3px solid rgba(15, 118, 110, .35) !important; outline-offset: 2px; }
+.casilla:focus-visible { outline: 3px solid rgba(11, 93, 70, .35) !important; outline-offset: 2px; }
 .fila-casilla:not(.lista-casillas .fila-casilla) { padding-left: 0; }
 .casilla:checked { background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 16 12'%3e%3cpath stroke='white' stroke-linecap='round' stroke-linejoin='round' stroke-width='3' d='M1 5.917 5.724 10.5 15 1.5'/%3e%3c/svg%3e"); background-position: 50%; background-repeat: no-repeat; background-size: 65% 65%; }
 
 /* Botón "Léeme esto" sobre la caja de texto + menú de 2 opciones (la cámara sola no se entendía) */
-.chip-foto { display: inline-flex; align-items: center; gap: .5rem; min-height: 2.75rem; padding: .35rem .9rem .35rem .75rem; border-radius: 9999px; background: #e3efe9; color: #0f4f4b; font-weight: 700; font-size: .95rem; cursor: pointer; border: 1px solid rgba(15, 118, 110, .25); }
-.chip-foto small { font-weight: 600; font-size: .7rem; padding: .1rem .45rem; border-radius: 9999px; background: #fff; color: #0f766e; }
+.chip-foto { display: inline-flex; align-items: center; gap: .5rem; min-height: 2.75rem; padding: .35rem .9rem .35rem .75rem; border-radius: 9999px; background: #f5ebd9; color: #083e2f; font-weight: 700; font-size: .95rem; cursor: pointer; border: 1px solid rgba(11, 93, 70, .25); }
+.chip-foto small { font-weight: 600; font-size: .7rem; padding: .1rem .45rem; border-radius: 9999px; background: #fff; color: #0b5d46; }
 .chip-foto:active { transform: scale(.97); }
-.menu-foto { position: absolute; left: 0; bottom: calc(100% + .4rem); z-index: 40; width: min(22rem, calc(100vw - 1.5rem)); display: flex; flex-direction: column; gap: .35rem; padding: .5rem; border-radius: 1.25rem; background: #fff; border: 1px solid rgba(191, 213, 202, .9); box-shadow: 0 10px 30px rgba(15, 118, 110, .22); }
+.menu-foto { position: absolute; left: 0; bottom: calc(100% + .4rem); z-index: 40; width: min(22rem, calc(100vw - 1.5rem)); display: flex; flex-direction: column; gap: .35rem; padding: .5rem; border-radius: 1.25rem; background: #fff; border: 1px solid rgba(168, 196, 162, .9); box-shadow: 0 10px 30px rgba(11, 93, 70, .22); }
 .menu-foto.hidden { display: none; }
-.menu-foto button { display: block; width: 100%; text-align: left; padding: .75rem .9rem; border-radius: .9rem; background: #f7fbf9; min-height: 3.25rem; }
-.menu-foto button:active, .menu-foto button:hover { background: #e3f3ee; }
-.menu-foto b { display: block; font-size: 1rem; line-height: 1.2; color: #14211f; }
-.menu-foto small { display: block; margin-top: .2rem; font-size: .8rem; line-height: 1.25; color: #55706a; }
+.menu-foto button { display: block; width: 100%; text-align: left; padding: .75rem .9rem; border-radius: .9rem; background: #fffbf2; min-height: 3.25rem; }
+.menu-foto button:active, .menu-foto button:hover { background: #e6efe2; }
+.menu-foto b { display: block; font-size: 1rem; line-height: 1.2; color: #1f2d28; }
+.menu-foto small { display: block; margin-top: .2rem; font-size: .8rem; line-height: 1.25; color: #5b6b64; }
 html.texto-enorme .chip-foto small { display: none; }
-.dark .chip-foto { background: rgba(255, 255, 255, .1); color: #e3efe9; }
-.dark .menu-foto { background: #0c302d; border-color: rgba(150, 200, 190, .3); }
+.dark .chip-foto { background: rgba(255, 255, 255, .1); color: #f5ebd9; }
+.dark .menu-foto { background: #0f2d24; border-color: rgba(168, 196, 162, .3); }
 .dark .menu-foto button { background: rgba(255, 255, 255, .06); }
 .dark .menu-foto b { color: #fff; }
 
 /* Ejemplo en la barra: si no cabe con letra grande, termina en puntos suspensivos en vez de cortarse */
 .caja-chat input{text-overflow:ellipsis}
 .caja-chat input::placeholder{font-size:.88em}
+
+/* Marca MiAliada: títulos en Poppins SemiBold (gana a font-extrabold de las plantillas) */
+h1, h2, h3, .font-marca, .titular, .titulo-barra { font-weight: 600 !important; }
+/* Dorado solo como acento: filo bajo la barra de arriba y anillo del micrófono */
+#barraSuperior { border-bottom: 2px solid rgba(244, 180, 0, .55); }
+.mic-grande { box-shadow: 0 0 0 3px rgba(244, 180, 0, .55), 0 4px 12px rgba(11, 93, 70, .35); }
