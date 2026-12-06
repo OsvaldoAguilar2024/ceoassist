@@ -135,7 +135,7 @@ VAPID_PUBLIC_KEY = os.environ.get('VAPID_PUBLIC_KEY', '')
 VAPID_PRIVATE_KEY = os.environ.get('VAPID_PRIVATE_KEY', '')
 # Correos del servidor (Resend). La clave la pone Osvaldo en Railway → Variables.
 RESEND_API_KEY = os.environ.get('RESEND_API_KEY', '')
-CORREO_DESDE = os.environ.get('CORREO_DESDE', 'CEO Assistant <hola@oatech.com.co>')
+CORREO_DESDE = os.environ.get('CORREO_DESDE', 'MiAliada <hola@oatech.com.co>')
 CORREO_EQUIPO = os.environ.get('CORREO_EQUIPO', 'hola@oatech.com.co')
 VAPID_SUBJECT = os.environ.get('VAPID_SUBJECT', 'mailto:hola@oatech.com.co')
 

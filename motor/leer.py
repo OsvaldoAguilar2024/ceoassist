@@ -1,4 +1,4 @@
-"""'Léeme esto': la persona toma una foto (etiqueta, factura, carta, menú, letra pequeña) y CEO Assistant se la lee en voz alta.
+"""'Léeme esto': la persona toma una foto (etiqueta, factura, carta, menú, letra pequeña) y MiAliada se la lee en voz alta.
 Copiado de AcompañApp (nucleo/leer.py). La foto se manda a la IA de Groq solo para leerla; no se guarda."""
 import base64
 import json
@@ -17,7 +17,7 @@ log = logging.getLogger(__name__)
 MAX_BYTES = 4 * 1024 * 1024
 VISION = ['qwen/qwen3.8-27b', 'meta-llama/llama-4-scout-17b-16e-instruct', 'meta-llama/llama-4-maverick-17b-128e-instruct']  # los que leen imágenes en Groq
 
-INSTRUCCIONES = """Eres el lector de CEO Assistant. Un usuario en Colombia te muestra una foto de algo que le cuesta leer (letra pequeña).
+INSTRUCCIONES = """Eres el lector de MiAliada. Un usuario en Colombia te muestra una foto de algo que le cuesta leer (letra pequeña).
 Responde en español, en texto plano para leer en voz alta: sin asteriscos, sin viñetas, sin markdown. Trátalo de tú.
 Primero di en una frase qué es (por ejemplo: "Es una factura de la luz."). Luego lee lo importante tal como aparece:
 - Medicamento: nombre, concentración, cómo se toma y advertencias. Nunca cambies ni sugieras dosis.
@@ -84,7 +84,7 @@ def leer(request):
     return JsonResponse({'texto': texto})
 
 
-LUGAR = """Eres el asistente de CEO Assistant. Te muestran una captura de pantalla (casi siempre de Instagram, TikTok, Google Maps o una página web)
+LUGAR = """Eres el asistente de MiAliada. Te muestran una captura de pantalla (casi siempre de Instagram, TikTok, Google Maps o una página web)
 de un lugar que la persona quiere recordar: un restaurante, café, bar, hotel, tienda, plan o evento en Colombia.
 Responde SOLO un objeto JSON con estas claves (cadena vacía si no se ve; no inventes):
 {"nombre": "", "categoria": "restaurante|viaje|evento|compra|otro", "direccion": "", "ciudad": "", "instagram": "@cuenta o vacío",

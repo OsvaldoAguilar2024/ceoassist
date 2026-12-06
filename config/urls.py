@@ -8,8 +8,8 @@ from django.views.generic import RedirectView
 from organizar import api, views
 from motor import leer
 
-admin.site.site_header = 'CEO Assistant · equipo'
-admin.site.site_title = 'CEO Assistant'
+admin.site.site_header = 'MiAliada · equipo'
+admin.site.site_title = 'MiAliada'
 
 app = [
     path('', views.inicio, name='inicio'),

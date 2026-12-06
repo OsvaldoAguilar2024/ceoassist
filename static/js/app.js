@@ -67,7 +67,7 @@
     const esIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
     const instalada = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
     if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
-      estado.textContent = esIOS && !instalada ? 'En iPhone primero agrégala a la pantalla de inicio: Compartir → "Agregar a inicio". Después abre CEO Assistant desde ese ícono y toca este botón.' : 'Este navegador no permite avisos. Prueba con Chrome o Safari actualizado.';
+      estado.textContent = esIOS && !instalada ? 'En iPhone primero agrégala a la pantalla de inicio: Compartir → "Agregar a inicio". Después abre MiAliada desde ese ícono y toca este botón.' : 'Este navegador no permite avisos. Prueba con Chrome o Safari actualizado.';
       return;
     }
     try {
@@ -414,7 +414,7 @@
       <div class="mb-2">${sello('guardar')}</div>
       <div class="flex items-center gap-3 mb-3"><img src="${P}/static/marca/simbolo.png" class="w-8 h-8 rounded-lg" alt=""><h3 class="text-lg font-bold">Esto entendí. ¿Lo guardo?</h3></div>
       <div class="space-y-3">${tarjetas}</div>
-      ${salud ? `<label class="flex items-start gap-3 mt-3 text-sm cursor-pointer text-gray-600 dark:text-gray-300"><input type="checkbox" id="autorizoSalud" class="casilla"> <span>Autorizo a CEO Assistant a guardar este dato de salud para recordármelo (Ley 1581). No se envía a ninguna IA.</span></label>` : ''}
+      ${salud ? `<label class="flex items-start gap-3 mt-3 text-sm cursor-pointer text-gray-600 dark:text-gray-300"><input type="checkbox" id="autorizoSalud" class="casilla"> <span>Autorizo a MiAliada a guardar este dato de salud para recordármelo (Ley 1581). No se envía a ninguna IA.</span></label>` : ''}
       <div class="${BOTONES}">
         <button type="button" class="boton" id="guardarBorrador">Sí, guardar</button>
         <button type="button" class="boton-claro" id="cancelarBorrador">Cancelar</button>

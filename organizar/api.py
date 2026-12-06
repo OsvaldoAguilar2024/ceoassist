@@ -231,7 +231,7 @@ def suscripcion(request):
 def probar_aviso(request):
     from .avisos import enviar
     from django.conf import settings
-    r = enviar(request.user, {'titulo': 'CEO Assistant', 'texto': '¡Listo! Así te llegarán los recordatorios.', 'url': settings.PREFIJO + '/', 'tag': 'prueba'})
+    r = enviar(request.user, {'titulo': 'MiAliada', 'texto': '¡Listo! Así te llegarán los recordatorios.', 'url': settings.PREFIJO + '/', 'tag': 'prueba'})
     return JsonResponse({'resultado': r})
 
 
