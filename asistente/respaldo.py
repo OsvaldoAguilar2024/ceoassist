@@ -106,3 +106,30 @@ def completar_con_ia(usuario, b, ahora):
     from .motor_frases import completar
     nuevo['aviso_antes'] = nuevo.get('aviso_antes') if nuevo.get('aviso_antes') else None
     return completar(nuevo)
+
+
+def concepto_con_ia(usuario, texto):
+    """Respaldo del concepto de gasto cuando ni lo aprendido ni las palabras clave lo saben. La frase sale enmascarada (sin nombres ni montos).
+    Devuelve la clave del concepto o '' si no hay IA, se pasó del tope o la respuesta no sirve."""
+    from .conceptos import CONCEPTOS
+    if not getattr(settings, 'GROQ_API_KEY', '') or not texto or _usos_hoy(usuario) >= settings.IA_POR_DIA:
+        return ''
+    from motor import ia
+    from motor.models import LlamadaIA
+    claves = [k for k in CONCEPTOS if k != 'otros']
+    sistema = ('Clasificas un pago personal en UN concepto de gasto. Responde SOLO JSON: {"concepto": "<clave>"}. '
+               'Claves posibles: ' + ', '.join(claves) + ', otros. Si no estás seguro, otros. Nunca inventas claves.')
+    registro = LlamadaIA(usuario=usuario, enviado=texto[:300], fuente='concepto')
+    try:
+        j = ia.json_de([{'role': 'system', 'content': sistema}, {'role': 'user', 'content': texto[:300]}])
+    except Exception as e:
+        log.warning('IA del concepto no disponible: %s', e)
+        registro.respuesta = f'error: {e}'[:500]
+        registro.save()
+        return ''
+    registro.respuesta = json.dumps(j, ensure_ascii=False)[:500]
+    registro.modelo, registro.tokens = getattr(ia.uso, 'modelo', ''), getattr(ia.uso, 'tokens', 0)
+    c = j.get('concepto') if isinstance(j, dict) else None
+    registro.valida = c in claves
+    registro.save()
+    return c if registro.valida else ''

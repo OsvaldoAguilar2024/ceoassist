@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block titulo %}Mis finanzas{% endblock %}
+{% block ejemplos %}Pagar la cena de Navidad por 300 mil del bolsillo de cenas|Pagar el regalo de mamá por 150 mil del bolsillo de regalos{% endblock %}
+{% block contenido %}
+<h1 class="mb-3 text-2xl font-extrabold text-primary-900 dark:text-white">Mis finanzas</h1>
+{% include "app/_finanzas_tabs.html" %}
+<p class="mb-4 text-sm text-gray-600 dark:text-gray-300">Un bolsillo es plata que separas para algo, por ejemplo regalos o cenas. Le pones un presupuesto y te aviso cuánto llevas gastado; te digo al 80 % y al 100 %.</p>
+<div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+  {% for t in activos %}{% include "app/_bolsillo_tarjeta.html" %}{% empty %}
+  <div class="tarjeta lg:col-span-2"><p class="text-sm text-gray-500">Aún no tienes bolsillos. Crea el primero aquí abajo, por ejemplo «Regalos» con {{ simbolo }}1.000.000.</p></div>
+  {% endfor %}
+</div>
+<form method="post" class="mt-4 tarjeta space-y-3">{% csrf_token %}
+  <h3 class="text-lg font-bold">Nuevo bolsillo</h3>
+  {% for f in form %}<div><label for="{{ f.id_for_label }}" class="block mb-1.5 text-sm font-medium">{{ f.label }} {% if f.name == 'presupuesto' %}({{ moneda }}){% endif %}</label>{{ f }}{% for e in f.errors %}<p class="mt-1 text-xs text-red-600">{{ e }}</p>{% endfor %}</div>{% endfor %}
+  <button class="boton">Crear bolsillo</button>
+</form>
+{% if archivados %}<details class="mt-4"><summary class="text-sm font-semibold cursor-pointer">Archivados ({{ archivados|length }})</summary>
+  <div class="grid grid-cols-1 gap-4 mt-3 lg:grid-cols-2">{% for t in archivados %}{% include "app/_bolsillo_tarjeta.html" %}{% endfor %}</div></details>{% endif %}
+{% endblock %}

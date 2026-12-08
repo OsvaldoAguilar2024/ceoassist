@@ -158,7 +158,7 @@ def _agenda(usuario, t, normal, ahora):
         if not xs:
             return {'accion': 'consultar', 'respuesta': f'No tienes {nombre or "cosas"} vencidos. ¡Estás al día!', 'items': []}
         total = sum(x['monto'] or 0 for x in xs)
-        cola = f' En total son {pesos(total)}.' if total and solo_pagos else ''
+        cola = f' En total son {pesos(total, usuario.moneda)}.' if total and solo_pagos else ''
         return {'accion': 'consultar', 'respuesta': f'Tienes {len(xs)} vencido{"s" if len(xs) > 1 else ""}: ' + _unir(_lista(xs)) + '.' + cola, 'items': [como_json(x) for x in xs[:8]]}
 
     if faltan:
@@ -235,11 +235,11 @@ def _agenda(usuario, t, normal, ahora):
         return {'accion': 'consultar', 'respuesta': f'No tienes nada para {cuando}. ¡Día libre!' if libre and not extras else f'No tienes nada agendado{ya} para {cuando}.', 'items': []}
     total = sum(x['monto'] or 0 for x in xs)
     if solo_pagos:
-        cola = f' En total son {pesos(total)}.' if total and len(xs) > 1 else ''
+        cola = f' En total son {pesos(total, usuario.moneda)}.' if total and len(xs) > 1 else ''
         if pide_total:
             ven = sum(1 for x in xs if x['vencido'])
             incl = f' (incluye {ven} vencido{"s" if ven > 1 else ""})' if ven else ''
-            return {'accion': 'consultar', 'respuesta': (f'Debes {pesos(total)} para {cuando}{incl}: ' if total and not extras else 'Es: ') + _unir(_lista(xs)) + '.',
+            return {'accion': 'consultar', 'respuesta': (f'Debes {pesos(total, usuario.moneda)} para {cuando}{incl}: ' if total and not extras else 'Es: ') + _unir(_lista(xs)) + '.',
                     'items': [como_json(x) for x in xs[:8]]}
         return {'accion': 'consultar', 'respuesta': f'Sí. Para {cuando} tienes {len(xs)} pago{"s" if len(xs) > 1 else ""}: ' + _unir(_lista(xs)) + '.' + cola,
                 'items': [como_json(x) for x in xs[:8]]}

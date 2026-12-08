@@ -212,8 +212,9 @@
     mostrar(`<div class="p-5 flex items-center gap-3 text-sm text-gray-500"><span class="onda text-primary-700"><span></span><span></span><span></span></span> Entendiendo…</div>`);
     try {
       const r = await post('/api/entender', { texto, canal: porVoz ? 'voz' : 'texto' });
-      if (r.accion === 'crear') pintarBorradores(r.borradores);
+      if (r.accion === 'crear') pintarBorradores(r.borradores, r);
       else if (r.accion === 'editar') pintarCambio(r);
+      else if (r.accion === 'lista') pintarLista(r);
       else pintarRespuesta(r);
     } catch (err) { mostrar(`<div class="p-5 text-sm text-red-700">${esc(err.message)}</div>`); }
   }
@@ -367,11 +368,45 @@
     b.disabled = true;
     try {
       const r = await post('/api/entender', { texto: p.frase, tipo, frase_id: p.frase_id });
-      if (r.accion === 'crear') pintarBorradores(r.borradores); else { b.disabled = false; alerta(r.respuesta || 'No pude armar eso.'); }
+      if (r.accion === 'crear') pintarBorradores(r.borradores, r); else { b.disabled = false; alerta(r.respuesta || 'No pude armar eso.'); }
     } catch (err) { b.disabled = false; alerta(err.message); }
   });
 
-  function pintarBorradores(bs) {
+  // Mis finanzas: a cada pago se le ve y se le puede cambiar con un toque el concepto del gasto y el bolsillo
+  function bloqueFinanzas(b, i, ctx) {
+    if (b.tipo !== 'pago') return '';
+    const conceptos = (ctx.conceptos || []).map((c) => [c.clave, c.nombre]);
+    const bolsillos = [['', 'Ninguno']].concat((ctx.bolsillos || []).map((x) => [x.id, x.nombre]));
+    return `<div class="grid grid-cols-1 gap-2 mt-3 sm:grid-cols-2" data-finanzas="${i}">
+      <label class="text-xs">Concepto del gasto${b.concepto_dudoso ? ' (no estoy segura, elígelo)' : ''}<select class="${C} mt-1" data-concepto>${opciones(conceptos, b.concepto)}</select></label>
+      ${(ctx.bolsillos || []).length ? `<label class="text-xs">Bolsillo<select class="${C} mt-1" data-bolsillo>${opciones(bolsillos, b.bolsillo || '')}</select></label>` : ''}
+    </div>`;
+  }
+
+  // Lista de compras por voz ("agrega leche a la lista del mercado"): se confirma antes de guardar
+  function pintarLista(r) {
+    decir(r.respuesta);
+    const items = r.items.map((x) => `<li class="py-1">${esc(x.nombre)}${x.cantidad ? ` <span class="text-xs text-gray-500">(${esc(x.cantidad)})</span>` : ''}</li>`).join('');
+    mostrar(`<div class="p-5">
+      <div class="mb-2">${sello('guardar')}</div>
+      <div class="flex items-center gap-3 mb-3"><img src="${P}/static/marca/simbolo.png" class="w-8 h-8 rounded-lg" alt=""><h3 class="text-lg font-bold">${esc(r.respuesta)}</h3></div>
+      <ul class="text-base list-disc list-inside">${items}</ul>
+      <div class="${BOTONES}"><button type="button" class="boton" data-lista-si>Sí, agregar</button><button type="button" class="boton-claro" data-lista-no>No</button></div></div>`);
+    resultado.querySelector('[data-lista-no]').onclick = () => { resultado.classList.add('hidden'); campo.value = ''; };
+    const si = resultado.querySelector('[data-lista-si]');
+    si.onclick = async () => {
+      si.disabled = true;
+      try {
+        const j = await post('/api/lista', { lista_id: r.lista.id, nombre: r.lista.nombre, items: r.items, frase_id: r.frase_id });
+        mostrar(`<div class="p-5 flex items-center gap-3"><span class="flex items-center justify-center w-8 h-8 rounded-full bg-primary-900 text-white"><svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><path d="M5 13l4 4L19 7"/></svg></span><p class="font-medium">${esc(j.respuesta)}</p></div>`);
+        campo.value = '';
+        await Promise.all([decir(j.respuesta), new Promise((ok) => setTimeout(ok, 1500))]);
+        location.reload();
+      } catch (err) { si.disabled = false; alerta(err.message); }
+    };
+  }
+
+  function pintarBorradores(bs, ctx = {}) {
     propuestos = JSON.parse(JSON.stringify(bs));
     const salud = bs.some((b) => b.salud);
     const tarjetas = bs.map((b, i) => `
@@ -385,6 +420,7 @@
               ? `<span data-nueva="${i}:${esc(q.nombre)}">${esc(q.nombre)} <span class="text-xs text-plata-600">(la agrego a tus personas · <button type="button" class="underline" data-no-persona>no es una persona</button>)</span></span>`
               : esc(q.nombre)).join(', ')}</p>` : ''}
             ${b.pregunta ? `<p class="mt-1 text-sm font-medium text-amber-700" data-pregunta>${esc(b.pregunta)}</p>` : ''}
+            ${bloqueFinanzas(b, i, ctx)}
             ${b.pide_hora ? bloqueHora(b, i) : ''}
             ${!b.tipo && bs.length === 1 ? `<div class="grid grid-cols-2 gap-2 mt-3" data-tipos="${i}">${[['contacto', '👤 Contacto'], ['tarea', '✅ Tarea'], ['pago', '💵 Pago'], ['cita', '📅 Cita'], ['dato', '📝 Dato']].map(([v, t]) => `<button type="button" class="boton-claro" data-elegir-tipo="${i}:${v}">${t}</button>`).join('')}</div>` : ''}
             ${(b.dudas || []).map((d) => `<p class="mt-1 text-xs text-gray-500">${esc(d)}</p>`).join('')}
@@ -406,7 +442,7 @@
           <label class="text-xs">Hora<input type="time" class="${C} mt-1" name="hora" value="${esc(b.hora || '')}"></label>
           <label class="text-xs">Repetición<select class="${C} mt-1" name="repeticion">${opciones(REPETIR, b.repeticion || '', b.repeticion ? [b.repeticion, b.resumen.split(' · ')[0]] : null)}</select></label>
           <label class="text-xs">Avisarme<select class="${C} mt-1" name="aviso_antes">${opciones(AVISOS, b.aviso_antes || 0, [b.aviso_antes || 0, (b.aviso_antes || 0) + ' min antes'])}</select></label>
-          <label class="text-xs">Monto (pesos)<input type="number" min="0" step="1" class="${C} mt-1" name="monto" value="${esc(b.monto ?? '')}"></label>
+          <label class="text-xs">Monto${b.moneda ? ' (' + esc(b.moneda) + ')' : ''}<input type="number" min="0" step="any" inputmode="decimal" class="${C} mt-1" name="monto" value="${esc(b.monto ?? '')}"></label>
           <label class="text-xs">A más tardar<input type="date" class="${C} mt-1" name="fecha_limite" value="${esc(b.fecha_limite || '')}"></label>
         </div>
       </div>`).join('');
@@ -442,6 +478,8 @@
         aviso_antes: +v('aviso_antes') || 0, monto: v('monto') === '' ? null : +v('monto'), fecha_limite: v('fecha_limite') || null });
       if (b.hora !== p.hora) b.hora_aproximada = false;
       if (b.tipo === 'contacto') { b.nombre = v('nombre'); b.telefono = v('telefono'); b.nota = v('nota'); b.titulo = b.nombre || p.titulo; }
+      const fin = resultado.querySelector(`[data-finanzas="${i}"]`);
+      if (fin && b.tipo === 'pago') { b.concepto = fin.querySelector('[data-concepto]').value; const bo = fin.querySelector('[data-bolsillo]'); b.bolsillo = bo && bo.value ? +bo.value : null; }
       const regalo = resultado.querySelector(`[data-regalo="${i}"]`);
       b.regalo = !!(regalo && regalo.checked && b.tipo === 'cumpleanos');
       return b;

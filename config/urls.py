@@ -5,7 +5,7 @@ from django.contrib.auth import views as auth_views
 from django.urls import include, path
 from django.views.generic import RedirectView
 
-from organizar import api, views
+from organizar import api, views, views_finanzas as fin
 from motor import leer
 
 admin.site.site_header = 'MiAliada · equipo'
@@ -14,7 +14,17 @@ admin.site.site_title = 'MiAliada'
 app = [
     path('', views.inicio, name='inicio'),
     path('agenda/', views.agenda, name='agenda'),
-    path('pagos/', views.pagos, name='pagos'),
+    path('pagos/', fin.pagos, name='pagos'),
+    path('finanzas/', fin.pagos),
+    path('finanzas/pagos/<int:pk>/concepto', fin.concepto_cambiar, name='concepto_cambiar'),
+    path('finanzas/bolsillos/', fin.bolsillos, name='bolsillos'),
+    path('finanzas/bolsillos/<int:pk>', fin.bolsillo, name='bolsillo'),
+    path('finanzas/bolsillos/<int:pk>/gasto', fin.bolsillo_gasto, name='bolsillo_gasto'),
+    path('finanzas/bolsillos/<int:pk>/accion', fin.bolsillo_accion, name='bolsillo_accion'),
+    path('finanzas/listas/', fin.listas, name='listas'),
+    path('finanzas/listas/<int:pk>', fin.lista, name='lista'),
+    path('finanzas/listas/<int:pk>/editar', fin.lista_editar, name='lista_editar'),
+    path('finanzas/items/<int:pk>', fin.item_accion, name='item_accion'),
     path('cumpleanos/', views.cumpleanos, name='cumpleanos'),
     path('bienestar/', views.bienestar, name='bienestar'),
     path('tareas/', views.tareas, name='tareas'),
@@ -46,6 +56,7 @@ app = [
     path('api/guardar', api.guardar),
     path('api/hecho', api.hecho),
     path('api/editar', api.editar),
+    path('api/lista', api.lista),
     path('api/escuchar', api.escuchar),
     path('api/leer', leer.leer),
     path('api/lugar', leer.lugar),

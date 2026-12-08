@@ -30,6 +30,18 @@ enmascarada, nunca con salud) → borrador. Las consultas ("¿qué tengo hoy?", 
 responden con la base de datos, sin IA. Cada "Corregir" queda en `Correccion`; cada llamada a la IA en `LlamadaIA`
 (pantalla **Equipo**).
 
+## Mis finanzas (pestañas Pagos, Bolsillos y Listas)
+
+- **Concepto de gasto** (`asistente/conceptos.py`, `organizar/finanzas.py`): cada pago recibe uno de 10 conceptos. Orden: lo que la persona ya corrigió
+  (`ReglaConcepto`) → palabras clave → IA de respaldo (`respaldo.concepto_con_ia`, frase enmascarada, cuenta en el tope diario). Un toque en la
+  etiqueta del pago lo cambia y queda aprendido. El tablero del mes (pagado vs pendiente por concepto) está en la pestaña Pagos.
+- **Bolsillos**: presupuesto para un propósito. Gastado = pagos hechos + compras marcadas en sus listas. Avisa una vez al 80 % y al 100 %
+  (mensaje en pantalla y aviso al celular). Por voz: «… del bolsillo de regalos»; «¿cuánto llevo gastado en regalos?».
+- **Listas de compras**: ítems con cantidad, check y valor opcional; pueden colgar de un bolsillo. Por voz: «agrega leche a la lista del mercado»
+  (`asistente/listas_voz.py`, siempre se confirma).
+- **Moneda**: se define en Ajustes (`Usuario.moneda`, pesos colombianos por defecto); formato en `asistente/dinero.py`.
+- Pendiente: foto de la tirilla del mercado para armar la lista con precios de referencia.
+
 ## Variables en Railway
 
 | Variable | Valor |

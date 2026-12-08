@@ -35,6 +35,7 @@ class Usuario(AbstractBaseUser, PermissionsMixin):
     is_staff = models.BooleanField('equipo CEO Assistant', default=False)
     creado = models.DateTimeField(default=timezone.now)
     zona_horaria = models.CharField('zona horaria', max_length=40, default='America/Bogota')
+    moneda = models.CharField('moneda', max_length=3, default='COP')
     trato = models.CharField('cómo quieres que te diga la asistente', max_length=40, blank=True)
     salud_autorizada_en = models.DateTimeField('autorizó guardar datos de salud', null=True, blank=True)
     acepto_terminos_en = models.DateTimeField('aceptó términos y política de datos', null=True, blank=True)

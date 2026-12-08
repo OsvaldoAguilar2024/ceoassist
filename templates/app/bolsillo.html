@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block titulo %}{{ b.nombre }}{% endblock %}
+{% block ejemplos %}Pagar el regalo de mamá por 150 mil del bolsillo de {{ b.nombre|lower }}{% endblock %}
+{% block contenido %}
+<div class="mb-3"><a href="{% url 'bolsillos' %}" class="text-sm font-semibold text-primary-700 dark:text-primary-300">‹ Mis bolsillos</a></div>
+<h1 class="mb-3 text-2xl font-extrabold text-primary-900 dark:text-white">{{ b.nombre }}</h1>
+{% if t.estado == 'agotado' %}<p class="mb-3 aviso-bolsillo agotado">Se acabó el presupuesto: te pasaste por {{ t.disponible }}.</p>
+{% elif t.estado == 'alerta' %}<p class="mb-3 aviso-bolsillo alerta">Ya gastaste el {{ t.pct }} %: te quedan {{ t.disponible }}.</p>{% endif %}
+<section class="tarjeta">
+  <div class="flex items-baseline justify-between gap-2"><p class="text-3xl font-bold font-marca">{{ t.gastado }}</p><p class="text-sm text-gray-500">de {{ t.presupuesto }}</p></div>
+  <div class="mt-3 barra {{ t.estado }}" role="img" aria-label="{{ t.pct }} % gastado"><i style="width: {{ t.ancho }}%"></i></div>
+  <p class="mt-2 text-sm {% if t.pasado %}font-semibold text-terracota{% endif %}">{{ t.pct }} % · {% if t.pasado %}te pasaste por {{ t.disponible }}{% else %}disponible {{ t.disponible }}{% endif %}</p>
+  {% if t.por_pagar %}<p class="text-sm text-gray-500">Falta por pagar {{ t.por_pagar }} de pagos ya programados en este bolsillo.</p>{% endif %}
+</section>
+
+<section class="mt-4 tarjeta">
+  <h2 class="mb-2 text-lg font-bold">Anotar un gasto</h2>
+  <form method="post" action="{% url 'bolsillo_gasto' b.pk %}" class="space-y-3">{% csrf_token %}
+    <label class="block text-sm font-medium">¿En qué fue?<input name="titulo" class="mt-1 campo-grande" maxlength="160" required placeholder="Regalo de Laura"></label>
+    <label class="block text-sm font-medium">¿Cuánto? ({{ moneda }})<input name="monto" class="mt-1 campo-grande" inputmode="decimal" required placeholder="150000"></label>
+    <button class="boton">Anotar gasto</button>
+  </form>
+</section>
+
+<section class="mt-4 tarjeta">
+  <h2 class="mb-1 text-lg font-bold">Movimientos</h2>
+  {% if movimientos or compras %}<ul class="divide-y divide-plata-200 dark:divide-gray-700">
+    {% for m in movimientos %}<li class="flex items-center justify-between gap-3 py-2.5"><a href="{% url 'registro' m.r.pk %}?volver={{ request.path }}" class="min-w-0"><p class="text-sm font-semibold truncate">{{ m.r.titulo }}</p><p class="text-xs text-gray-500">{{ m.concepto }} · {% if m.hecho %}pagado{% else %}por pagar{% endif %}</p></a><span class="text-sm font-semibold">{{ m.monto }}</span></li>{% endfor %}
+    {% for c in compras %}<li class="flex items-center justify-between gap-3 py-2.5"><a href="{% url 'lista' c.lista.pk %}" class="min-w-0"><p class="text-sm font-semibold truncate">{{ c.i.nombre }}</p><p class="text-xs text-gray-500">Compra · {{ c.lista.nombre }}</p></a><span class="text-sm font-semibold">{{ c.valor }}</span></li>{% endfor %}
+  </ul>{% else %}<p class="py-3 text-sm text-gray-500">Todavía no hay gastos. Dime «pagar … del bolsillo de {{ b.nombre|lower }}» o anótalo aquí arriba.</p>{% endif %}
+</section>
+
+<section class="mt-4 tarjeta">
+  <h2 class="mb-1 text-lg font-bold">Listas de este bolsillo</h2>
+  {% for l in listas %}<a href="{% url 'lista' l.pk %}" class="block py-2 text-sm font-semibold underline">{{ l.nombre }}</a>{% empty %}<p class="py-2 text-sm text-gray-500">Ninguna. En Listas puedes colgar una lista de compras de este bolsillo.</p>{% endfor %}
+</section>
+
+<section class="mt-4 tarjeta">
+  <h2 class="mb-2 text-lg font-bold">Cambiar presupuesto</h2>
+  <form method="post" class="space-y-3">{% csrf_token %}
+    {% for f in form %}<div><label for="{{ f.id_for_label }}" class="block mb-1.5 text-sm font-medium">{{ f.label }}</label>{{ f }}{% for e in f.errors %}<p class="mt-1 text-xs text-red-600">{{ e }}</p>{% endfor %}</div>{% endfor %}
+    <button class="boton">Guardar</button>
+  </form>
+  <div class="flex flex-wrap gap-2 mt-4">
+    <form method="post" action="{% url 'bolsillo_accion' b.pk %}">{% csrf_token %}<input type="hidden" name="accion" value="{% if b.archivado %}activar{% else %}archivar{% endif %}"><button class="boton-claro">{% if b.archivado %}Volver a activarlo{% else %}Archivar{% endif %}</button></form>
+    <form method="post" action="{% url 'bolsillo_accion' b.pk %}" onsubmit="return confirm('¿Borrar el bolsillo? Los pagos y listas se quedan, sin bolsillo.')">{% csrf_token %}<input type="hidden" name="accion" value="borrar"><button class="boton-peligro">Borrar</button></form>
+  </div>
+</section>
+{% endblock %}

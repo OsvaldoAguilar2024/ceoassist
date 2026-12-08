@@ -31,7 +31,7 @@
     <div class="rejilla-tareas mt-3">
       <a href="{% url 'agenda' %}" class="boton-tarea t-verde"><span class="ic">{% include "_icono.html" with i="calendario" c="w-6 h-6" %}</span><span><b>Mi tiempo</b><small>Agenda y citas{% if n_semana %} · {{ n_semana }} esta semana{% endif %}</small></span></a>
       <a href="{% url 'tareas' %}" class="boton-tarea t-ambar"><span class="ic">{% include "_icono.html" with i="check" c="w-6 h-6" %}</span><span><b>Pendientes</b><small>{{ pendientes_hoy }} para hoy</small></span></a>
-      <a href="{% url 'pagos' %}" class="boton-tarea t-verdeclaro"><span class="ic">{% include "_icono.html" with i="billete" c="w-6 h-6" %}</span><span><b>Mis pagos</b><small>{{ total_pagos|default:"$0" }} en 30 días</small></span></a>
+      <a href="{% url 'pagos' %}" class="boton-tarea t-verdeclaro"><span class="ic">{% include "_icono.html" with i="billete" c="w-6 h-6" %}</span><span><b>Mis finanzas</b><small>{{ total_pagos|default:"$0" }} en 30 días</small></span></a>
       <a href="{% url 'bienestar' %}" class="boton-tarea t-coral"><span class="ic">{% include "_icono.html" with i="pastilla" c="w-6 h-6" %}</span><span><b>Medicamentos</b><small>Mis tomas</small></span></a>
       <a href="{% url 'descubrimientos' %}" class="boton-tarea t-violeta"><span class="ic">{% include "_icono.html" with i="estrella" c="w-6 h-6" %}</span><span><b>Descubrir</b><small>Restaurantes y planes</small></span></a>
       <a href="{% url 'memoria' %}" class="boton-tarea t-azul"><span class="ic">{% include "_icono.html" with i="memoria" c="w-6 h-6" %}</span><span><b>¿Dónde dejé…?</b><small>Mi memoria</small></span></a>

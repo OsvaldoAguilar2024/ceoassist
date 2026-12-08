@@ -7,7 +7,10 @@ from django.utils import timezone
 
 from asistente.textos import rrule_en_palabras
 
-from .models import Contacto, Cosa, Enlace, Registro, zona
+from asistente.conceptos import OPCIONES as CONCEPTOS
+from asistente.dinero import OPCIONES as MONEDAS
+
+from .models import Bolsillo, Contacto, Cosa, Enlace, ItemLista, Lista, Registro, zona
 
 CLASE = ('bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-primary-500 focus:border-primary-500 '
          'block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:text-white')
@@ -35,15 +38,19 @@ class RegistroForm(Estilo, forms.ModelForm):
     hora = forms.TimeField(label='Hora', required=False, widget=forms.TimeInput(attrs={'type': 'time'}, format='%H:%M'))
     repeticion = forms.ChoiceField(label='Repetición', choices=REPETICIONES, required=False)
     aviso_antes = forms.TypedChoiceField(label='Avisarme', choices=AVISOS, coerce=int, initial=0)
+    concepto = forms.ChoiceField(label='Concepto del gasto (solo pagos)', choices=[('', 'Automático')] + CONCEPTOS, required=False)
 
     class Meta:
         model = Registro
-        fields = ['tipo', 'titulo', 'fecha', 'hora', 'repeticion', 'aviso_antes', 'avisar', 'monto', 'fecha_limite', 'nota']
+        fields = ['tipo', 'titulo', 'fecha', 'hora', 'repeticion', 'aviso_antes', 'avisar', 'monto', 'concepto', 'bolsillo', 'fecha_limite', 'nota']
         widgets = {'fecha_limite': forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'), 'nota': forms.Textarea(attrs={'rows': 3})}
 
     def __init__(self, *a, usuario=None, **k):
         super().__init__(*a, **k)
         self.usuario = usuario
+        self.fields['bolsillo'].queryset = Bolsillo.objects.filter(usuario=usuario, archivado=False) if usuario else Bolsillo.objects.none()
+        self.fields['bolsillo'].empty_label = 'Ninguno'
+        self.fields['bolsillo'].label = 'Bolsillo (solo pagos)'
         r = self.instance
         if r and r.repeticion and r.repeticion not in dict(REPETICIONES):
             self.fields['repeticion'].choices = REPETICIONES + [(r.repeticion, rrule_en_palabras(r.repeticion).capitalize())]
@@ -88,6 +95,15 @@ class RegistroForm(Estilo, forms.ModelForm):
     def save(self, commit=True):
         r = super().save(commit=False)
         r.repeticion = self.cleaned_data.get('repeticion') or ''
+        if r.tipo == 'pago':
+            from . import finanzas
+            previo = r.concepto or finanzas.concepto_para(self.usuario, r.titulo)
+            elegido = self.cleaned_data.get('concepto') or previo or 'otros'
+            if self.cleaned_data.get('concepto') and elegido != previo:
+                finanzas.aprender(self.usuario, r.titulo, elegido)  # la corrección se recuerda para pagos parecidos
+            r.concepto = elegido
+        else:
+            r.concepto, r.bolsillo = '', None
         if not r.pk:
             r.origen = 'manual'
         if commit:
@@ -142,8 +158,53 @@ ZONAS = [('America/Bogota', 'Colombia (Bogotá)'), ('America/Mexico_City', 'Méx
 
 
 class PerfilForm(Estilo, forms.ModelForm):
-    zona_horaria = forms.ChoiceField(label='País y zona horaria', choices=ZONAS, help_text='De aquí salen la hora de tus avisos, la moneda y las noticias de tu país.')
+    zona_horaria = forms.ChoiceField(label='País y zona horaria', choices=ZONAS, help_text='De aquí salen la hora de tus avisos y las noticias de tu país.')
+    moneda = forms.ChoiceField(label='Moneda', choices=MONEDAS, help_text='En esta moneda se escriben tus pagos, bolsillos y listas.')
 
     class Meta:
         model = get_user_model()
-        fields = ['nombre', 'trato', 'celular', 'zona_horaria']
+        fields = ['nombre', 'trato', 'celular', 'zona_horaria', 'moneda']
+
+
+class BolsilloForm(Estilo, forms.ModelForm):
+    class Meta:
+        model = Bolsillo
+        fields = ['nombre', 'presupuesto']
+        labels = {'nombre': 'Para qué es (regalos, cenas, viaje…)', 'presupuesto': 'Presupuesto'}
+        widgets = {'presupuesto': forms.NumberInput(attrs={'min': 0, 'step': 'any', 'inputmode': 'decimal'})}
+
+    def __init__(self, *a, usuario=None, **k):
+        super().__init__(*a, **k)
+        self.usuario = usuario
+
+    def clean_nombre(self):
+        n = self.cleaned_data['nombre'].strip()
+        if self.usuario and Bolsillo.objects.filter(usuario=self.usuario, nombre__iexact=n).exclude(pk=self.instance.pk).exists():
+            raise forms.ValidationError('Ya tienes un bolsillo con ese nombre.')
+        return n
+
+    def clean_presupuesto(self):
+        p = self.cleaned_data['presupuesto']
+        if p <= 0:
+            raise forms.ValidationError('El presupuesto debe ser mayor que cero.')
+        return p
+
+
+class ListaForm(Estilo, forms.ModelForm):
+    class Meta:
+        model = Lista
+        fields = ['nombre', 'bolsillo']
+        labels = {'nombre': 'Nombre de la lista (Mercado, Regalos de Navidad…)', 'bolsillo': 'Sale de este bolsillo (opcional)'}
+
+    def __init__(self, *a, usuario=None, **k):
+        super().__init__(*a, **k)
+        self.fields['bolsillo'].queryset = Bolsillo.objects.filter(usuario=usuario, archivado=False) if usuario else Bolsillo.objects.none()
+        self.fields['bolsillo'].empty_label = 'Ninguno'
+        self.fields['bolsillo'].required = False
+
+
+class ItemForm(Estilo, forms.ModelForm):
+    class Meta:
+        model = ItemLista
+        fields = ['nombre', 'cantidad', 'valor']
+        widgets = {'valor': forms.NumberInput(attrs={'min': 0, 'step': 'any', 'inputmode': 'decimal'})}
