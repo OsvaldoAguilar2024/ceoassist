@@ -157,3 +157,46 @@ def detectar(usuario, frase):
                 from organizar.finanzas import estado_texto
                 return {'accion': 'consultar', 'respuesta': estado_texto(b), 'items': []}
     return None
+
+
+# ---- Léeme esto: si la foto es una lista escrita a mano, se ofrece guardarla en una lista de compras ----
+NO_ES_LISTA = re.compile(r'medicament|pastilla|tableta|capsula|jarabe|factura|recibo|carta|contrato|menu|etiqueta|dosis|\bpagar\b')
+INTRO_LISTA = re.compile(r'\b(?:lista|listado|nota)\b.*\b(?:mercado|compras?|super\w*|plaza|farmacia|regalos?|pendientes?)\b|\b(?:lista|listado)\b|^(?:mercado|compras?)\b')
+TITULOS = {'mercado', 'compras', 'compra', 'supermercado', 'plaza', 'farmacia', 'regalos', 'pendientes', 'lista'}
+
+
+def desde_lectura(usuario, texto):
+    """Lo leído en la foto parece una lista (de mercado, de compras…)? Devuelve los productos separados y las listas donde guardarlos, o None.
+    El título ("MERCADO") no cuenta como producto. Sin IA: el lector ya dice «Es una lista de mercado.» y luego los productos con comas."""
+    texto = (texto or '').strip()
+    if not texto or len(texto) > 700:
+        return None
+    partes = re.split(r'(?<=[.!:])\s+|\n+', texto, maxsplit=1)
+    intro, cuerpo = partes[0], (partes[1] if len(partes) > 1 else '')
+    ni = normalizar(intro)[0].strip()
+    if NO_ES_LISTA.search(ni) or not INTRO_LISTA.search(ni):
+        return None
+    # Nombre sugerido: "lista de mercado" → Mercado; si no se dice, "Compras"
+    m = re.search(r'(?:lista|listado|nota)\s+(?:de\s+)?(?:(?:las?|los|el)\s+)?(?:compras\s+(?:de\s+|del\s+)?)?([a-zñ]+)', ni)
+    nombre = _titulo(m.group(1)) if m and m.group(1) not in ('una', 'un', 'cosas', 'productos') else ''
+    if not nombre:
+        nombre = 'Mercado' if 'mercado' in ni else 'Compras'
+    cuerpo = re.sub(r'^\s*(?:dice|dicen|contiene|tiene|son|lista)\s*:?\s*', '', cuerpo.strip(), flags=re.I)
+    crudos = [c.strip(' .;:-•*') for c in re.split(r'[,;\n]+|\.(?!\d)|\s+y\s+', cuerpo)]
+    items = []
+    for c in crudos:
+        n = normalizar(c)[0].strip()
+        if not c or n in TITULOS or len(c.split()) > 5 or len(c) > 60:
+            continue  # el título ("MERCADO") y las frases largas no son productos
+        mc = CANTIDAD.match(n)
+        if mc:
+            i = n.index(mc.group('nombre'))
+            items.append({'nombre': _titulo(c[i:i + len(mc.group('nombre'))]), 'cantidad': (mc.group('n') + (' ' + mc.group('u') if mc.group('u') else '')).strip()})
+        else:
+            items.append({'nombre': _titulo(c), 'cantidad': ''})
+    if len(items) < 2 or len(items) > 30:
+        return None
+    existente = _buscar_lista(usuario, nombre)
+    listas = [{'id': l.id, 'nombre': l.nombre} for l in usuario.listas.all()]
+    return {'accion': 'lista', 'items': items, 'lista': {'id': existente.id if existente else None, 'nombre': existente.nombre if existente else nombre},
+            'opciones': listas}
