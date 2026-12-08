@@ -34,3 +34,30 @@ def formato(valor, moneda=None):
 
 def simbolo(moneda=None):
     return MONEDAS.get(moneda or POR_DEFECTO, MONEDAS[POR_DEFECTO])[1].strip()
+
+
+def leer(texto):
+    """Número que escribe la persona: acepta coma o punto decimal y separadores de miles ("1.250.000", "12,5"). None si no se entiende."""
+    t = str(texto or '').strip().replace(' ', '').replace('$', '')
+    if not t:
+        return None
+    if ',' in t and '.' in t:
+        t = t.replace('.', '').replace(',', '.') if t.rfind(',') > t.rfind('.') else t.replace(',', '')
+    elif t.count('.') > 1 or (t.count('.') == 1 and len(t.split('.')[1]) == 3 and len(t.split('.')[0]) <= 3 and t.split('.')[0] != '0'):
+        t = t.replace('.', '')
+    else:
+        t = t.replace(',', '.')
+    try:
+        d = Decimal(t)
+    except InvalidOperation:
+        return None
+    return d if d >= 0 else None
+
+
+def numero(valor, moneda=None):
+    """El valor para un campo de texto: "500.000" en pesos (sin símbolo ni decimales sobrantes)."""
+    if valor is None or valor == '':
+        return ''
+    f = formato(valor, moneda)
+    simb = MONEDAS.get(moneda or POR_DEFECTO, MONEDAS[POR_DEFECTO])[1].strip()
+    return f.replace(simb, '').strip().lstrip('-') if Decimal(str(valor)) >= 0 else f

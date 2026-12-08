@@ -385,3 +385,54 @@ class ElegirBolsilloDelGasto(Base):
     def test_sin_bolsillos_no_hay_lista(self):
         Bolsillo.objects.all().delete()
         self.assertEqual(self.b('Gasté 60 mil en la droguería')['bolsillos'], [])
+
+
+class FormularioManualDePago(Base):
+    def datos(self, **k):
+        d = {'tipo': 'pago', 'titulo': 'Restaurante Continental', 'estado': 'pagado', 'aviso_antes': 0, 'monto': '120.000', 'concepto': '', 'repeticion': ''}
+        d.update(k)
+        return d
+
+    def test_ya_lo_pague_queda_hecho_hoy_sin_avisos_y_descuenta(self):
+        bol = Bolsillo.objects.create(usuario=self.u, nombre='Cenas', presupuesto=Decimal('130000'))
+        r = self.c.post('/ceoassist/registro/nuevo', self.datos(bolsillo=bol.pk, hora='10:00', repeticion='FREQ=MONTHLY', aviso_antes=60, avisar='on', fecha='', fecha_limite='2030-01-01'))
+        self.assertEqual(r.status_code, 302, getattr(r, 'context', None) and r.context['form'].errors)
+        reg = Registro.objects.get()
+        hoy = timezone.localtime(timezone.now(), zona(self.u)).date()
+        self.assertIsNotNone(reg.hecho_en)
+        self.assertEqual((reg.repeticion, reg.aviso_antes, reg.avisar, reg.monto, reg.fecha_limite), ('', 0, False, Decimal('120000'), None))
+        self.assertEqual(timezone.localtime(reg.inicio, zona(self.u)).date(), hoy)
+        self.assertTrue(reg.todo_el_dia)
+        self.assertEqual(Bolsillo.objects.get().gastado, Decimal('120000'))
+
+    def test_por_pagar_sigue_igual(self):
+        r = self.c.post('/ceoassist/registro/nuevo', self.datos(estado='por_pagar', fecha='2030-05-01', aviso_antes=1440, avisar='on'))
+        self.assertEqual(r.status_code, 302)
+        reg = Registro.objects.get()
+        self.assertIsNone(reg.hecho_en)
+        self.assertEqual(reg.aviso_antes, 1440)
+
+    def test_al_editar_muestra_y_cambia_el_estado(self):
+        reg = self.pago('Luz', 85000, dias=0, hecho=True)
+        r = self.c.get(f'/ceoassist/registro/{reg.pk}')
+        self.assertContains(r, '<option value="pagado" selected>')
+        self.assertContains(r, 'value="85.000"')  # el monto con formato, no 85000.00
+        self.assertNotContains(r, '85000.00')
+        r = self.c.post(f'/ceoassist/registro/{reg.pk}', self.datos(titulo='Luz', estado='por_pagar', fecha='2030-05-01', monto='85.000', aviso_antes=1440))
+        self.assertEqual(r.status_code, 302)
+        reg.refresh_from_db()
+        self.assertIsNone(reg.hecho_en)
+
+    def test_monto_malo_avisa(self):
+        r = self.c.post('/ceoassist/registro/nuevo', self.datos(monto='mucho'))
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, 'Escribe solo el monto')
+
+
+class IconoDeInicio(Base):
+    def test_todas_las_pantallas_tienen_la_casa_menos_el_inicio(self):
+        for url in ('/pagos/', '/finanzas/bolsillos/', '/finanzas/listas/', '/agenda/', '/tareas/', '/registro/nuevo', '/ajustes/', '/memoria/', '/bienestar/', '/descubrimientos/', '/cumpleanos/'):
+            r = self.c.get('/ceoassist' + url)
+            self.assertEqual(r.status_code, 200, url)
+            self.assertContains(r, 'data-casa', msg_prefix=url)
+        self.assertNotContains(self.c.get('/ceoassist/'), 'data-casa')
