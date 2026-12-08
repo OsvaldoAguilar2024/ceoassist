@@ -1,4 +1,5 @@
 from datetime import datetime
+from decimal import Decimal
 
 from django import forms
 from django.contrib.auth import get_user_model
@@ -8,7 +9,7 @@ from django.utils import timezone
 from asistente.textos import rrule_en_palabras
 
 from asistente.conceptos import OPCIONES as CONCEPTOS
-from asistente.dinero import OPCIONES as MONEDAS
+from asistente.dinero import OPCIONES as MONEDAS, leer, numero
 
 from .models import Bolsillo, Contacto, Cosa, Enlace, ItemLista, Lista, Registro, zona
 
@@ -33,7 +34,28 @@ class Estilo:
                 w.attrs['class'] = CLASE
 
 
+class MontoField(forms.DecimalField):
+    """Monto como lo escribe y lo lee la persona: "500.000" en pesos, no "500000.00"."""
+    moneda = None
+
+    def to_python(self, value):
+        if value in self.empty_values:
+            return None
+        d = leer(value)
+        if d is None:
+            raise forms.ValidationError('Escribe solo el monto, por ejemplo 500.000.', code='invalid')
+        return d
+
+    def prepare_value(self, value):
+        return numero(value, self.moneda) if isinstance(value, (int, float, Decimal)) else value
+
+
 class RegistroForm(Estilo, forms.ModelForm):
+    estado = forms.ChoiceField(label='Estado (solo pagos)', choices=[('por_pagar', 'Por pagar (te aviso)'), ('pagado', 'Ya lo pagué')], required=False,
+                               help_text='«Ya lo pagué» guarda el gasto con la fecha de hoy y lo descuenta del bolsillo.')
+    monto = MontoField(label='Monto', required=False, max_digits=14, decimal_places=2,
+                       widget=forms.TextInput(attrs={'inputmode': 'decimal', 'autocomplete': 'off', 'placeholder': 'Ej. 500.000'}))
+    field_order = ['tipo', 'estado', 'titulo', 'fecha', 'hora', 'repeticion', 'aviso_antes', 'avisar', 'monto', 'concepto', 'bolsillo', 'fecha_limite', 'nota']
     fecha = forms.DateField(label='Fecha', required=False, widget=forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'))
     hora = forms.TimeField(label='Hora', required=False, widget=forms.TimeInput(attrs={'type': 'time'}, format='%H:%M'))
     repeticion = forms.ChoiceField(label='Repetición', choices=REPETICIONES, required=False)
@@ -48,10 +70,13 @@ class RegistroForm(Estilo, forms.ModelForm):
     def __init__(self, *a, usuario=None, **k):
         super().__init__(*a, **k)
         self.usuario = usuario
+        self.pagado = False
         self.fields['bolsillo'].queryset = Bolsillo.objects.filter(usuario=usuario, archivado=False) if usuario else Bolsillo.objects.none()
         self.fields['bolsillo'].empty_label = 'Ninguno'
         self.fields['bolsillo'].label = 'Bolsillo (solo pagos)'
+        self.fields['monto'].moneda = getattr(usuario, 'moneda', None)
         r = self.instance
+        self.initial.setdefault('estado', 'pagado' if (r and r.pk and r.tipo == 'pago' and r.hecho_en and not r.repeticion) else 'por_pagar')
         if r and r.repeticion and r.repeticion not in dict(REPETICIONES):
             self.fields['repeticion'].choices = REPETICIONES + [(r.repeticion, rrule_en_palabras(r.repeticion).capitalize())]
         if r and r.aviso_antes not in dict(AVISOS):
@@ -63,6 +88,12 @@ class RegistroForm(Estilo, forms.ModelForm):
 
     def clean(self):
         c = super().clean()
+        self.pagado = c.get('tipo') == 'pago' and c.get('estado') == 'pagado'
+        if self.pagado:  # un gasto que ya ocurrió: fecha de hoy si no hay, sin hora, repetición ni avisos
+            if not c.get('fecha'):
+                c['fecha'] = timezone.localtime(timezone.now(), zona(self.usuario)).date()
+            c['hora'], c['repeticion'], c['aviso_antes'], c['avisar'] = None, '', 0, False
+            c['fecha_limite'] = None
         if c.get('repeticion') and not c.get('fecha'):
             self.add_error('fecha', 'Para repetir hace falta la primera fecha.')
         return c
@@ -96,6 +127,11 @@ class RegistroForm(Estilo, forms.ModelForm):
         r = super().save(commit=False)
         r.repeticion = self.cleaned_data.get('repeticion') or ''
         if r.tipo == 'pago':
+            if self.pagado:
+                r.hecho_en = r.hecho_en or timezone.now()
+                r.avisar, r.aviso_antes, r.repeticion = False, 0, ''
+            elif r.hecho_en and not r.repeticion:
+                r.hecho_en = None  # lo volvió a poner por pagar
             from . import finanzas
             previo = r.concepto or finanzas.concepto_para(self.usuario, r.titulo)
             elegido = self.cleaned_data.get('concepto') or previo or 'otros'
@@ -109,6 +145,9 @@ class RegistroForm(Estilo, forms.ModelForm):
         if commit:
             r.save()
             self.save_m2m()
+            if r.tipo == 'pago' and self.pagado and r.bolsillo_id:
+                from . import finanzas
+                self.aviso_bolsillo = finanzas.revisar_bolsillo(r.bolsillo)
         return r
 
 

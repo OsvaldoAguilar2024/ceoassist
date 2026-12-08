@@ -293,6 +293,8 @@ def registro(request, pk=None):
     if request.method == 'POST' and form.is_valid():
         form.save()
         messages.success(request, 'Guardado.')
+        if getattr(form, 'aviso_bolsillo', ''):
+            messages.warning(request, form.aviso_bolsillo)
         return redirect(request.GET.get('volver') or 'inicio')
     return render(request, 'app/form.html', {'form': form, 'titulo': r.titulo if r else 'Nuevo', 'activo': '',
                                              'borrar': reverse_lazy_str('registro_borrar', r.pk) if r else '', 'registro': r})

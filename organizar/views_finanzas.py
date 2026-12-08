@@ -11,7 +11,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from asistente import conceptos as cpt
-from asistente.dinero import formato, simbolo
+from asistente.dinero import formato, leer, simbolo
 from asistente.textos import MESES, pesos
 
 from . import finanzas
@@ -30,22 +30,7 @@ def _ctx(request, activa, **extra):
     return {'tabs': tabs, 'tab': act, 'activo': 'pagos', 'moneda': request.user.moneda, 'simbolo': simbolo(request.user.moneda), **extra}
 
 
-def _num(texto):
-    """Número que escribe la persona: acepta coma o punto decimal y separadores de miles ("1.250.000", "12,5")."""
-    t = (texto or '').strip().replace(' ', '').replace('$', '')
-    if not t:
-        return None
-    if ',' in t and '.' in t:
-        t = t.replace('.', '').replace(',', '.') if t.rfind(',') > t.rfind('.') else t.replace(',', '')
-    elif t.count('.') > 1 or (t.count('.') == 1 and len(t.split('.')[1]) == 3 and len(t.split('.')[0]) <= 3 and t.split('.')[0] != '0'):
-        t = t.replace('.', '')
-    else:
-        t = t.replace(',', '.')
-    try:
-        d = Decimal(t)
-    except InvalidOperation:
-        return None
-    return d if d >= 0 else None
+_num = leer
 
 
 # ---------- Pagos ----------

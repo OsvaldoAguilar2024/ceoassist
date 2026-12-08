@@ -1,5 +1,6 @@
 {% extends "base.html" %}{% load static %}
 {% block titulo %}Mi asistente{% endblock %}
+{% block casa %}{% endblock %}
 {% block marca %}
 <button type="button" data-volver-chat data-solo-chat class="hidden p-2 ml-1 text-gray-700 rounded-full hover:bg-plata-100 dark:text-gray-200" aria-label="Volver al inicio">{% include "_icono.html" with i="atras" c="w-6 h-6" %}</button>
 <a href="{% url 'inicio' %}" class="flex items-center min-w-0 ml-2">

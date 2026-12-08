@@ -27,4 +27,23 @@
   </form>
   {% if borrar %}<form method="post" action="{{ borrar }}" class="mt-4" onsubmit="return confirm('¿Borrar? No se puede deshacer.')">{% csrf_token %}<button class="text-sm text-red-600 hover:underline">Borrar</button></form>{% endif %}
 </div>
+{% if form.estado %}
+<script>
+// "Ya lo pagué": fecha de hoy y se ocultan hora, repetición y avisos (no tienen sentido en algo que ya ocurrió)
+(function () {
+  var $ = function (id) { return document.getElementById('id_' + id); };
+  var tipo = $('tipo'), estado = $('estado'), fecha = $('fecha');
+  if (!tipo || !estado) return;
+  function fila(id) { var e = $(id); return e ? e.closest('div') : null; }
+  function hoy() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  function aplicar() {
+    var esPago = tipo.value === 'pago', pagado = esPago && estado.value === 'pagado';
+    fila('estado').classList.toggle('hidden', !esPago);
+    ['hora', 'repeticion', 'aviso_antes', 'avisar', 'fecha_limite'].forEach(function (id) { var f = fila(id); if (f) f.classList.toggle('hidden', pagado); });
+    if (pagado && fecha && !fecha.value) fecha.value = hoy();
+  }
+  tipo.addEventListener('change', aplicar); estado.addEventListener('change', aplicar); aplicar();
+})();
+</script>
+{% endif %}
 {% endblock %}
