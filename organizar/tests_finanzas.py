@@ -435,4 +435,6 @@ class IconoDeInicio(Base):
             r = self.c.get('/ceoassist' + url)
             self.assertEqual(r.status_code, 200, url)
             self.assertContains(r, 'data-casa', msg_prefix=url)
+            self.assertContains(r, 'class="aliada-boton"', msg_prefix=url)  # el botón de volver es la imagen de Aliada
+            self.assertContains(r, '>MiAliada</span>', msg_prefix=url)  # la cabecera dice MiAliada en todas
         self.assertNotContains(self.c.get('/ceoassist/'), 'data-casa')
