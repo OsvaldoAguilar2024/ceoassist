@@ -1,0 +1,6 @@
+{% comment %} Botón de AGREGAR, el mismo en todas las pantallas: verde, redondeado y con "+". No escribas otro a mano.
+   Un registro nuevo (cita, tarea, pago…):  {% include "_agregar.html" with texto="Tarea" tipo="tarea" volver=request.get_full_path %}   (tipo, fecha y volver son opcionales)
+   Otro destino:                             {% include "_agregar.html" with texto="Persona" href=url %}
+   Botón (abre un panel, etc.):              {% include "_agregar.html" with texto="Pegar enlace" atributos='data-modal-target="x" data-modal-toggle="x"' %}
+   Ancho completo: agrega extra="boton-ancho". {% endcomment %}
+{% if atributos %}<button type="button" class="boton boton-agregar {{ extra }}" {{ atributos|safe }}>{% include "_icono.html" with i="mas" c="w-4 h-4" %}<span>{{ texto|default:"Agregar" }}</span></button>{% else %}<a href="{% if href %}{{ href }}{% else %}{% url 'registro_nuevo' %}?{% if tipo %}tipo={{ tipo|urlencode }}&amp;{% endif %}{% if fecha %}fecha={{ fecha|date:'Y-m-d' }}&amp;{% endif %}{% if volver %}volver={{ volver|urlencode }}{% endif %}{% endif %}" class="boton boton-agregar {{ extra }}">{% include "_icono.html" with i="mas" c="w-4 h-4" %}<span>{{ texto|default:"Agregar" }}</span></a>{% endif %}

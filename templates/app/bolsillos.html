@@ -13,7 +13,7 @@
 <form method="post" class="mt-4 tarjeta space-y-3">{% csrf_token %}
   <h3 class="text-lg font-bold">Nuevo bolsillo</h3>
   {% for f in form %}<div><label for="{{ f.id_for_label }}" class="block mb-1.5 text-sm font-medium">{{ f.label }} {% if f.name == 'presupuesto' %}({{ moneda }}){% endif %}</label>{{ f }}{% for e in f.errors %}<p class="mt-1 text-xs text-red-600">{{ e }}</p>{% endfor %}</div>{% endfor %}
-  <button class="boton">Crear bolsillo</button>
+  <button class="boton boton-agregar">{% include "_icono.html" with i="mas" c="w-4 h-4" %}<span>Crear bolsillo</span></button>
 </form>
 {% if archivados %}<details class="mt-4"><summary class="text-sm font-semibold cursor-pointer">Archivados ({{ archivados|length }})</summary>
   <div class="grid grid-cols-1 gap-4 mt-3 lg:grid-cols-2">{% for t in archivados %}{% include "app/_bolsillo_tarjeta.html" %}{% endfor %}</div></details>{% endif %}

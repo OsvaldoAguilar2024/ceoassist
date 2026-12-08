@@ -4,7 +4,7 @@
 {% block contenido %}
 <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
   <div><h1 class="text-2xl font-extrabold text-primary-900 dark:text-white">Cumpleaños y fechas especiales</h1><p class="text-sm text-gray-500">Te aviso una semana antes para que tengas tiempo del regalo.</p></div>
-  <a href="{% url 'registro_nuevo' %}?tipo=cumpleanos&volver={% url 'cumpleanos' %}" class="boton">+ Agregar</a>
+  {% url 'cumpleanos' as aqui %}{% include "_agregar.html" with texto="Agregar" tipo="cumpleanos" volver=aqui %}
 </div>
 {% include "app/_lista.html" with titulo_proximos="Este año" vacio="Dime “el cumpleaños de mi mamá es el 15 de febrero”." %}
 {% endblock %}

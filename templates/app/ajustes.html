@@ -7,7 +7,7 @@
   <form method="post" class="tarjeta space-y-4">{% csrf_token %}
     <h3 class="text-lg font-bold">Mi perfil</h3>
     {% for f in form %}<div><label class="block mb-1.5 text-sm font-medium">{{ f.label }}</label>{{ f }}{% for e in f.errors %}<p class="mt-1 text-xs text-red-600">{{ e }}</p>{% endfor %}</div>{% endfor %}
-    <button class="boton">Guardar</button>
+    <button class="boton boton-guardar">Guardar</button>
   </form>
   <div class="space-y-4">
     <div class="tarjeta">

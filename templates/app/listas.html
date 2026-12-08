@@ -18,6 +18,6 @@
 <form method="post" class="mt-4 tarjeta space-y-3">{% csrf_token %}
   <h3 class="text-lg font-bold">Nueva lista</h3>
   {% for f in form %}<div><label for="{{ f.id_for_label }}" class="block mb-1.5 text-sm font-medium">{{ f.label }}</label>{{ f }}{% for e in f.errors %}<p class="mt-1 text-xs text-red-600">{{ e }}</p>{% endfor %}</div>{% endfor %}
-  <button class="boton">Crear lista</button>
+  <button class="boton boton-agregar">{% include "_icono.html" with i="mas" c="w-4 h-4" %}<span>Crear lista</span></button>
 </form>
 {% endblock %}
