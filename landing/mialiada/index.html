@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MiAliada · Tu día a día, todo más fácil</title>
+<meta name="description" content="Ideas, gastos, citas, pendientes y todo eso que no quieres olvidar. Cuéntale a MiAliada mientras vives tu día: ella lo registra, lo organiza y te ayuda a tenerlo siempre a mano.">
+<meta name="theme-color" content="#29463D">
+<link rel="icon" href="img/favicon.png">
+<meta property="og:title" content="MiAliada · Tu día a día, todo más fácil">
+<meta property="og:description" content="Cuéntale a MiAliada mientras vives tu día. Ella lo registra, lo organiza y te ayuda a tenerlo siempre a mano.">
+<meta property="og:image" content="img/ali.png">
+<style>
+:root{--verde:#29463D;--salvia:#A8BBA9;--crema:#F5F0E7;--terracota:#D9A18C;--mostaza:#D9B85F;--blanco:#FFFDF9;--tinta:#1E322B}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;font:1.125rem/1.65 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--tinta);background:var(--crema)}
+h1,h2,h3{font-family:Georgia,"Times New Roman",serif;line-height:1.2;color:var(--verde);margin:0 0 .5em}
+h1{font-size:clamp(2.2rem,8vw,3.6rem)}
+h2{font-size:clamp(1.7rem,5.5vw,2.4rem)}
+h3{font-size:1.25rem}
+p{margin:0 0 1em}
+a{color:var(--verde)}
+:focus-visible{outline:3px solid var(--mostaza);outline-offset:3px}
+.skip{position:absolute;left:-999px;background:var(--mostaza);color:var(--verde);padding:.6em 1em;z-index:10}
+.skip:focus{left:8px;top:8px}
+.wrap{max-width:68rem;margin:0 auto;padding:0 1.25rem}
+section{padding:3.5rem 0}
+header.top{background:var(--verde)}
+header.top .wrap{display:flex;align-items:center;justify-content:space-between;padding-top:.9rem;padding-bottom:.9rem}
+.marca{display:flex;align-items:center;gap:.6rem;color:var(--crema);font:700 1.4rem Georgia,serif;text-decoration:none}
+.marca img{width:2.5rem;height:2.5rem;border-radius:50%}
+.btn{display:inline-block;min-height:3rem;padding:.8rem 1.6rem;border-radius:999px;font-weight:700;text-decoration:none;font-size:1.1rem;text-align:center;border:2px solid transparent}
+.btn-m{background:var(--mostaza);color:var(--verde)}
+.btn-m:hover{background:#E4C76F}
+.btn-v{background:var(--verde);color:var(--crema)}
+.btn-v:hover{background:#1F362F}
+.btn-o{border-color:var(--crema);color:var(--crema)}
+.hero{background:var(--verde);color:var(--crema);padding:2.5rem 0 4rem}
+.hero h1{color:var(--crema)}
+.hero .wrap{display:grid;gap:2rem;align-items:center}
+.hero p{font-size:1.25rem;max-width:34rem}
+.hero .lema{color:var(--mostaza);font-weight:700;letter-spacing:.02em;margin-bottom:.4em}
+.hero img{width:min(18rem,70%);height:auto;border-radius:50%;border:6px solid var(--mostaza);justify-self:center}
+.acciones{display:flex;flex-wrap:wrap;gap:.8rem;margin-top:1.5rem}
+.que{background:var(--blanco)}
+.que .grande{font-size:1.3rem}
+.pasos{display:grid;gap:1.2rem;padding:0;margin:2rem 0 0;list-style:none;counter-reset:p}
+.pasos li{background:var(--blanco);border-radius:1.2rem;padding:1.4rem;border:2px solid var(--salvia);counter-increment:p}
+.pasos li::before{content:counter(p);display:grid;place-items:center;width:2.8rem;height:2.8rem;border-radius:50%;background:var(--verde);color:var(--crema);font:700 1.4rem Georgia,serif;margin-bottom:.8rem}
+.funciones{background:var(--salvia)}
+.grid{display:grid;gap:1rem;margin-top:1.5rem}
+.card{background:var(--blanco);border-radius:1.2rem;padding:1.3rem}
+.card p{margin:0}
+.card.t{background:var(--terracota)}
+.card.m{background:var(--mostaza)}
+.card.t h3,.card.m h3{color:var(--tinta)}
+.areas{display:flex;flex-wrap:wrap;gap:.6rem;padding:0;list-style:none;margin:1.2rem 0 0}
+.areas li{background:var(--verde);color:var(--crema);padding:.5rem 1.1rem;border-radius:999px;font-weight:600}
+.siri{background:var(--blanco)}
+.siri blockquote{margin:1.5rem 0 0;padding:1.5rem;border-left:8px solid var(--terracota);background:var(--crema);border-radius:0 1.2rem 1.2rem 0}
+.priv ul{padding-left:1.2rem}
+.priv li{margin-bottom:.6rem}
+.cierre{background:var(--verde);color:var(--crema);text-align:center}
+.cierre h2{color:var(--crema);font-size:clamp(1.8rem,6vw,2.8rem)}
+.cierre .acciones{justify-content:center}
+footer{background:#1F362F;color:var(--crema);padding:1.6rem 0;font-size:1rem}
+footer a{color:var(--mostaza)}
+@media(min-width:48rem){
+  body{font-size:1.2rem}
+  .hero .wrap{grid-template-columns:1.3fr 1fr}
+  .pasos{grid-template-columns:repeat(3,1fr)}
+  .grid{grid-template-columns:repeat(2,1fr)}
+  section{padding:5rem 0}
+}
+@media(min-width:70rem){.grid{grid-template-columns:repeat(3,1fr)}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<a class="skip" href="#contenido">Saltar al contenido</a>
+<header class="top">
+  <div class="wrap">
+    <a class="marca" href="#"><img src="img/ali.png" alt="" width="40" height="40">MiAliada</a>
+    <a class="btn btn-m" href="https://ceoassist.oatech.com.co">Entrar</a>
+  </div>
+</header>
+<main id="contenido">
+<section class="hero">
+  <div class="wrap">
+    <div>
+      <p class="lema">MiAliada</p>
+      <h1>Tu día a día, todo más fácil.</h1>
+      <p>Ideas, gastos, citas, pendientes y todo eso que no quieres olvidar. Cuéntale a MiAliada mientras vives tu día. Ella lo registra, lo organiza y te ayuda a tenerlo siempre a mano.</p>
+      <div class="acciones">
+        <a class="btn btn-m" href="https://ceoassist.oatech.com.co">Probar MiAliada</a>
+        <a class="btn btn-o" href="#como">Cómo funciona</a>
+      </div>
+    </div>
+    <img src="img/ali.png" alt="Ilustración de Ali, la asistente de MiAliada, pensando con una pluma en la mano" width="288" height="288">
+  </div>
+</section>
+
+<section class="que" id="que">
+  <div class="wrap">
+    <h2>Menos cosas que recordar</h2>
+    <p class="grande">Piensas en un pago, te surge una idea, te dan una cita. Se te queda en la cabeza… hasta que se pierde. MiAliada es el lugar donde todo eso cae y se queda bien guardado, sin que tengas que llenar formularios.</p>
+    <p>Hablas o escribes como le contarías a alguien de confianza. Ella entiende, te pregunta si quedó bien y lo deja en su sitio.</p>
+  </div>
+</section>
+
+<section id="como">
+  <div class="wrap">
+    <h2>Cómo funciona, en 3 pasos</h2>
+    <ol class="pasos">
+      <li><h3>Cuéntale</h3><p>Con tu voz o escribiendo: «recuérdame llamar al médico el jueves», «pagué 80 mil de la luz», «cumpleaños de mamá el 12».</p></li>
+      <li><h3>Confirma</h3><p>MiAliada te muestra lo que entendió antes de guardarlo. Tú dices si está bien o lo corriges.</p></li>
+      <li><h3>Encuéntralo</h3><p>Queda ordenado en su área y siempre a mano. Pregúntale «¿dónde quedó…?» y te lo muestra.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section class="funciones" id="funciones">
+  <div class="wrap">
+    <h2>Todo en un solo lugar</h2>
+    <p>Cinco áreas, para que cada cosa tenga su sitio:</p>
+    <ul class="areas">
+      <li>Mi agenda</li><li>Mis pendientes</li><li>Mis finanzas</li><li>Mi bienestar</li><li>Mis guardados</li>
+    </ul>
+    <div class="grid">
+      <div class="card"><h3>Citas y cumpleaños</h3><p>Dile la cita y queda en tu agenda. Puedes conectar tus calendarios por enlace para ver todo junto.</p></div>
+      <div class="card"><h3>Recordatorios en tu celular</h3><p>Te avisa a tiempo de lo que pediste que te recordara.</p></div>
+      <div class="card t"><h3>Pagos con su concepto</h3><p>Cada pago se clasifica solo por concepto, y ves el mes: lo pagado y lo pendiente.</p></div>
+      <div class="card t"><h3>Bolsillos</h3><p>Presupuestos por propósito. Te avisa cuando llevas el 80 % y cuando llegas al 100 %.</p></div>
+      <div class="card m"><h3>Listas de compras</h3><p>Dicta la lista por voz y ve marcando mientras compras.</p></div>
+      <div class="card m"><h3>Varias monedas</h3><p>Elige en Ajustes la moneda que usas.</p></div>
+      <div class="card"><h3>Léeme esto</h3><p>Apunta la cámara a un texto y te lo lee en voz alta, con calma.</p></div>
+      <div class="card"><h3>¿Dónde quedó…?</h3><p>Pregunta por una idea, un dato o un gasto y lo recuperas al instante.</p></div>
+      <div class="card"><h3>Personas y datos importantes</h3><p>Guarda lo que importa de cada persona para no tener que acordarte.</p></div>
+      <div class="card"><h3>Letra grande</h3><p>Respeta el tamaño de letra que elegiste en tu iPhone.</p></div>
+      <div class="card"><h3>Sin tienda de apps</h3><p>Se instala desde el navegador, en segundos, y queda en tu pantalla de inicio.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="siri" id="siri">
+  <div class="wrap">
+    <h2>¿En qué se diferencia MiAliada de asistentes como Siri?</h2>
+    <blockquote>
+      <p>Mientras Siri responde preguntas y ejecuta tareas, MiAliada te acompaña en tu día a día. Tú simplemente le cuentas lo que vas viviendo, gastando o necesitas recordar, y ella lo registra, organiza y guarda para ti.</p>
+      <p>Con el tiempo, se convierte en una memoria personal que te ayuda a tener todo a mano, entender mejor tus hábitos y liberar tu mente para lo que realmente importa.</p>
+    </blockquote>
+  </div>
+</section>
+
+<section class="priv" id="privacidad">
+  <div class="wrap">
+    <h2>Lo tuyo es tuyo</h2>
+    <p>MiAliada guarda cosas personales, por eso queremos que tengas el control:</p>
+    <ul>
+      <li>Antes de guardar algo, ella te muestra lo que entendió y tú confirmas.</li>
+      <li>Puedes revisar, editar y borrar cada registro cuando quieras.</li>
+      <li>Puedes descargar toda tu información.</li>
+      <li>Puedes borrar tu cuenta y todo lo que contiene.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="cierre">
+  <div class="wrap">
+    <h2>Menos cosas que recordar.<br>Más espacio para lo que importa.</h2>
+    <div class="acciones">
+      <a class="btn btn-m" href="https://ceoassist.oatech.com.co">Entrar a MiAliada</a>
+    </div>
+  </div>
+</section>
+</main>
+<footer><div class="wrap">MiAliada · Tu día a día, todo más fácil.</div></footer>
+</body>
+</html>
