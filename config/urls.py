@@ -5,7 +5,7 @@ from django.contrib.auth import views as auth_views
 from django.urls import include, path
 from django.views.generic import RedirectView
 
-from organizar import api, views, views_finanzas as fin
+from organizar import api, views, views_calendarios, views_finanzas as fin
 from motor import leer
 
 admin.site.site_header = 'MiAliada · equipo'
@@ -43,6 +43,9 @@ app = [
     path('ajustes/', views.ajustes, name='ajustes'),
     path('ajustes/pantalla', views.diagnostico, name='diagnostico'),
     path('ajustes/salud', views.salud, name='ajustes_salud'),
+    path('ajustes/calendarios/agregar', views_calendarios.agregar, name='calendario_agregar'),
+    path('ajustes/calendarios/<int:pk>/sincronizar', views_calendarios.sincronizar, name='calendario_sincronizar'),
+    path('ajustes/calendarios/<int:pk>/quitar', views_calendarios.quitar, name='calendario_quitar'),
     path('ajustes/exportar', views.exportar, name='exportar'),
     path('ajustes/borrar-cuenta', views.borrar_cuenta, name='borrar_cuenta'),
     path('equipo/', views.equipo, name='equipo'),

@@ -10,7 +10,7 @@
       <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
         {% if mostrar_fecha %}{{ x.fecha_texto|capfirst }}{% if x.hora_texto %} · {% endif %}{% endif %}{{ x.hora_texto }}{% if not mostrar_fecha and not x.hora_texto %}Todo el día{% endif %}
         {% if x.repite %} · <span class="inline-flex items-center gap-0.5">{% include "_icono.html" with i="repetir" c="w-3 h-3" %}{{ x.repite }}</span>{% endif %}
-        {% if x.personas %} · {{ x.personas|join:", " }}{% endif %}
+        {% if x.personas %} · {{ x.personas|join:", " }}{% endif %}{% if x.importado %} · De mi calendario{% endif %}
       </p>
     </a>
     {% if x.concepto %}<form method="post" action="{% url 'concepto_cambiar' x.id %}" class="mt-1.5">{% csrf_token %}<input type="hidden" name="volver" value="{{ request.get_full_path }}">

@@ -16,6 +16,49 @@
       <button type="button" id="activarAvisos" class="mt-3 boton">Activar en este dispositivo</button>
       <p class="mt-3 text-xs text-gray-500">En iPhone: abre oatech.com.co/ceoassist en Safari, toca Compartir → “Agregar a inicio”, abre MiAliada desde ese ícono y activa los avisos.</p>
     </div>
+    <div class="tarjeta" id="calendarios">
+      <h3 class="text-lg font-bold">Calendarios conectados</h3>
+      <p class="mt-1 text-sm text-gray-500">Trae a Mi tiempo las citas que ya tienes en el calendario de tu celular (Google, iPhone/iCloud u Outlook). Se actualizan solas cada 30 minutos. Aquí solo se ven: para cambiarlas, hazlo en tu calendario.</p>
+      {% for c in calendarios %}
+      <div class="p-3 mt-3 rounded-xl bg-plata-100 dark:bg-gray-700">
+        <p class="text-base font-semibold">{{ c.nombre }}</p>
+        <p class="text-xs text-gray-500">{{ c.sitio }} · enlace guardado y protegido</p>
+        <p class="mt-1 text-sm">{% if c.ultima_sincronizacion %}Última vez: {{ c.ultima_sincronizacion|date:"j M, g:i a" }} · {{ c.citas }} cita{{ c.citas|pluralize }}{% else %}Todavía no se ha actualizado.{% endif %}</p>
+        {% if c.ultimo_error %}<p class="mt-1 text-sm font-medium text-red-600">{{ c.ultimo_error }}</p>{% endif %}
+        <div class="flex flex-wrap gap-2 mt-2">
+          <form method="post" action="{% url 'calendario_sincronizar' c.pk %}">{% csrf_token %}<button class="boton">Actualizar ahora</button></form>
+          <form method="post" action="{% url 'calendario_quitar' c.pk %}" onsubmit="return confirm('Se quitará este calendario y sus citas de MiAliada (no se borra nada de tu calendario). ¿Seguir?')">{% csrf_token %}<button class="boton-claro">Quitar</button></form>
+        </div>
+      </div>
+      {% endfor %}
+      <form method="post" action="{% url 'calendario_agregar' %}" class="mt-4 space-y-3">{% csrf_token %}
+        <div><label class="block mb-1.5 text-sm font-medium" for="cal_nombre">Un nombre para este calendario</label><input type="text" id="cal_nombre" name="nombre" maxlength="60" placeholder="Ej. Mi Google" class="w-full"></div>
+        <div><label class="block mb-1.5 text-sm font-medium" for="cal_enlace">Pega aquí el enlace de tu calendario</label><input type="text" id="cal_enlace" name="enlace" required autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://… o webcal://…" class="w-full"></div>
+        <button class="boton boton-agregar">{% include "_icono.html" with i="mas" c="w-4 h-4" %}<span>Conectar calendario</span></button>
+      </form>
+      <p class="mt-2 text-xs text-gray-500">Ese enlace es como una llave: quien lo tenga puede ver tus citas. No lo compartas con nadie.</p>
+      <details class="mt-4"><summary class="text-base font-semibold cursor-pointer">¿Dónde encuentro el enlace? Paso a paso</summary>
+        <div class="mt-3 space-y-4 text-base">
+          <div><p class="font-bold">Google Calendar (se hace en un computador o en el navegador, no en la app)</p>
+            <p class="mt-1">1. Entra a calendar.google.com con tu cuenta.</p>
+            <p>2. Arriba a la derecha toca la rueda ⚙ y luego «Configuración».</p>
+            <p>3. A la izquierda, en «Configuración de mis calendarios», toca el nombre de tu calendario.</p>
+            <p>4. Baja hasta «Integrar el calendario».</p>
+            <p>5. Copia «Dirección secreta en formato iCal» (empieza por https://) y pégala aquí arriba.</p></div>
+          <div><p class="font-bold">iPhone (calendario de iCloud)</p>
+            <p class="mt-1">1. Abre la app Calendario y toca «Calendarios», abajo en el centro.</p>
+            <p>2. Toca la ⓘ que está junto a tu calendario.</p>
+            <p>3. Activa «Calendario público» y toca «Compartir enlace».</p>
+            <p>4. Toca «Copiar», vuelve aquí y pega el enlace (empieza por webcal://).</p>
+            <p class="mt-1 text-sm text-gray-500">Si tu calendario del iPhone en realidad es de Google u Outlook, usa mejor los pasos de ese servicio.</p></div>
+          <div><p class="font-bold">Outlook</p>
+            <p class="mt-1">1. Entra a outlook.com y abre el Calendario.</p>
+            <p>2. Toca la rueda ⚙ → «Calendario» → «Calendarios compartidos».</p>
+            <p>3. En «Publicar un calendario» elige el calendario y la opción «Puede ver todos los detalles», y toca «Publicar».</p>
+            <p>4. Copia el enlace «ICS» y pégalo aquí arriba.</p></div>
+        </div>
+      </details>
+    </div>
     <div class="tarjeta">
       <h3 class="text-lg font-bold">Datos de salud</h3>
       {% if user.salud_autorizada_en %}

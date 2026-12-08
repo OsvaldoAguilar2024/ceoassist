@@ -46,7 +46,7 @@ class Contacto(models.Model):
 class Registro(models.Model):
     TIPOS = [('cita', 'Cita'), ('tarea', 'Tarea'), ('pago', 'Pago'), ('cumpleanos', 'Cumpleaños'),
              ('medicamento', 'Medicamento'), ('dato', 'Dato')]
-    ORIGENES = [('reglas', 'Reglas'), ('ia', 'IA de respaldo'), ('manual', 'Manual')]
+    ORIGENES = [('reglas', 'Reglas'), ('ia', 'IA de respaldo'), ('manual', 'Manual'), ('externo', 'Calendario conectado')]
     AVISO_POR_TIPO = {'pago': 1440, 'cita': 60, 'cumpleanos': 10080, 'medicamento': 0, 'tarea': 0, 'dato': 0}
     ICONO = {'cita': 'calendario', 'tarea': 'check', 'pago': 'billete', 'cumpleanos': 'regalo', 'medicamento': 'pastilla', 'dato': 'nota'}
     COLOR = {'cita': 'blue', 'tarea': 'slate', 'pago': 'amber', 'cumpleanos': 'pink', 'medicamento': 'emerald', 'dato': 'gray'}
@@ -68,6 +68,8 @@ class Registro(models.Model):
     personas = models.ManyToManyField(Contacto, blank=True, related_name='registros')
     hecho_en = models.DateTimeField('hecho', null=True, blank=True)
     frase_original = models.TextField('lo que dijo la persona', blank=True)
+    calendario = models.ForeignKey('Calendario', null=True, blank=True, on_delete=models.CASCADE, related_name='registros')
+    uid_externo = models.CharField('identificador en el calendario de origen', max_length=200, blank=True)
     origen = models.CharField(max_length=8, choices=ORIGENES, default='manual')
     creado = models.DateTimeField(auto_now_add=True)
     actualizado = models.DateTimeField(auto_now=True)
@@ -75,6 +77,8 @@ class Registro(models.Model):
     class Meta:
         ordering = ['inicio', 'creado']
         indexes = [models.Index(fields=['usuario', 'tipo']), models.Index(fields=['usuario', 'inicio'])]
+        constraints = [models.UniqueConstraint(fields=['calendario', 'uid_externo'], condition=~models.Q(uid_externo=''),
+                                               name='registro_unico_por_calendario')]
 
     def __str__(self):
         return self.titulo
@@ -137,6 +141,10 @@ class Registro(models.Model):
     @property
     def color(self):
         return self.COLOR.get(self.tipo, 'gray')
+
+    @property
+    def es_importado(self):
+        return self.origen == 'externo'
 
     @property
     def repite(self):
@@ -347,6 +355,28 @@ class ItemLista(models.Model):
 
     class Meta:
         ordering = ['comprado', 'creado', 'id']
+
+    def __str__(self):
+        return self.nombre
+
+
+class Calendario(models.Model):
+    """Un calendario de otra app (Google, iCloud, Outlook) que la persona conectó con su enlace iCal.
+    El enlace es secreto: cualquiera que lo tenga ve las citas. Se guarda cifrado y nunca se muestra completo."""
+    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='calendarios')
+    nombre = models.CharField('nombre', max_length=60)
+    url_cifrada = models.TextField()
+    huella = models.CharField(max_length=64, help_text='Para no conectar dos veces el mismo enlace')
+    sitio = models.CharField('sitio del enlace', max_length=120, blank=True)
+    ultima_sincronizacion = models.DateTimeField(null=True, blank=True)
+    ultimo_intento = models.DateTimeField(null=True, blank=True)
+    ultimo_error = models.CharField(max_length=160, blank=True)
+    citas = models.PositiveIntegerField('citas traídas', default=0)
+    creado = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['nombre']
+        unique_together = [('usuario', 'huella')]
 
     def __str__(self):
         return self.nombre

@@ -46,7 +46,7 @@ def item(r, cuando, hecho=None, tz=None):
         'repite': r.repeticion_texto(), 'hecho': hecho, 'color': r.color, 'icono': r.icono,
         'ocurrencia': cuando.isoformat() if cuando else '', 'aviso': minutos_texto(r.aviso_antes),
         'personas': [p.nombre for p in r.personas.all()],
-        'vencido': bool(local and local.date() < hoy and not hecho),
+        'importado': r.origen == 'externo', 'vencido': bool(local and local.date() < hoy and not hecho),
     }
 
 

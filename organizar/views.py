@@ -123,7 +123,7 @@ def agenda(request):
         'vista': vista, 'vistas': [('dia', 'Día'), ('semana', 'Semana'), ('mes', 'Mes')], 'tipo': tipo, 'chips': chips, 'd': d, 'titulo_cal': titulo, 'es_hoy': es_hoy,
         'antes': antes.isoformat(), 'despues': despues.isoformat(), 'celdas': celdas, 'bloques': bloques,
         'semanas': [celdas[i:i + 7] for i in range(0, len(celdas), 7)] if vista == 'mes' else [],
-        'activo': 'agenda', 'dias_semana': ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'], 'sin_fecha': pendientes_sin_fecha(u)})
+        'activo': 'agenda', 'sin_calendarios': not u.calendarios.exists(), 'dias_semana': ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'], 'sin_fecha': pendientes_sin_fecha(u)})
     # Recuerda la última vista y el filtro (como AcompañApp)
     r.set_cookie('ceo_vista', vista, max_age=31536000, path=settings.PREFIJO + '/', samesite='Lax')
     r.set_cookie('ceo_tipo', tipo, max_age=31536000, path=settings.PREFIJO + '/', samesite='Lax')
@@ -284,6 +284,8 @@ def contacto_borrar(request, pk):
 @login_required
 def registro(request, pk=None):
     r = get_object_or_404(Registro, pk=pk, usuario=request.user) if pk else None
+    if r and r.es_importado:
+        return render(request, 'app/cita_importada.html', {'r': r, 'activo': 'agenda', 'volver': request.GET.get('volver') or ''})
     inicial = {}
     if not r and request.GET.get('tipo'):
         inicial['tipo'] = request.GET['tipo']
@@ -303,7 +305,11 @@ def registro(request, pk=None):
 @login_required
 @require_POST
 def registro_borrar(request, pk):
-    get_object_or_404(Registro, pk=pk, usuario=request.user).delete()
+    r = get_object_or_404(Registro, pk=pk, usuario=request.user)
+    if r.es_importado:
+        messages.error(request, 'Esa cita viene de tu calendario; si la borras aquí volvería a aparecer. Bórrala en tu calendario.')
+        return redirect('agenda')
+    r.delete()
     messages.success(request, 'Borrado.')
     return redirect('inicio')
 
@@ -321,7 +327,8 @@ def ajustes(request):
         form.save()
         messages.success(request, 'Ajustes guardados.')
         return redirect('ajustes')
-    return render(request, 'app/ajustes.html', {'form': form, 'activo': 'ajustes', 'suscripciones': u.suscripciones.filter(activa=True)})
+    return render(request, 'app/ajustes.html', {'form': form, 'activo': 'ajustes', 'suscripciones': u.suscripciones.filter(activa=True),
+                                                'calendarios': u.calendarios.all(), 'zona_nombre': u.zona_horaria})
 
 
 @login_required

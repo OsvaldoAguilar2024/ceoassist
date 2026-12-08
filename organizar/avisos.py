@@ -135,6 +135,9 @@ def _bucle():
                 n = revisar()
                 if n:
                     log.info('Avisos enviados: %s', n)
+                if int(time.time() // 60) % 5 == 0:  # cada 5 minutos mira si algún calendario conectado toca actualizarlo (cada 30)
+                    from .calendarios import sincronizar_pendientes
+                    sincronizar_pendientes()
         except Exception:
             log.exception('Falló la revisión de avisos')
             tengo = False

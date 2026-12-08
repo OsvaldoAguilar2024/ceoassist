@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block titulo %}{{ r.titulo }}{% endblock %}
+{% block barrainferior %}{% endblock %}
+{% block contenido %}
+<div class="max-w-2xl">
+  <h1 class="mb-1 text-2xl font-extrabold text-primary-900 dark:text-white">{{ r.titulo }}</h1>
+  <p class="mb-4 text-sm text-gray-500">Cita de tu calendario «{{ r.calendario.nombre }}»</p>
+  <div class="space-y-3 tarjeta">
+    <p class="text-base font-semibold">{{ r.inicio|date:"l j \d\e F \d\e Y" }}{% if not r.todo_el_dia %} · {{ r.inicio|time:"g:i a" }}{% else %} · Todo el día{% endif %}</p>
+    {% if r.nota %}<p class="text-base whitespace-pre-line">{{ r.nota }}</p>{% endif %}
+    <p class="p-3 text-sm rounded-xl bg-plata-100 text-primary-900">Esta cita viene de tu calendario y aquí solo se puede ver. Si necesitas cambiarla o borrarla, hazlo en tu calendario y aquí se actualiza sola (en unos 30 minutos, o toca «Actualizar ahora» en Ajustes).</p>
+    <div class="flex flex-wrap gap-2 pt-1"><a href="{% url 'agenda' %}" class="boton">Volver a Mi tiempo</a><a href="{% url 'ajustes' %}#calendarios" class="boton-claro">Mis calendarios</a></div>
+  </div>
+</div>
+{% endblock %}

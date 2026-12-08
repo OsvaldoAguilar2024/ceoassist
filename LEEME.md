@@ -64,3 +64,12 @@ DEBUG=1 python manage.py test asistente
 ```
 
 Estilos: `cd frontend && npm install && npm run build` (el CSS compilado queda en `static/css/app.css` y se sube al repo, así Railway no necesita Node).
+
+## Calendarios conectados (Ajustes)
+
+La persona pega el enlace iCal de su calendario (Google "dirección secreta en formato iCal", iCloud `webcal://`, Outlook ICS) en
+Ajustes → "Calendarios conectados". `organizar/calendarios.py` lo descarga (solo http/https públicos, puertos 80/443, IP pública
+validada antes de conectar, 5 MB, 10 s, 3 redirecciones) y `organizar/ics.py` lo lee (zonas horarias, todo el día, RRULE/EXDATE, cambios de una
+sola vez). Cada cita queda como `Registro` de tipo cita, `origen='externo'`, con `uid_externo` (UID + fecha original), solo lectura. Se
+actualiza cada 30 min desde el reloj de avisos (o `python manage.py sincronizar_calendarios`) y con "Actualizar ahora". El enlace se guarda
+cifrado (Fernet con SECRET_KEY: si se cambia la SECRET_KEY hay que volver a conectar los calendarios) y nunca se muestra ni se registra.
