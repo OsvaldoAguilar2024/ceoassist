@@ -24,6 +24,7 @@ Primero di en una frase qué es (por ejemplo: "Es una factura de la luz."). Lueg
 - Factura o recibo: de qué empresa, el valor a pagar y la fecha límite de pago.
 - Carta, mensaje, contrato o aviso: léelo completo.
 - Menú: los platos con sus precios.
+- Lista escrita a mano (de mercado, de compras): empieza con "Es una lista de mercado." (o de lo que sea) y luego di solo los productos, separados por comas, sin repetir el título.
 No inventes nada que no se vea. Si una parte no se lee bien, dilo. Si no hay texto, describe la imagen en una o dos frases."""
 
 
@@ -81,7 +82,8 @@ def leer(request):
     log.info('Léeme esto: usuario %s, foto de %s KB, %s caracteres leídos con %s', u.pk, len(datos) // 1024, len(texto), modelo)
     # Queda en el registro de llamadas a la IA (la foto no se guarda, solo el texto leído)
     LlamadaIA.objects.create(usuario=u, enviado='📷 Léeme esta foto', respuesta=texto[:4000], valida=True, fuente='foto', modelo=modelo, tokens=tokens)
-    return JsonResponse({'texto': texto})
+    from asistente.listas_voz import desde_lectura
+    return JsonResponse({'texto': texto, 'lista': desde_lectura(u, texto)})
 
 
 LUGAR = """Eres el asistente de MiAliada. Te muestran una captura de pantalla (casi siempre de Instagram, TikTok, Google Maps o una página web)

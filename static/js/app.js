@@ -424,27 +424,32 @@
   });
 
   // Lista de compras por voz ("agrega leche a la lista del mercado"): se confirma antes de guardar
-  function pintarLista(r) {
-    decir(r.respuesta);
+  function pintarLista(r, silencio) {
+    if (!silencio) decir(r.respuesta);
+    const elegir = r.opciones && r.opciones.length ? `<label class="block mt-3 text-sm font-medium">¿En cuál lista?
+        <select class="w-full mt-1 p-3 text-base border border-plata-200 rounded-xl dark:bg-gray-800 dark:border-gray-700" data-lista-elegida>${r.opciones.map((o) => `<option value="${o.id}"${o.id === r.lista.id ? ' selected' : ''}>${esc(o.nombre)}</option>`).join('')}<option value=""${r.lista.id ? '' : ' selected'}>＋ Crear lista nueva «${esc(r.nuevo || r.lista.nombre)}»</option></select></label>` : '';
     const dibujar = () => r.items.map((x, i) => `<li class="flex items-center justify-between gap-3 py-2"><span>${esc(x.nombre)}${x.cantidad ? ` <span class="text-xs text-gray-500">(${esc(x.cantidad)})</span>` : ''}</span><button type="button" class="px-3 py-1 text-lg text-gray-500 rounded-lg hover:bg-plata-100" data-quitar-item="${i}" aria-label="Quitar ${esc(x.nombre)}">✕</button></li>`).join('');
     mostrar(`<div class="p-5">
       <div class="mb-2">${sello('lista')}</div>
       <div class="flex items-center gap-3 mb-3"><img src="${P}/static/marca/simbolo.png" class="w-8 h-8 rounded-lg" alt=""><h3 class="text-lg font-bold">${esc(r.respuesta)}</h3></div>
       ${r.revisar ? '<p class="mb-2 text-sm text-amber-700">Separé los productos por palabras. Revisa la lista y toca ✕ en los que sobren.</p>' : ''}
-      <ul class="text-base divide-y divide-plata-200" data-items-lista>${dibujar()}</ul>
+      <ul class="text-base divide-y divide-plata-200" data-items-lista>${dibujar()}</ul>${elegir}
       <div class="${BOTONES}"><button type="button" class="boton" data-lista-si>Sí, agregar</button><button type="button" class="boton-claro" data-lista-no>No</button></div></div>`);
     const ul = resultado.querySelector('[data-items-lista]');
     ul.addEventListener('click', (e) => {
       const q = e.target.closest('[data-quitar-item]'); if (!q) return;
       r.items.splice(+q.dataset.quitarItem, 1); ul.innerHTML = dibujar();
     });
-    resultado.querySelector('[data-lista-no]').onclick = () => { resultado.classList.add('hidden'); campo.value = ''; };
+    r.nuevo = r.nuevo || r.lista.nombre;
+    const sel = resultado.querySelector('[data-lista-elegida]');
+    resultado.querySelector('[data-lista-no]').onclick = () => { if (r.volver) { r.volver(); return; } resultado.classList.add('hidden'); campo.value = ''; };
     const si = resultado.querySelector('[data-lista-si]');
     si.onclick = async () => {
       if (!r.items.length) { alerta('Quitaste todos los productos.'); return; }
       si.disabled = true;
       try {
-        const j = await post('/api/lista', { lista_id: r.lista.id, nombre: r.lista.nombre, items: r.items, frase_id: r.frase_id });
+        const idElegida = sel ? (sel.value ? +sel.value : null) : r.lista.id;
+        const j = await post('/api/lista', { lista_id: idElegida, nombre: idElegida ? r.lista.nombre : r.nuevo, items: r.items, frase_id: r.frase_id });
         mostrar(`<div class="p-5 flex items-center gap-3"><span class="flex items-center justify-center w-8 h-8 rounded-full bg-primary-900 text-white"><svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><path d="M5 13l4 4L19 7"/></svg></span><p class="font-medium">${esc(j.respuesta)}</p></div>`);
         campo.value = '';
         await Promise.all([decir(j.respuesta), new Promise((ok) => setTimeout(ok, 1500))]);
@@ -638,17 +643,20 @@
   // ---------- Léeme esto (copiado de AcompañApp): una foto de la etiqueta, la factura o la carta, y te la leo en voz alta ----------
   const camLeer = $('camLeer');
   function abrirCamara() { try { speechSynthesis.cancel(); } catch (_) {} camLeer.value = ''; camLeer.click(); }
-  function pintarLectura(titulo, texto) {
+  function pintarLectura(titulo, texto, lista) {
     mostrar(`<div class="relative p-5"><button type="button" class="absolute flex items-center justify-center w-9 h-9 text-xl text-gray-500 rounded-full top-2 right-2 hover:bg-plata-100 dark:hover:bg-gray-700" data-cerrar-lectura aria-label="Cerrar">×</button>
       <p class="mb-2 pr-10 text-xs font-semibold tracking-wide uppercase text-plata-600">${esc(titulo)}</p>
       <p class="text-lg leading-relaxed whitespace-pre-line">${esc(texto)}</p>
       <div class="flex flex-wrap gap-2 mt-4"><button type="button" class="boton" data-releer>Escuchar otra vez</button>
+      ${lista ? `<button type="button" class="boton" data-guardar-lista>Agregar a mi lista de ${esc(lista.lista.nombre)}</button>` : ''}
       <button type="button" class="boton-claro" data-callar>Detener</button><button type="button" class="boton-claro" data-otra-foto>Otra foto</button>
       <button type="button" class="boton-claro" data-cerrar-lectura>Cerrar</button></div></div>`);
     resultado.querySelectorAll('[data-cerrar-lectura]').forEach((b) => { b.onclick = () => { try { speechSynthesis.cancel(); } catch (_) {} resultado.classList.add('hidden'); resultado.innerHTML = ''; }; });
     resultado.querySelector('[data-releer]').onclick = () => { porVoz = true; decir(texto); };
     resultado.querySelector('[data-callar]').onclick = () => { try { speechSynthesis.cancel(); } catch (_) {} };
     resultado.querySelector('[data-otra-foto]').onclick = abrirCamara;
+    const gl = resultado.querySelector('[data-guardar-lista]');
+    if (gl) gl.onclick = () => { try { speechSynthesis.cancel(); } catch (_) {} const nombre = lista.lista.nombre; pintarLista({ ...lista, respuesta: lista.lista.id ? `Agrego esto a la lista ${nombre}.` : `Creo la lista ${nombre} y agrego esto.`, volver: () => pintarLectura(titulo, texto, lista) }, true); };
     porVoz = true; decir(texto);
     resultado.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
@@ -664,7 +672,7 @@
         clearTimeout(reloj);
         const j = await r.json().catch(() => ({}));
         if (!r.ok) { pintarLectura('No pude leerla', j.error || 'No pude leer la foto.'); return; }
-        pintarLectura('Esto dice', j.texto || 'No alcancé a ver texto en la foto.');
+        pintarLectura('Esto dice', j.texto || 'No alcancé a ver texto en la foto.', j.lista);
         return;
       } catch (_) {
         clearTimeout(reloj);

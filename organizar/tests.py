@@ -81,6 +81,27 @@ class LeemeEsto(TestCase):
         self.assertEqual(r.status_code, 200)
         self.assertEqual(r.json()['texto'], 'Es una factura de la luz. Total a pagar: 180.000 pesos.')
 
+    def _leer(self, contenido):
+        from unittest import mock
+        from django.test import override_settings
+        respuesta = {'choices': [{'message': {'content': contenido}}], 'usage': {'total_tokens': 50}}
+        with override_settings(GROQ_API_KEY='x'), mock.patch('motor.leer._modelo', return_value='m'), mock.patch('motor.ia._pedir', return_value=respuesta):
+            return self.c.post('/ceoassist/api/leer', data=b'\xff\xd8' + b'0' * 2000, content_type='image/jpeg').json()
+
+    def test_nota_de_mercado_ofrece_guardar_en_lista(self):
+        j = self._leer('Es una lista de mercado. MERCADO. Granola, Yogurt Griego, Papaya.')
+        self.assertEqual([i['nombre'] for i in j['lista']['items']], ['Granola', 'Yogurt Griego', 'Papaya'])  # el título no es producto
+        self.assertEqual((j['lista']['lista']['id'], j['lista']['lista']['nombre']), (None, 'Mercado'))
+        from organizar.models import Lista
+        l = Lista.objects.create(usuario=self.u, nombre='Mercado')
+        j = self._leer('Es una lista de mercado.\nMERCADO\nGranola, Yogurt Griego, Papaya')
+        self.assertEqual(j['lista']['lista']['id'], l.id)
+        self.assertEqual(j['lista']['opciones'], [{'id': l.id, 'nombre': 'Mercado'}])
+
+    def test_medicamento_y_factura_no_ofrecen_lista(self):
+        self.assertIsNone(self._leer('Es un medicamento: acetaminofén 500 mg, tabletas, una cada ocho horas.')['lista'])
+        self.assertIsNone(self._leer('Es una factura de la luz. Total a pagar: 180.000 pesos.')['lista'])
+
     def test_rechaza_lo_que_no_es_imagen(self):
         r = self.c.post('/ceoassist/api/leer', data=b'hola', content_type='text/plain')
         self.assertEqual(r.status_code, 400)
