@@ -4,6 +4,8 @@ from django.contrib import admin
 from django.contrib.auth import views as auth_views
 from django.urls import include, path
 from django.views.generic import RedirectView
+from django.views.static import serve as servir
+from django.http import HttpResponse
 
 from organizar import api, views, views_calendarios, views_finanzas as fin
 from motor import leer
@@ -74,7 +76,17 @@ app = [
     path('admin/', admin.site.urls),
 ]
 
+LANDING = settings.BASE_DIR / 'landing' / 'mialiada'
+
+
+def landing(request):
+    return HttpResponse((LANDING / 'index.html').read_text(encoding='utf-8'), content_type='text/html; charset=utf-8')
+
+
 urlpatterns = [
+    # Página comercial de MiAliada (oatech.com.co/mialiada): estática, sin cuenta.
+    path('mialiada/', landing),
+    path('mialiada/<path:f>', servir, {'document_root': LANDING}),
     path(settings.PREFIJO.strip('/') + '/', include(app)),
     path('salud', views.salud_servidor),
     path('', RedirectView.as_view(url=settings.PREFIJO + '/', permanent=False)),
