@@ -20,10 +20,7 @@
       </div>
     {% endfor %}
     </div>
-    <div class="flex flex-wrap items-center gap-2 pt-2">
-      <button class="boton">Guardar</button>
-      <a href="{{ request.GET.volver|default:'javascript:history.back()' }}" class="boton-claro">Cancelar</a>
-    </div>
+    {% include "_guardar.html" with extra="pt-2" cancelar=request.GET.volver|default:"javascript:history.back()" %}
   </form>
   {% if borrar %}<form method="post" action="{{ borrar }}" class="mt-4" onsubmit="return confirm('¿Borrar? No se puede deshacer.')">{% csrf_token %}<button class="text-sm text-red-600 hover:underline">Borrar</button></form>{% endif %}
 </div>

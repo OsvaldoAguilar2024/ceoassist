@@ -438,3 +438,22 @@ class IconoDeInicio(Base):
             self.assertContains(r, 'class="aliada-boton"', msg_prefix=url)  # el botón de volver es la imagen de Aliada
             self.assertContains(r, '>MiAliada</span>', msg_prefix=url)  # la cabecera dice MiAliada en todas
         self.assertNotContains(self.c.get('/ceoassist/'), 'data-casa')
+
+
+class BotonesUnificados(Base):
+    def test_agregar_es_siempre_el_mismo_boton_con_mas(self):
+        import re
+        for url in ('/', '/agenda/', '/tareas/', '/pagos/', '/bienestar/', '/cumpleanos/', '/memoria/', '/descubrimientos/', '/finanzas/bolsillos/', '/finanzas/listas/'):
+            html = self.c.get('/ceoassist' + url).content.decode()
+            self.assertNotRegex(html, r'>\s*\+ (Agregar|Nuevo|Tarea|Medicamento|Pegar enlace|Nuevo pago)', url)  # nada de "+" escrito a mano ni enlaces de texto
+            for a in re.findall(r'<(?:a|button)[^>]*class="([^"]*boton-agregar[^"]*)"', html):
+                self.assertIn('boton ', a + ' ', url)
+
+    def test_formularios_guardan_con_el_mismo_boton(self):
+        html = self.c.get('/ceoassist/registro/nuevo').content.decode()
+        self.assertIn('class="boton boton-guardar"', html)
+        self.assertIn('class="boton-claro">Cancelar', html)
+
+    def test_agregar_lleva_tipo_fecha_y_volver(self):
+        html = self.c.get('/ceoassist/pagos/').content.decode()
+        self.assertRegex(html, r'registro/nuevo\?tipo=pago&amp;volver=')

@@ -53,7 +53,7 @@
 
 <div class="grid grid-cols-1 gap-4 mt-4 lg:grid-cols-2 xl:grid-cols-3">
   <section class="tarjeta">
-    <div class="flex items-center justify-between mb-2"><h3 class="text-lg font-bold">Hoy</h3><a href="{% url 'registro_nuevo' %}" class="text-sm font-medium text-primary-700 hover:underline dark:text-primary-300">+ Agregar</a></div>
+    <div class="flex items-center justify-between mb-2"><h3 class="text-lg font-bold">Hoy</h3>{% include "_agregar.html" with texto="Agregar" %}</div>
     {% if de_hoy %}<ul class="divide-y divide-plata-200 dark:divide-gray-700">{% for x in de_hoy %}{% include "_item.html" %}{% endfor %}</ul>
     {% else %}<p class="py-6 text-sm text-center text-gray-500">Nada para hoy. ¡Disfruta!</p>{% endif %}
   </section>

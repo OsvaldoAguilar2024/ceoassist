@@ -1,0 +1,3 @@
+{% comment %} Botones de GUARDAR y CANCELAR de los formularios, los mismos en todas las pantallas (verde + claro).
+   {% include "_guardar.html" with texto="Guardar" cancelar=url %}  — sin cancelar solo sale el de guardar. {% endcomment %}
+<div class="flex flex-wrap items-center gap-2 {{ extra }}"><button class="boton boton-guardar">{{ texto|default:"Guardar" }}</button>{% if cancelar %}<a href="{{ cancelar }}" class="boton-claro">Cancelar</a>{% endif %}</div>
