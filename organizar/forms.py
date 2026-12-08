@@ -92,6 +92,9 @@ class RegistroForm(Estilo, forms.ModelForm):
         if self.pagado:  # un gasto que ya ocurrió: fecha de hoy si no hay, sin hora, repetición ni avisos
             if not c.get('fecha'):
                 c['fecha'] = timezone.localtime(timezone.now(), zona(self.usuario)).date()
+            hoy = timezone.localtime(timezone.now(), zona(self.usuario)).date()
+            if c['fecha'] > hoy:  # un gasto que ya se hizo nunca queda en el futuro
+                c['fecha'] = hoy
             c['hora'], c['repeticion'], c['aviso_antes'], c['avisar'] = None, '', 0, False
             c['fecha_limite'] = None
         if c.get('repeticion') and not c.get('fecha'):

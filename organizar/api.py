@@ -155,6 +155,7 @@ def guardar(request):
         if pagado:  # un gasto que ya ocurrió: queda pagado, con su fecha, sin avisos ni repetición
             if not f:
                 f = timezone.localtime(timezone.now(), tz).date()
+            f = min(f, timezone.localtime(timezone.now(), tz).date())  # un gasto ya hecho nunca queda en el futuro
             r.inicio, r.todo_el_dia, r.hora_aproximada, r.repeticion, r.aviso_antes = datetime.combine(f, time(0, 0), tzinfo=tz), True, False, '', 0
             r.fecha_limite, r.avisar, r.hecho_en = None, False, timezone.now()
         if tipo == 'pago':

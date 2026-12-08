@@ -4,7 +4,7 @@ Una sola petición por frase: el navegador manda el texto y recibe el borrador "
 Sin IA tarda milisegundos.
 """
 import re
-from datetime import datetime, time, timedelta
+from datetime import date, datetime, time, timedelta
 
 from django.utils import timezone
 
@@ -143,7 +143,7 @@ def analizar(frase, ahora, contactos=(), medicamentos=()):
         'dudas': list(f.dudas), 'origen': 'reglas', 'frase': frase.strip(), 'salud': e.salud,
         'mascara': ent_mod.enmascarar(frase, e), 'pista_fecha': bool(PISTA_FECHA.search(compacta)) and not (f.fecha or f.fecha_limite),
         'marcas_personas': {f'[PERSONA_{i}]': (p[3] if len(p) == 4 and isinstance(p[2], int) else p[2]) for i, p in enumerate(e.personas + e.nuevas, 1)},
-        'nuevas': [{'nombre': n, 'relacion': r} for _, _, n, r in e.nuevas], '_ahora': ahora,
+        'nuevas': [{'nombre': n, 'relacion': r} for _, _, n, r in e.nuevas], '_ahora': ahora, '_n_dudas_fecha': len(f.dudas),
     }
     if accion == 'crear' and tipo == 'cumpleanos' and not re.search(r'\b(aniversario|natalicio)\b', compacta):
         t = titulo_cumpleanos(frase, normal, e, contactos)
@@ -151,6 +151,8 @@ def analizar(frase, ahora, contactos=(), medicamentos=()):
             b['titulo'] = t
     nombres = {cid: ns[0] for cid, ns in contactos}
     b['_aprox'] = list(e.aproximadas)
+    if e.monto_supuesto and e.monto:
+        b['dudas'].append(f'Entendí {pesos(e.monto)} (dijiste solo {int(e.monto) // 1000}). Si no es así, corrígelo.')
     for cid, dicho in e.aproximadas:
         b['dudas'].append(f'¿Es {nombres.get(cid, dicho)}? Dijiste "{dicho}".')
     return completar(b)
@@ -225,14 +227,24 @@ def _estado_del_pago(b):
     ahora = b.get('_ahora')
     compacta = ' '.join(normalizar(b.get('frase') or b.get('titulo') or '')[0].split())
     estado = ep.inferir(compacta, tiene_fecha=bool(b.get('fecha') or b.get('fecha_limite')), repite=bool(b.get('repeticion')))
+    # Fechas de algo que ya ocurrió: se calculan mirando hacia atrás, con la fecha de hoy y en código (no la IA)
+    fp = fechas_mod.extraer(compacta, ahora, pasado=True) if ahora else None
     if estado == ep.POR_PAGAR:
         b['estado'] = ep.POR_PAGAR
         return
     # Una fecha ya pasada sin verbo ("luz ayer 85000") también es un gasto hecho; una futura, un pago por pagar
     if estado == ep.AMBIGUO and b.get('fecha') and ahora and b['fecha'] > ahora.date().isoformat():
-        b['estado'] = ep.POR_PAGAR
-        return
+        # "restaurante 120000 el 6 de diciembre" dicho el 8: la fecha ya pasó hace poco; no es un pago del año entrante
+        if not (fp and fp.fecha and (ahora.date() - fp.fecha).days <= 31 and (date.fromisoformat(b['fecha']) - ahora.date()).days > 300):
+            b['estado'] = ep.POR_PAGAR
+            return
     b['estado'] = ep.PAGADO
+    if fp and fp.fecha:
+        n = b.get('_n_dudas_fecha') or 0
+        b['dudas'] = list(b['dudas'][n:]) + list(fp.dudas)
+        b['fecha'] = fp.fecha.isoformat()
+    elif fp is not None and b.get('fecha') and b['fecha'] > ahora.date().isoformat():
+        b['fecha'] = None
     b['estado_dudoso'] = estado == ep.AMBIGUO
     b['titulo'] = ep.titulo_de_gasto(b.get('titulo'))
     dias_atras = 1 if re.search(r'\bayer\b', compacta) else 2 if re.search(r'\b(anteayer|antier|antes de ayer)\b', compacta) else 0
@@ -240,6 +252,9 @@ def _estado_del_pago(b):
         b['fecha'] = (ahora.date() - timedelta(days=dias_atras)).isoformat()
         b['titulo'] = re.sub(r'\s+(?:antes de ayer|anteayer|antier|ayer)\b', '', b['titulo'], flags=re.I).strip()
     if not b.get('fecha') and ahora:
+        b['fecha'] = ahora.date().isoformat()
+    if ahora and b['fecha'] > ahora.date().isoformat():  # un gasto ya hecho nunca queda en el futuro
+        b['dudas'].append('Un gasto que ya hiciste no puede quedar en el futuro: puse la fecha de hoy.')
         b['fecha'] = ahora.date().isoformat()
     b.update(hora=None, repeticion=None, fecha_limite=None, aviso_antes=0, pregunta=None, pide_hora=False, hora_obligatoria=False)
     if b['estado_dudoso']:
@@ -387,7 +402,7 @@ def _cerrar(usuario, borradores, ahora):
         b['resumen'] = b.get('resumen') if b.get('tipo') == 'contacto' else describir(b, ahora.date())
         b['quienes'] = [{'nombre': nombres[i]} for i in b.get('personas') or [] if i in nombres] + \
             [{'nombre': n['nombre'], 'nueva': True} for n in b.get('nuevas') or []]
-        for k in ('mascara', 'pista_fecha', 'marcas_personas', '_ahora', '_aprox'):
+        for k in ('mascara', 'pista_fecha', 'marcas_personas', '_ahora', '_aprox', '_n_dudas_fecha'):
             b.pop(k, None)
     from .conceptos import OPCIONES
     return {'accion': 'crear', 'borradores': borradores, 'conceptos': [{'clave': k, 'nombre': n} for k, n in OPCIONES],
