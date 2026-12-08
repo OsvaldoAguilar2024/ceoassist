@@ -326,3 +326,30 @@ class DictadoDelCelular(Base):
     def test_tareas_y_futuro_no_cambian(self):
         self.assertEqual(entender(self.u, 'Llamar a Pedro 50 mil')['borradores'][0]['tipo'], 'tarea')
         self.assertEqual(entender(self.u, 'Pagar 120 mil a Pedro')['borradores'][0]['estado'], 'por_pagar')
+
+
+class ListaPorVozSeparaProductos(Base):
+    def nombres(self, frase):
+        r = entender(self.u, frase)
+        self.assertEqual(r['accion'], 'lista', frase)
+        return [(i['nombre'], i['cantidad']) for i in r['items']], r
+
+    def test_comas_y_conectores(self):
+        for frase in ('Agrega huevos, tomate, arroz y lechuga a la lista del mercado', 'Agrega huevos; tomate, arroz e lechuga a la lista del mercado',
+                      'Agrega huevos tomate arroz y lechuga a la lista del mercado', 'Agrega huevos tomate arroz más lechuga a la lista del mercado'):
+            n, _ = self.nombres(frase)
+            self.assertEqual([x[0] for x in n], ['Huevos', 'Tomate', 'Arroz', 'Lechuga'], frase)
+
+    def test_dictado_sin_comas_avisa_para_revisar(self):
+        _, r = self.nombres('Agrega huevos tomate arroz y lechuga a la lista del mercado')
+        self.assertTrue(r['revisar'])
+        _, r = self.nombres('Agrega huevos, tomate y arroz a la lista del mercado')
+        self.assertFalse(r['revisar'])  # con comas no hay duda
+
+    def test_cantidades_y_productos_compuestos(self):
+        n, _ = self.nombres('Agrega 2 kilos de arroz, papel higiénico, leche entera y arroz con leche a la lista del mercado')
+        self.assertEqual(n, [('Arroz', '2 kilos'), ('Papel higiénico', ''), ('Leche entera', ''), ('Arroz con leche', '')])
+        n, _ = self.nombres('Agrega los huevos, el tomate y dos kilos de papa a la lista del mercado')
+        self.assertEqual(n, [('Huevos', ''), ('Tomate', ''), ('Papa', '2 kilos')])
+        n, _ = self.nombres('Agrega papel higiénico y crema dental a la lista del mercado')
+        self.assertEqual([x[0] for x in n], ['Papel higiénico', 'Crema dental'])
