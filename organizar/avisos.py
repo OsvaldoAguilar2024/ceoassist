@@ -66,7 +66,7 @@ def _mensaje(r, ocurrencia, previo=False):
     cuando = fecha_texto(local.date(), hoy).capitalize()
     if not r.todo_el_dia:
         cuando += f' a las {hora_texto(local.time())}'
-    extra = f' · {pesos(r.monto)}' if r.monto else ''
+    extra = f' · {pesos(r.monto, r.usuario.moneda)}' if r.monto else ''
     titulo = {'pago': 'Pago', 'cita': 'Cita', 'cumpleanos': 'Cumpleaños', 'medicamento': 'Medicamento'}.get(r.tipo, 'Recordatorio')
     if previo:
         titulo += f' · {minutos_texto(r.aviso_antes).replace(" antes", "")}'

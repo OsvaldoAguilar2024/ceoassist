@@ -270,7 +270,7 @@ def describir(b, hoy):
     if b.get('fecha_limite'):
         partes.append('a más tardar ' + fecha_texto(datetime.fromisoformat(b['fecha_limite']).date(), hoy))
     if b.get('monto'):
-        partes.append(pesos(b['monto']))
+        partes.append(pesos(b['monto'], b.get('moneda')))
     if (b.get('fecha') or b.get('fecha_limite')) and b.get('tipo') != 'dato':
         sin_hora = not b.get('hora') and not b.get('aviso_antes')
         partes.append('te aviso ' + ('a las 8:00 a. m.' if sin_hora else minutos_texto(b.get('aviso_antes') or 0)))
@@ -317,16 +317,40 @@ def cumple_existente(usuario, borrador, tz):
 TIPOS_ELEGIBLES = ('contacto', 'tarea', 'pago', 'cita', 'dato')
 
 
+def _finanzas(usuario, b):
+    """A un pago se le pone solo el concepto de gasto (lo aprendido, palabras clave y, si no, la IA) y el bolsillo si lo nombró."""
+    from organizar.finanzas import bolsillo_en_frase, concepto_para
+    bol, titulo = bolsillo_en_frase(usuario, b.get('titulo') or '')
+    if not bol:
+        bol, _ = bolsillo_en_frase(usuario, b.get('frase') or '')
+    if bol:
+        b['bolsillo'] = bol.id
+        b['titulo'] = titulo or b['titulo']
+    if not b.get('concepto'):
+        b['concepto'] = concepto_para(usuario, b.get('titulo') or '')
+        if not b['concepto'] and not b.get('salud'):
+            from .respaldo import concepto_con_ia
+            b['concepto'] = concepto_con_ia(usuario, b.get('mascara') or b.get('titulo') or '')
+        if not b['concepto']:
+            b['concepto'] = 'otros'
+            b['concepto_dudoso'] = True
+
+
 def _cerrar(usuario, borradores, ahora):
     """Resumen, personas y limpieza de lo interno: lo que le llega a la pantalla."""
     nombres = dict(usuario.contactos.values_list('id', 'nombre'))
     for b in borradores:
+        if b.get('tipo') == 'pago':
+            _finanzas(usuario, b)
+        b['moneda'] = usuario.moneda
         b['resumen'] = b.get('resumen') if b.get('tipo') == 'contacto' else describir(b, ahora.date())
         b['quienes'] = [{'nombre': nombres[i]} for i in b.get('personas') or [] if i in nombres] + \
             [{'nombre': n['nombre'], 'nueva': True} for n in b.get('nuevas') or []]
         for k in ('mascara', 'pista_fecha', 'marcas_personas', '_ahora', '_aprox'):
             b.pop(k, None)
-    return {'accion': 'crear', 'borradores': borradores}
+    from .conceptos import OPCIONES
+    return {'accion': 'crear', 'borradores': borradores, 'conceptos': [{'clave': k, 'nombre': n} for k, n in OPCIONES],
+            'bolsillos': [{'id': b.id, 'nombre': b.nombre} for b in usuario.bolsillos.filter(archivado=False)]}
 
 
 def entender_como(usuario, frase, tipo, ahora=None):
@@ -371,6 +395,11 @@ def entender(usuario, frase, ahora=None):
     rapido = detectar_contacto(frase)
     if rapido:
         return {'accion': 'crear', 'borradores': [rapido]}
+    # Listas de compras y bolsillos ("agrega leche a la lista del mercado", "¿cómo voy en el bolsillo de regalos?")
+    from .listas_voz import detectar as detectar_lista
+    lista = detectar_lista(usuario, frase)
+    if lista:
+        return lista
     contactos, meds = _contactos(usuario), _medicamentos(usuario)
     partes = segmentar(frase)
     primera = analizar(partes[0], ahora, contactos, meds)

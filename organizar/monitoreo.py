@@ -35,7 +35,7 @@ def registrar(usuario, frase, r, canal):
             texto, clave = '👤 Contacto rápido (no se guarda el texto)', ''
         if r.get('accion') == 'crear':
             entendida = all(b.get('tipo') for b in bs)
-        elif r.get('accion') == 'editar':
+        elif r.get('accion') in ('editar', 'lista'):
             entendida = True
         elif r.get('accion') == 'consultar':
             from asistente.normalizar import sin_tildes

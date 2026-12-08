@@ -13,6 +13,8 @@
         {% if x.personas %} · {{ x.personas|join:", " }}{% endif %}
       </p>
     </a>
+    {% if x.concepto %}<form method="post" action="{% url 'concepto_cambiar' x.id %}" class="mt-1.5">{% csrf_token %}<input type="hidden" name="volver" value="{{ request.get_full_path }}">
+      <select name="concepto" class="chip-concepto" aria-label="Concepto del gasto: toca para cambiarlo" onchange="this.form.submit()">{% for k, n in conceptos %}<option value="{{ k }}" {% if k == x.concepto %}selected{% endif %}>{{ n }}</option>{% endfor %}</select></form>{% endif %}
   </div>
   <div class="text-right shrink-0">
     {% if x.monto_texto %}<p class="text-sm font-semibold text-primary-900 dark:text-white">{{ x.monto_texto }}</p>{% endif %}

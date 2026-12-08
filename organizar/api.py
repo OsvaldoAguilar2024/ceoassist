@@ -11,7 +11,10 @@ from django.views.decorators.http import require_GET, require_POST
 from asistente.motor_frases import entender as entender_frase
 
 from .avisos import llaves_vapid
-from .models import Aviso, Contacto, Correccion, Enlace, Registro, Suscripcion, zona
+from decimal import Decimal, InvalidOperation
+
+from . import finanzas
+from .models import Aviso, Bolsillo, Contacto, Correccion, Enlace, ItemLista, Lista, Registro, Suscripcion, zona
 
 CAMPOS = ['tipo', 'titulo', 'fecha', 'hora', 'repeticion', 'aviso_antes', 'monto', 'fecha_limite']
 
@@ -46,6 +49,16 @@ def entender(request):
             b['frase_id'] = fid
         r['frase_id'] = fid
     return JsonResponse(r)
+
+
+def _decimal(v):
+    if v in (None, ''):
+        return None
+    try:
+        d = Decimal(str(v))
+    except InvalidOperation:
+        return None
+    return d if d >= 0 else None
 
 
 def _normal(b):
@@ -136,10 +149,14 @@ def guardar(request):
                      inicio=datetime.combine(f, h or time(0, 0), tzinfo=tz) if f else None, todo_el_dia=bool(f and not h),
                      hora_aproximada=bool(b.get('hora_aproximada')) and bool(h), repeticion=b.get('repeticion') or '',
                      aviso_antes=int(b.get('aviso_antes') or 0), fecha_limite=date.fromisoformat(b['fecha_limite']) if b.get('fecha_limite') else None,
-                     monto=int(float(b['monto'])) if b.get('monto') not in (None, '') else None, nota=(b.get('nota') or '')[:2000],
+                     monto=_decimal(b.get('monto')), nota=(b.get('nota') or '')[:2000],
                      frase_original=(b.get('frase') or '')[:1000], origen=b.get('origen') if b.get('origen') in ('reglas', 'ia') else 'manual')
+        if tipo == 'pago':
+            from asistente.conceptos import CONCEPTOS
+            r.concepto = b.get('concepto') if b.get('concepto') in CONCEPTOS else (finanzas.concepto_para(u, r.titulo) or 'otros')
+            r.bolsillo = Bolsillo.objects.filter(usuario=u, pk=b['bolsillo']).first() if isinstance(b.get('bolsillo'), int) else None
         try:
-            r.full_clean(exclude=['usuario'])
+            r.full_clean(exclude=['usuario', 'bolsillo'])
         except Exception as e:
             return JsonResponse({'error': 'Revisa los datos: ' + '; '.join(sum(getattr(e, 'message_dict', {'': [str(e)]}).values(), []))}, status=400)
         r.save()
@@ -159,6 +176,8 @@ def guardar(request):
                                              aviso_antes=0, origen=r.origen, nota=f'Cumpleaños: {f.day}/{f.month}')
             if contactos:
                 regalo.personas.set(contactos)
+        if tipo == 'pago' and r.concepto != (propuesto.get('concepto') or r.concepto):
+            finanzas.aprender(u, r.titulo, r.concepto)  # la persona lo corrigió: la próxima vez ya sale así
         antes, ahora_ = _normal(propuesto), _normal(b)
         cambios = [k for k in CAMPOS if str(antes[k] or '') != str(ahora_[k] or '')]
         if cambios:
@@ -169,6 +188,30 @@ def guardar(request):
             from .models import Frase
             Frase.objects.filter(pk=b['frase_id'], usuario=u).update(guardada=True, **({'corregida': True} if cambios else {}))
     return JsonResponse({'ok': True, 'guardados': guardados})
+
+
+@login_required
+@require_POST
+def lista(request):
+    """Agrega productos a una lista de compras (la crea si no existe): lo que la persona confirmó en la tarjeta de voz."""
+    d = _json(request)
+    u = request.user
+    l = Lista.objects.filter(usuario=u, pk=d.get('lista_id')).first() if isinstance(d.get('lista_id'), int) else None
+    if not l:
+        nombre = str(d.get('nombre') or '').strip()[:60]
+        if not nombre:
+            return JsonResponse({'error': 'No sé de qué lista hablas.'}, status=400)
+        l = Lista.objects.filter(usuario=u, nombre__iexact=nombre).first() or Lista.objects.create(usuario=u, nombre=nombre)
+    n = 0
+    for i in (d.get('items') or [])[:30]:
+        nombre = str((i or {}).get('nombre') or '').strip()[:120]
+        if nombre:
+            ItemLista.objects.create(lista=l, nombre=nombre, cantidad=str((i or {}).get('cantidad') or '')[:20])
+            n += 1
+    if isinstance(d.get('frase_id'), int):
+        from .models import Frase
+        Frase.objects.filter(pk=d['frase_id'], usuario=u).update(guardada=True)
+    return JsonResponse({'ok': True, 'respuesta': f'Listo: agregué {n} producto{"s" if n != 1 else ""} a {l.nombre}.' if n else f'Listo: creé la lista {l.nombre}.', 'lista': l.pk})
 
 
 @login_required
@@ -204,7 +247,11 @@ def hecho(request):
     else:
         r.hecho_en = None if deshacer else timezone.now()
         r.save(update_fields=['hecho_en'])
-    return JsonResponse({'ok': True})
+    aviso = finanzas.revisar_de_registro(r) if r.bolsillo_id else ''
+    if aviso:
+        from django.contrib import messages
+        messages.warning(request, aviso)
+    return JsonResponse({'ok': True, 'aviso': aviso})
 
 
 @require_GET

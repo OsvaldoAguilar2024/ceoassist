@@ -195,3 +195,22 @@ h1, h2, h3, .font-marca, .titular, .titulo-barra { font-weight: 600 !important; 
 /* Dorado solo como acento: filo bajo la barra de arriba y anillo del micrófono */
 #barraSuperior { border-bottom: 2px solid rgba(244, 180, 0, .55); }
 .mic-grande { box-shadow: 0 0 0 3px rgba(244, 180, 0, .55), 0 4px 12px rgba(11, 93, 70, .35); }
+
+/* ---------- Mis finanzas: pestañas, barras y bolsillos ---------- */
+.pestanas { display: flex; gap: .4rem; padding: .3rem; margin-bottom: 1rem; border-radius: 9999px; background: #fff; border: 1px solid rgba(168, 196, 162, .6); }
+.pestana { flex: 1 1 0; min-width: 0; display: flex; align-items: center; justify-content: center; min-height: 2.9rem; padding: .35rem .25rem; border-radius: 9999px;
+    font-size: .9rem; font-weight: 600; letter-spacing: -.01em; color: #1f2d28; text-align: center; }
+.pestana[aria-current="page"] { background: #0b5d46; color: #fff; }
+.barra { height: .8rem; border-radius: 9999px; background: #e6dcc6; overflow: hidden; }
+.barra > i { display: block; height: 100%; border-radius: 9999px; background: #167a5d; }
+.barra.alerta > i { background: #f4b400; }
+.barra.agotado > i { background: #e07a5f; }
+.campo-grande { display: block; width: 100%; min-height: 3rem; padding: .6rem .9rem; font-size: 1rem; border: 1px solid #d3c8b0; border-radius: 1rem; background: #fff; color: #1f2d28; }
+.chip-concepto { display: inline-flex; max-width: 100%; min-height: 2rem; padding: .15rem 1.6rem .15rem .7rem; font-size: .8rem; font-weight: 600; border-radius: 9999px; background-color: #d4e9e0;
+    color: #083e2f; border: 0; }
+.aviso-bolsillo { padding: .75rem 1rem; border-radius: 1rem; font-size: .95rem; font-weight: 600; }
+.aviso-bolsillo.alerta { background: #fdf0c8; color: #6b4e00; }
+.aviso-bolsillo.agotado { background: #f9ddd5; color: #8a2f18; }
+html.dark .pestanas, html.dark .campo-grande { background: #1f2937; border-color: #374151; color: #fff; }
+html.dark .pestana { color: #e5e7eb; }
+html.dark .pestana[aria-current="page"] { background: #167a5d; }

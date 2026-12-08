@@ -34,10 +34,12 @@ def fecha_texto(f, hoy=None):
     return texto
 
 
-def pesos(v):
+def pesos(v, moneda=None):
+    """Dinero en la moneda de la persona (pesos colombianos si no se dice otra). Ver asistente/dinero.py."""
     if v is None:
         return ''
-    return '$' + f'{int(v):,}'.replace(',', '.')
+    from .dinero import formato
+    return formato(v, moneda)
 
 
 def minutos_texto(n):

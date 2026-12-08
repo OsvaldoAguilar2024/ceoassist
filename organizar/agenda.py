@@ -42,7 +42,7 @@ def item(r, cuando, hecho=None, tz=None):
         'cuando': cuando, 'fecha': local.date() if local else None, 'hora': None if (r.todo_el_dia or not local) else local.time(),
         'fecha_texto': fecha_texto(local.date(), hoy) if local else 'sin fecha',
         'hora_texto': '' if (r.todo_el_dia or not local) else (('hacia las ' if r.hora_aproximada else '') + hora_texto(local.time())),
-        'todo_el_dia': r.todo_el_dia, 'monto': r.monto, 'monto_texto': pesos(r.monto) if r.monto else '',
+        'todo_el_dia': r.todo_el_dia, 'monto': r.monto, 'monto_texto': pesos(r.monto, r.usuario.moneda) if r.monto else '',
         'repite': r.repeticion_texto(), 'hecho': hecho, 'color': r.color, 'icono': r.icono,
         'ocurrencia': cuando.isoformat() if cuando else '', 'aviso': minutos_texto(r.aviso_antes),
         'personas': [p.nombre for p in r.personas.all()],

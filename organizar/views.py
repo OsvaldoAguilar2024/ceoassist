@@ -48,7 +48,7 @@ def inicio(request):
     cumples = ocurrencias(u, *rango_dias(u, hoy, 60), tipos=['cumpleanos'])
     contexto = {
         'saludo': _saludo(u), 'hoy_texto': fecha_texto(hoy, hoy.replace(year=hoy.year - 1)).capitalize(),
-        'de_hoy': de_hoy, 'proximos': proximos[:10], 'n_semana': len(semana), 'pagos': pagos[:6], 'total_pagos': pesos(sum(p['monto'] or 0 for p in pagos)),
+        'de_hoy': de_hoy, 'proximos': proximos[:10], 'n_semana': len(semana), 'pagos': pagos[:6], 'total_pagos': pesos(sum(p['monto'] or 0 for p in pagos), u.moneda),
         'n_pagos': len(pagos), 'cumples': cumples[:5], 'sin_fecha': pendientes_sin_fecha(u)[:6],
         'pendientes_hoy': sum(1 for x in de_hoy if not x['hecho']), 'enlaces': u.enlaces.all()[:4],
         'ejemplos': EJEMPLOS, 'activo': 'inicio', 'tiene_avisos': u.suscripciones.filter(activa=True).exists(),
@@ -139,17 +139,6 @@ def _lista_tipo(request, tipos, plantilla, activo, dias=62, extra=None):
     contexto = {'items': [x for x in xs if x['fecha'] >= hoy or not x['hecho']], 'registros': registros, 'activo': activo}
     contexto.update(extra or {})
     return render(request, plantilla, contexto)
-
-
-@login_required
-def pagos(request):
-    u = request.user
-    hoy = _hoy(u)
-    ini, fin = rango_dias(u, hoy, 31)
-    pend = ocurrencias(u, ini, fin, tipos=['pago'], incluir_hechos=False)
-    vencidos = ocurrencias(u, *rango_dias(u, hoy - timedelta(days=30), 30), tipos=['pago'], incluir_hechos=False)
-    return _lista_tipo(request, ['pago'], 'app/pagos.html', 'pagos', 62, {
-        'total_mes': pesos(sum(x['monto'] or 0 for x in pend)), 'n_pend': len(pend), 'vencidos': vencidos})
 
 
 @login_required
@@ -352,12 +341,14 @@ def salud(request):
 def exportar(request):
     u = request.user
     datos = {
-        'usuario': {'nombre': u.nombre, 'correo': u.correo, 'zona_horaria': u.zona_horaria},
+        'usuario': {'nombre': u.nombre, 'correo': u.correo, 'zona_horaria': u.zona_horaria, 'moneda': u.moneda},
         'registros': list(u.registros.values('tipo', 'titulo', 'nota', 'inicio', 'todo_el_dia', 'repeticion', 'aviso_antes', 'fecha_limite',
-                                             'monto', 'hecho_en', 'frase_original', 'creado')),
+                                             'monto', 'concepto', 'hecho_en', 'frase_original', 'creado')),
         'contactos': list(u.contactos.values('nombre', 'apodos', 'relacion', 'telefono', 'cumpleanos', 'notas')),
         'enlaces': list(u.enlaces.values('url', 'titulo', 'descripcion', 'categoria', 'lugar', 'nota', 'creado')),
         'cosas': list(u.cosas.values('nombre', 'lugar')),
+        'bolsillos': list(u.bolsillos.values('nombre', 'presupuesto', 'archivado')),
+        'listas': [{'nombre': l.nombre, 'bolsillo': l.bolsillo.nombre if l.bolsillo else '', 'productos': list(l.items.values('nombre', 'cantidad', 'valor', 'comprado'))} for l in u.listas.select_related('bolsillo')],
     }
     r = HttpResponse(json.dumps(datos, default=str, ensure_ascii=False, indent=2), content_type='application/json; charset=utf-8')
     r['Content-Disposition'] = 'attachment; filename="ceo-assistant-mis-datos.json"'

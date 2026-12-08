@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block titulo %}Mis finanzas{% endblock %}
+{% block ejemplos %}Agrega leche a la lista del mercado|Agrega arroz y huevos a la lista del mercado|Crea la lista Regalos de Navidad{% endblock %}
+{% block contenido %}
+<h1 class="mb-3 text-2xl font-extrabold text-primary-900 dark:text-white">Mis finanzas</h1>
+{% include "app/_finanzas_tabs.html" %}
+<div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+  {% for x in listas %}
+  <a href="{% url 'lista' x.l.pk %}" class="block tarjeta">
+    <div class="flex items-baseline justify-between gap-2"><h3 class="text-lg font-bold">{{ x.l.nombre }}</h3><span class="text-sm text-gray-500">{{ x.hechos }}/{{ x.n }}</span></div>
+    {% if x.n %}<div class="mt-2 barra"><i style="width: {% widthratio x.hechos x.n 100 %}%"></i></div>{% endif %}
+    <p class="mt-2 text-sm text-gray-500">{% if x.n %}{{ x.n }} producto{{ x.n|pluralize:",s" }}{% if x.total %} · {{ x.total }}{% endif %}{% else %}Vacía{% endif %}{% if x.l.bolsillo %} · bolsillo {{ x.l.bolsillo.nombre }}{% endif %}</p>
+  </a>
+  {% empty %}
+  <div class="tarjeta lg:col-span-2"><p class="text-sm text-gray-500">Aún no tienes listas. Crea una, por ejemplo «Mercado» o «Regalos de Navidad», o dime «agrega leche a la lista del mercado».</p></div>
+  {% endfor %}
+</div>
+<form method="post" class="mt-4 tarjeta space-y-3">{% csrf_token %}
+  <h3 class="text-lg font-bold">Nueva lista</h3>
+  {% for f in form %}<div><label for="{{ f.id_for_label }}" class="block mb-1.5 text-sm font-medium">{{ f.label }}</label>{{ f }}{% for e in f.errors %}<p class="mt-1 text-xs text-red-600">{{ e }}</p>{% endfor %}</div>{% endfor %}
+  <button class="boton">Crear lista</button>
+</form>
+{% endblock %}

@@ -193,7 +193,9 @@ def aplicar(usuario, d):
         else:
             r.hecho_en = timezone.now()
             r.save(update_fields=['hecho_en'])
-        return 'Listo, lo marqué como hecho.'
+        from organizar.finanzas import revisar_de_registro
+        aviso = revisar_de_registro(r)
+        return 'Listo, lo marqué como hecho.' + (f' {aviso}' if aviso else '')
     if cambio == 'cancelar':
         if r.repeticion and oc and not d.get('todas'):
             saltar_esta_vez()

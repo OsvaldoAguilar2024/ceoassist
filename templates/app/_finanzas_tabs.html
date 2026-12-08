@@ -1,0 +1,2 @@
+{# Pestañas de Mis finanzas. tabs y tab vienen de organizar/views_finanzas.py #}
+<nav class="pestanas" aria-label="Mis finanzas">{% for clave, nombre, url in tabs %}<a href="{{ url }}" class="pestana" {% if clave == tab %}aria-current="page"{% endif %}>{{ nombre }}</a>{% endfor %}</nav>

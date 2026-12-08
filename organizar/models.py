@@ -62,7 +62,9 @@ class Registro(models.Model):
     aviso_antes = models.PositiveIntegerField('avisar antes (minutos)', default=0)
     avisar = models.BooleanField('avisar en el celular', default=True)
     fecha_limite = models.DateField('fecha límite', null=True, blank=True)
-    monto = models.DecimalField('monto (pesos)', max_digits=14, decimal_places=0, null=True, blank=True)
+    monto = models.DecimalField('monto', max_digits=14, decimal_places=2, null=True, blank=True)
+    concepto = models.CharField('concepto de gasto', max_length=14, blank=True, help_text='En qué se va la plata: servicios, salud, mercado…')
+    bolsillo = models.ForeignKey('Bolsillo', null=True, blank=True, on_delete=models.SET_NULL, related_name='registros')
     personas = models.ManyToManyField(Contacto, blank=True, related_name='registros')
     hecho_en = models.DateTimeField('hecho', null=True, blank=True)
     frase_original = models.TextField('lo que dijo la persona', blank=True)
@@ -244,3 +246,107 @@ class Frase(models.Model):
 
     class Meta:
         ordering = ['-creada']
+
+
+class ReglaConcepto(models.Model):
+    """Lo que la persona corrigió: la próxima vez que un pago se llame parecido, ya sale con ese concepto."""
+    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='reglas_concepto')
+    clave = models.CharField(max_length=80)
+    concepto = models.CharField(max_length=14)
+    actualizada = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        unique_together = [('usuario', 'clave')]
+
+
+class Bolsillo(models.Model):
+    """Una plata separada para algo (regalos, cenas, viaje): se le pone un presupuesto y avisa cuánto va gastado."""
+    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='bolsillos')
+    nombre = models.CharField('para qué es', max_length=60)
+    presupuesto = models.DecimalField('presupuesto', max_digits=14, decimal_places=2)
+    aviso_80 = models.BooleanField(default=False)
+    aviso_100 = models.BooleanField(default=False)
+    archivado = models.BooleanField(default=False)
+    creado = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['archivado', 'nombre']
+        unique_together = [('usuario', 'nombre')]
+
+    def __str__(self):
+        return self.nombre
+
+    def _gastos(self):
+        """(pagos hechos, compras marcadas) con su valor."""
+        from decimal import Decimal
+        pagado = Decimal(0)
+        for r in self.registros.all():
+            if r.repeticion:
+                pagado += (r.monto or 0) * Aviso.objects.filter(registro=r, hecho__isnull=False).count()
+            elif r.hecho_en:
+                pagado += r.monto or 0
+        compras = sum((i.valor or 0 for i in ItemLista.objects.filter(lista__bolsillo=self, comprado=True)), Decimal(0))
+        return pagado, compras
+
+    @property
+    def gastado(self):
+        a, b = self._gastos()
+        return a + b
+
+    @property
+    def por_pagar(self):
+        """Pagos asignados que todavía no se han hecho."""
+        from decimal import Decimal
+        return sum((r.monto or 0 for r in self.registros.filter(hecho_en__isnull=True, repeticion='')), Decimal(0))
+
+    @property
+    def disponible(self):
+        return self.presupuesto - self.gastado
+
+    @property
+    def porcentaje(self):
+        return int(self.gastado * 100 / self.presupuesto) if self.presupuesto else 0
+
+    @property
+    def estado(self):
+        p = self.porcentaje
+        return 'agotado' if p >= 100 else 'alerta' if p >= 80 else 'bien'
+
+
+class Lista(models.Model):
+    """Una lista de compras con nombre (Mercado, Regalos de Navidad). Puede colgar de un bolsillo."""
+    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='listas')
+    nombre = models.CharField(max_length=60)
+    bolsillo = models.ForeignKey(Bolsillo, null=True, blank=True, on_delete=models.SET_NULL, related_name='listas')
+    creada = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['nombre']
+
+    def __str__(self):
+        return self.nombre
+
+    @property
+    def total(self):
+        from decimal import Decimal
+        return sum((i.valor or 0 for i in self.items.all()), Decimal(0))
+
+    @property
+    def total_comprado(self):
+        from decimal import Decimal
+        return sum((i.valor or 0 for i in self.items.all() if i.comprado), Decimal(0))
+
+
+class ItemLista(models.Model):
+    lista = models.ForeignKey(Lista, on_delete=models.CASCADE, related_name='items')
+    nombre = models.CharField(max_length=120)
+    cantidad = models.CharField('cantidad', max_length=20, blank=True, help_text='2, 1 kg, una docena…')
+    valor = models.DecimalField('valor', max_digits=14, decimal_places=2, null=True, blank=True, help_text='Lo que cuesta o lo que pagaste')
+    comprado = models.BooleanField(default=False)
+    creado = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['comprado', 'creado', 'id']
+
+    def __str__(self):
+        return self.nombre

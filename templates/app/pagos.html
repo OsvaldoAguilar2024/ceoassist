@@ -1,15 +1,43 @@
 {% extends "base.html" %}
-{% block titulo %}Mis pagos{% endblock %}
-{% block ejemplos %}Pagar la tarjeta el 25 por 1 millón|Pagar el arriendo el 5 de cada mes|Pagar la luz el 12 por 80 mil{% endblock %}
+{% block titulo %}Mis finanzas{% endblock %}
+{% block ejemplos %}Pagar la tarjeta el 25 por 1 millón|Pagar el arriendo el 5 de cada mes|Pagar la luz el 12 por 80 mil|Pagar el agua mañana{% endblock %}
 {% block contenido %}
-<div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-  <div><h1 class="text-2xl font-extrabold text-primary-900 dark:text-white">Mis pagos</h1><p class="text-sm text-gray-500">Facturas, tarjetas, servicios y compromisos. Te aviso antes del vencimiento.</p></div>
+<div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+  <div><h1 class="text-2xl font-extrabold text-primary-900 dark:text-white">Mis finanzas</h1><p class="text-sm text-gray-500">Pagos, bolsillos y listas de compras.</p></div>
   <a href="{% url 'registro_nuevo' %}?tipo=pago&volver={% url 'pagos' %}" class="boton">+ Nuevo pago</a>
 </div>
+{% include "app/_finanzas_tabs.html" %}
 <div class="rejilla-stats mb-4">
-  <div class="tarjeta marino-degradado text-white border-0"><p class="text-sm text-plata-300">Próximos 30 días</p><p class="mt-1 text-2xl font-bold font-marca texto-plata">{{ total_mes|default:"$0" }}</p><p class="text-xs text-plata-300">{{ n_pend }} pendiente{{ n_pend|pluralize }}</p></div>
+  <div class="tarjeta marino-degradado text-white border-0"><p class="text-sm text-primary-100">Próximos 30 días</p><p class="mt-1 text-2xl font-bold font-marca">{{ total_mes|default:"$0" }}</p><p class="text-xs text-primary-100">{{ n_pend }} pendiente{{ n_pend|pluralize }}</p></div>
   <div class="tarjeta"><p class="text-sm text-gray-500">Vencidos sin marcar</p><p class="mt-1 text-2xl font-bold font-marca {% if vencidos %}text-red-600{% endif %}">{{ vencidos|length }}</p><p class="text-xs text-gray-500">últimos 30 días</p></div>
 </div>
+
+<section class="mb-4 tarjeta" aria-labelledby="tituloMes">
+  <div class="flex items-center justify-between gap-2 mb-3">
+    <a href="?mes={{ mes_antes }}" class="boton-claro" aria-label="Mes anterior">‹</a>
+    <h2 id="tituloMes" class="text-lg font-bold text-center">{{ mes_titulo }}</h2>
+    <a href="?mes={{ mes_despues }}" class="boton-claro" aria-label="Mes siguiente">›</a>
+  </div>
+  {% if tablero.filas %}
+  <div class="grid grid-cols-2 gap-3 mb-4">
+    <div><p class="text-xs text-gray-500">Pagado</p><p class="text-xl font-bold text-primary-700 font-marca">{{ tablero.pagado_texto }}</p></div>
+    <div><p class="text-xs text-gray-500">Pendiente</p><p class="text-xl font-bold font-marca text-terracota">{{ tablero.pendiente_texto }}</p></div>
+  </div>
+  <div class="barra mb-1" role="img" aria-label="{{ tablero.pct_pagado }} % pagado"><i style="width: {{ tablero.pct_pagado }}%"></i></div>
+  <p class="mb-4 text-xs text-gray-500">{{ tablero.pct_pagado }} % pagado de {{ tablero.total_texto }}</p>
+  <ul class="space-y-4">
+    {% for f in tablero.filas %}
+    <li>
+      <div class="flex items-baseline justify-between gap-2"><p class="font-semibold">{{ f.emoji }} {{ f.nombre }}</p><p class="text-sm font-semibold">{{ f.total_texto }}</p></div>
+      <div class="barra mt-1" style="width: {{ f.ancho }}%" role="img" aria-label="{{ f.nombre }}: pagado {{ f.pagado_texto }}, pendiente {{ f.pendiente_texto }}"><i style="width: {{ f.ancho_pagado }}%"></i></div>
+      <p class="mt-1 text-xs text-gray-500">Pagado {{ f.pagado_texto }} · Pendiente {{ f.pendiente_texto }}</p>
+    </li>
+    {% endfor %}
+  </ul>
+  {% if tablero.sin_monto %}<p class="mt-3 text-xs text-gray-500">{{ tablero.sin_monto }} pago{{ tablero.sin_monto|pluralize }} sin monto no suma{{ tablero.sin_monto|pluralize:",n" }} aquí.</p>{% endif %}
+  {% else %}<p class="py-3 text-sm text-gray-500">No hay pagos en {{ mes_titulo }}. Dime “pagar el agua el 15 por 60 mil” y lo cuento aquí.</p>{% endif %}
+</section>
+
 {% if vencidos %}<div class="mb-4 tarjeta border-red-200"><h3 class="mb-1 font-bold text-red-700">¿Ya los pagaste?</h3><ul class="divide-y divide-plata-200">{% for x in vencidos %}{% include "_item.html" with mostrar_fecha=1 %}{% endfor %}</ul></div>{% endif %}
 {% include "app/_lista.html" with titulo_proximos="Próximos pagos" vacio="No tienes pagos próximos. Dime “pagar el arriendo el 5 de cada mes por 2 millones”." %}
 {% endblock %}
