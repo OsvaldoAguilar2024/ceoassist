@@ -178,6 +178,8 @@ def aplicar(usuario, d):
     r = Registro.objects.filter(usuario=usuario, pk=d.get('id')).first()
     if not r:
         raise ValueError('Ya no encuentro ese recordatorio.')
+    if r.origen == 'externo':
+        raise ValueError('Esa cita viene de tu calendario conectado. Para cambiarla, cámbiala allá y aquí se actualiza sola.')
     cambio = d.get('cambio')
     oc = datetime.fromisoformat(d['ocurrencia']) if d.get('ocurrencia') else None
     tz = zona(usuario)

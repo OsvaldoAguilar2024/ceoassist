@@ -6,6 +6,7 @@
   <div><h1 class="text-2xl font-extrabold text-primary-900 dark:text-white">Mi tiempo</h1><p class="text-sm text-gray-500">Citas, reuniones, pagos, cumpleaños y todo lo que tiene fecha.</p></div>
   <a href="{% url 'registro_nuevo' %}?fecha={{ d|date:'Y-m-d' }}&volver={{ request.get_full_path|urlencode }}" class="boton">+ Nuevo</a>
 </div>
+{% if sin_calendarios %}<a href="{% url 'ajustes' %}#calendarios" class="block p-3 mb-3 text-sm font-semibold text-center rounded-xl bg-plata-100 text-primary-900 dark:bg-gray-800 dark:text-gray-200">Traer citas de mi calendario (Google, iPhone, Outlook)</a>{% endif %}
 
 {# Día / Semana / Mes (como AcompañApp) #}
 <div class="grid grid-cols-3 gap-1 p-1 mb-3 rounded-xl bg-plata-100 dark:bg-gray-800" role="tablist">
