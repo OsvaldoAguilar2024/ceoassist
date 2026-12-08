@@ -349,6 +349,11 @@ def responder(usuario, frase, ahora):
     if re.search(r'\b(enlaces?|descubrimientos?|links?)\b', t):
         return _enlaces(usuario, t, ahora)
 
+    # «¿Cuánto gasté ayer en restaurantes?»: gastos ya hechos, sumados en código y en lista (no las citas de la agenda)
+    from .gastos_consulta import es_consulta_de_gastos, responder as responder_gastos
+    if es_consulta_de_gastos(t):
+        return responder_gastos(usuario, t, normal, ahora)
+
     # Todo lo de la agenda: pagos, citas, cumpleaños y pendientes de hoy, mañana, el viernes, esta semana, este mes, vencidos…
     if AGENDA.search(t):
         r = _agenda(usuario, t, normal, ahora)

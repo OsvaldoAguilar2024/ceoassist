@@ -24,6 +24,7 @@ MONTO_SIGNO = re.compile(r'\$\s?(\d{1,3}(?:[.,]\d{3})+|\d+)(?:\s?(mil|millones|m
 MONTO_PALABRA = re.compile(r'\b(\d{1,3}(?:[.,]\d{3})+|\d+(?:[.,]\d+)?)\s?(mil|millones|millon|pesos|cop|lucas|barras)\b')
 MONTO_PUNTOS = re.compile(r'\b(?:por|de|son|valor|total|cuesta|costo)\s+(\d{1,3}(?:\.\d{3})+)\b(?!\s*(?:de |/|:))')
 MONTO_SUELTO = re.compile(r'(?<![\d.,/:$-])(?<!\d )\b(\d{4,9})\b(?![\d.,/:-])(?! \d)')
+GASTO_CORTO = re.compile(r'\b(?:gaste|gastamos|pague|page|pagamos|compre|compramos|me costo|nos costo|me cobraron|nos cobraron)\s+(?:como |unos |unas |casi |mas o menos )?(\d{2,3})\b(?!\s*(?:[.,:/\d]|mil|millon|millones|pesos|cop|lucas|barras|dolar|dolares|usd|euro|euros|de la|de mayo|am|pm|a m|p m|horas|minutos|dias|semanas|meses|anos|%|por ciento|veces|personas|cosas))')
 MONTO_MIL_SOLO = re.compile(r'(?<![\d ])\b(mil|un millon) pesos\b')
 
 
@@ -42,6 +43,7 @@ class Entidades:
     numeros: list = field(default_factory=list)     # [(ini, fin)]
     correos: list = field(default_factory=list)
     salud: bool = False
+    monto_supuesto: bool = False                     # "gasté 120" se entendió como 120 mil
     aproximadas: list = field(default_factory=list)  # [(contacto_id, lo_que_dijo)]: nombre parecido, no igual (dictado: Amparo ~ Amparito)
 
     @property
@@ -110,6 +112,13 @@ def extraer(original, normal, montos_palabras, contactos=(), tramos_fecha=(), me
         if libre(*m.span()):
             e.montos.append((m.start(), m.end(), 1000 if m.group(1) == 'mil' else 1_000_000))
             usar(*m.span())
+    # "gasté 120 en el restaurante": después de un verbo de gasto, un número de 2 o 3 cifras sin unidad son miles
+    if not e.montos and not es_dato:
+        m = GASTO_CORTO.search(normal)
+        if m and libre(m.start(1), m.end(1)):
+            e.montos.append((m.start(1), m.end(1), int(m.group(1)) * 1000))
+            e.monto_supuesto = True
+            usar(m.start(1), m.end(1))
     e.montos.sort()
 
     # Personas de sus contactos (nombre completo, primer nombre y apodos, sin tildes ni mayúsculas)

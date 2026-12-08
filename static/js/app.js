@@ -305,6 +305,7 @@
     guardar: `<span class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold tracking-wide uppercase rounded-full bg-amber-100 text-amber-900">📌 Para guardar en tu agenda</span>`,
     cambio: `<span class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold tracking-wide uppercase rounded-full bg-red-100 text-red-800">✏️ Cambio en tu agenda</span>`,
     agenda: `<span class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold tracking-wide uppercase rounded-full bg-primary-100 text-primary-800">📅 De tu agenda</span>`,
+    gastos: `<span class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold tracking-wide uppercase rounded-full bg-amber-100 text-amber-900">💰 Tus gastos</span>`,
     saber: `<span class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold tracking-wide uppercase rounded-full bg-emerald-100 text-emerald-800">💬 Respuesta${extra ? ' · ' + esc(extra) : ''}</span>`,
   }[tipo]);
   const BOTONES = 'sticky bottom-0 z-10 flex flex-wrap items-center gap-2 pt-3 pb-3 mt-4 -mx-5 px-5 bg-white border-t border-plata-200 dark:bg-gray-800 dark:border-gray-700';
@@ -313,11 +314,14 @@
     decir(r.respuesta || '');
     const items = (r.items || []).map((x) => `<li class="flex items-center justify-between gap-3 py-2"><span class="text-sm"><b>${esc(x.titulo)}</b><br><span class="text-xs text-gray-500">${esc(x.fecha_texto)}${x.hora_texto ? ' · ' + esc(x.hora_texto) : ''}${x.repite ? ' · ' + esc(x.repite) : ''}</span></span>${x.monto_texto ? `<span class="text-sm font-semibold">${esc(x.monto_texto)}</span>` : ''}</li>`).join('');
     const enlaces = (r.enlaces || []).map((e) => `<a href="${esc(e.url)}" target="_blank" rel="noopener" class="flex items-center gap-3 p-2 rounded-lg hover:bg-plata-100 dark:hover:bg-gray-700">${e.imagen ? `<img src="${esc(e.imagen)}" class="w-12 h-12 object-cover rounded" alt="">` : ''}<span class="text-sm">${esc(e.titulo)}<br><span class="text-xs text-gray-500">${esc(e.sitio || '')}</span></span></a>`).join('');
+    // Gastos: cada gasto con su monto y, al final, el total (sumado en el servidor) y el desglose por concepto
+    const desglose = (r.desglose || []).map((d) => `<li class="flex items-center justify-between gap-3 py-1 text-sm"><span>${esc(d.emoji)} ${esc(d.nombre)}</span><span class="font-semibold">${esc(d.texto)}</span></li>`).join('');
+    const total = r.total ? `<div class="flex items-center justify-between gap-3 pt-3 mt-1 border-t border-plata-200 dark:border-gray-700"><span class="text-base font-bold">${esc(r.total.etiqueta || 'Total')}</span><span class="text-lg font-bold" data-total-gastos>${esc(r.total.texto)}</span></div>${desglose ? `<ul class="mt-2">${desglose}</ul>` : ''}` : '';
     const saber = !!r.conocimiento;
     mostrar(`<div class="p-5 border-l-4 ${saber ? 'border-emerald-500' : 'border-primary-700'}">
-      <div class="mb-3">${saber ? sello('saber', r.fuente_texto) : sello('agenda')}</div>
+      <div class="mb-3">${saber ? sello('saber', r.fuente_texto) : sello(r.sello === 'gastos' ? 'gastos' : 'agenda')}</div>
       <div class="flex gap-3"><img src="${P}/static/marca/simbolo.png" class="w-8 h-8 rounded-lg shrink-0" alt=""><p class="text-base whitespace-pre-line">${esc(r.respuesta)}</p></div>
-      ${items ? `<ul class="mt-3 divide-y divide-plata-200 dark:divide-gray-700">${items}</ul>` : ''}${enlaces ? `<div class="mt-3 space-y-1">${enlaces}</div>` : ''}
+      ${items ? `<ul class="mt-3 divide-y divide-plata-200 dark:divide-gray-700">${items}</ul>` : ''}${total}${enlaces ? `<div class="mt-3 space-y-1">${enlaces}</div>` : ''}
       ${r.fuente_texto ? `<p class="mt-2 text-xs text-plata-600">Fuente: ${esc(r.fuente_texto)}</p>` : ''}
       <div class="mt-3 text-right"><button type="button" class="text-sm text-gray-500 hover:underline" data-cerrar>Cerrar</button></div></div>`);
     resultado.querySelector('[data-cerrar]').onclick = () => { resultado.classList.add('hidden'); campo.value = ''; };

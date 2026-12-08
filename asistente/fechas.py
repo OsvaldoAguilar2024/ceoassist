@@ -98,8 +98,27 @@ def _fecha_valida(a, m, d):
         return None
 
 
-def _dia_del_mes(hoy, d):
-    """"el 25": este mes si no ha pasado, si no el próximo."""
+def _dia_semana_pasado(hoy, dia):
+    """El día de la semana más reciente que ya pasó (nunca hoy): "el domingo" dicho de algo que ya ocurrió."""
+    delta = (hoy.weekday() - dia) % 7 or 7
+    return hoy - timedelta(days=delta)
+
+
+def _dia_del_mes_pasado(hoy, d):
+    """"el 6" dicho de algo que ya ocurrió: este mes si ya llegó ese día, si no el mes anterior que lo tenga."""
+    a, m = hoy.year, hoy.month
+    for _ in range(12):
+        f = _fecha_valida(a, m, d)
+        if f and f <= hoy:
+            return f
+        a, m = (a - 1, 12) if m == 1 else (a, m - 1)
+    return None
+
+
+def _dia_del_mes(hoy, d, pasado=False):
+    """"el 25": este mes si no ha pasado, si no el próximo. Si ya ocurrió (pasado), el más reciente que no sea futuro."""
+    if pasado:
+        return _dia_del_mes_pasado(hoy, d)
     f = _fecha_valida(hoy.year, hoy.month, d)
     if f and f >= hoy:
         return f
@@ -107,9 +126,16 @@ def _dia_del_mes(hoy, d):
     return _fecha_valida(a, m, d)
 
 
-def _fecha_con_mes(hoy, d, mes, anio=None):
+def _fecha_con_mes(hoy, d, mes, anio=None, pasado=False):
+    """"6 de diciembre" sin año. Si es algo por venir, la próxima vez que llega esa fecha; si ya ocurrió (pasado),
+    la más reciente que no sea futura (el 6 de diciembre dicho el 8 de diciembre de 2026 es 2026, nunca 2027)."""
     if anio:
         return _fecha_valida(anio, mes, d)
+    if pasado:
+        f = _fecha_valida(hoy.year, mes, d)
+        if f is None or f > hoy:
+            f = _fecha_valida(hoy.year - 1, mes, d) or (_fecha_valida(hoy.year - 4, mes, d) if mes == 2 and d == 29 else None)
+        return f
     f = _fecha_valida(hoy.year, mes, d)
     if f and f < hoy:
         f = _fecha_valida(hoy.year + 1, mes, d)
@@ -163,8 +189,10 @@ def _hora(h, mi, ep=None, ap=None):
     return time(h % 24, mi), supuesta
 
 
-def extraer(t, ahora):
-    """t = frase normalizada; ahora = datetime local de la persona."""
+def extraer(t, ahora, pasado=False):
+    """t = frase normalizada; ahora = datetime local de la persona.
+    pasado=True cuando la frase cuenta algo que ya ocurrió ("gasté 120 mil el domingo"): las fechas sin año o sin mes
+    miran hacia atrás y nunca caen en el futuro."""
     hoy = ahora.date()
     t = re.sub(r'(?<=\ba la )una\b', '1  ', t)  # "a la una" = 1 (mismo largo)
     x = _Texto(t)
@@ -350,27 +378,52 @@ def extraer(t, ahora):
     for m in x.buscar(r'\b(?:el )?(?:proximo trimestre|trimestre que viene|trimestre siguiente)\b'):
         fecha(_sumar_meses(hoy.replace(day=1, month=((hoy.month - 1) // 3) * 3 + 1), 3), m)
         r.dudas.append('Dijiste "el próximo trimestre": puse el primer día. Cámbialo si es otro día.')
+    for m in x.buscar(r'\b(?:el )?' + DIA_RE + r',? (?:el )?(?:dia )?(\d{1,2}) de ' + MES_RE + r'(?: (?:de |del )?(20\d\d))?\b'):
+        # "domingo 6 de diciembre": se revisa que el 6 de diciembre sí caiga en domingo
+        dicho, d, mes = _dia(m.group(1)), int(m.group(2)), MESES[m.group(3)]
+        anio = int(m.group(4)) if m.group(4) else None
+        f = _fecha_con_mes(hoy, d, mes, anio, pasado)
+        if f and f.weekday() != dicho:
+            alt = None
+            for a in range(f.year - 1, f.year - 8, -1) if (pasado or anio) else range(f.year + 1, f.year + 8):
+                g = _fecha_valida(a, mes, d)
+                if g and g.weekday() == dicho and (not pasado or g <= hoy):
+                    alt = g
+                    break
+            nombre = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo']
+            r.dudas.append(f'Dijiste {nombre[dicho]} {d} de {MESES_NOMBRE[mes - 1]}, pero el {d} de {MESES_NOMBRE[mes - 1]} de {f.year} cae {nombre[f.weekday()]}. '
+                           f'Revisa cuál es: {nombre[f.weekday()]} {d} de {MESES_NOMBRE[mes - 1]} de {f.year}' +
+                           (f' o {nombre[dicho]} {d} de {MESES_NOMBRE[mes - 1]} de {alt.year}.' if alt else '.'))
+        fecha(f, m)
     for m in x.buscar(r'\b(?:el )?(?:(?:dia )?(\d{1,2}|primero) de |(\d{1,2}) )' + MES_RE + r'(?: (?:de |del )?(20\d\d))?\b'):
         d = 1 if m.group(1) == 'primero' else int(m.group(1) or m.group(2))
-        fecha(_fecha_con_mes(hoy, d, MESES[m.group(3)], int(m.group(4)) if m.group(4) else None), m)
+        fecha(_fecha_con_mes(hoy, d, MESES[m.group(3)], int(m.group(4)) if m.group(4) else None, pasado), m)
     for m in x.buscar(r'\b(\d{1,2})/(\d{1,2})(?:/(\d{2,4}))?\b'):
         a = int(m.group(3)) if m.group(3) else None
         if a and a < 100:
             a += 2000
-        fecha(_fecha_con_mes(hoy, int(m.group(1)), int(m.group(2)), a) if 1 <= int(m.group(2)) <= 12 else None, m)
+        fecha(_fecha_con_mes(hoy, int(m.group(1)), int(m.group(2)), a, pasado) if 1 <= int(m.group(2)) <= 12 else None, m)
     for m in x.buscar(r'\b(?:a |para )?(?:el )?fin(?:al)? de(?:l)? mes\b|\ba fin de mes\b'):
         fecha(date(hoy.year, hoy.month, calendar.monthrange(hoy.year, hoy.month)[1]), m)
+    for m in x.buscar(r'\b(?:anteayer|antier|antes de ayer)\b'):
+        fecha(hoy - timedelta(days=2), m)
+    for m in x.buscar(r'\b(?:ayer|anoche)\b'):
+        fecha(hoy - timedelta(days=1), m)
+    for m in x.buscar(r'\bhace (\d+|una|dos|tres) (dias?|semanas?)\b'):
+        n = {'una': 1, 'dos': 2, 'tres': 3}.get(m.group(1)) or int(m.group(1))
+        fecha(hoy - timedelta(days=n * (7 if m.group(2).startswith('semana') else 1)), m)
     for m in x.buscar(r'\bpasado manana\b'):
         fecha(hoy + timedelta(days=2), m)
     for m in x.buscar(r'(?<!\bla )(?<!\bmedia )(?<!\besta )(?<!\bpor )(?<!\bde )\bmanana\b'):
         fecha(hoy + timedelta(days=1), m)
     for m in x.buscar(r'\b(?:hoy|el dia de hoy|esta (?=noche|tarde|manana))\b'):
         fecha(hoy, m)
-    for m in x.buscar(r'\b(?:(?:el|este|esta|para el) )?(?:(proximo|siguiente) )?' + DIA_RE + r'(?: (\d{1,2})(?![:\d]|\s*(?:am|pm|a m|p m|de la|y media|y cuarto|horas)))?(?: (que viene|entrante|siguiente|proximo))?\b'):
+    for m in x.buscar(r'\b(?:(?:el|este|esta|para el) )?(?:(proximo|siguiente) )?' + DIA_RE + r'(?: (\d{1,2})(?![:\d]|\s*(?:am|pm|a m|p m|de la|y media|y cuarto|horas)))?(?: (que viene|entrante|siguiente|proximo|pasado|pasada))?\b'):
         d = _dia(m.group(2))
-        f = _proximo_dia_semana(hoy, d)
+        futuro = bool(m.group(1)) or m.group(4) in ('que viene', 'entrante', 'siguiente', 'proximo')
+        f = _dia_semana_pasado(hoy, d) if (m.group(4) in ('pasado', 'pasada') or (pasado and not futuro)) else _proximo_dia_semana(hoy, d)
         if m.group(3):  # "el martes 25": se revisa que el 25 sí sea martes
-            otra = _dia_del_mes(hoy, int(m.group(3)))
+            otra = _dia_del_mes(hoy, int(m.group(3)), pasado)
             if otra and otra.weekday() != d:
                 r.dudas.append(f'El {int(m.group(3))} no es {m.group(2)}: ¿cuál de las dos fechas es?')
                 f = otra
@@ -380,7 +433,7 @@ def extraer(t, ahora):
     for m in x.buscar(r'\b(?:el|del|para el|este|desde el) (?:dia )?(\d{1,2})\b(?! (?:de la|horas?|minutos?|dias?|semanas?|meses|mil|pesos|am|pm|y media|y cuarto))(?!:)'):
         d = int(m.group(1))
         if 1 <= d <= 31:
-            fecha(_dia_del_mes(hoy, d), m)
+            fecha(_dia_del_mes(hoy, d, pasado), m)
 
     # ---------- Fecha principal o límite ----------
     if limite and encontradas:
@@ -403,7 +456,7 @@ def extraer(t, ahora):
     # Si solo dijo la hora y ya pasó, es mañana; si no dijo fecha pero sí hora, es hoy
     if r.hora and not r.fecha and not r.repeticion and not r.fecha_limite:
         r.fecha = hoy if r.hora > ahora.time() else hoy + timedelta(days=1)
-    if r.fecha and r.fecha < hoy and not r.repeticion:
+    if r.fecha and r.fecha < hoy and not r.repeticion and not pasado:
         r.dudas.append('Esa fecha ya pasó.')
     r.tramos = sorted(x.tramos)
     return r
