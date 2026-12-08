@@ -137,3 +137,19 @@ def bolsillo_en_frase(usuario, frase):
         if m:
             return b, (frase[:m.start()] + frase[m.end():]).strip(' ,.;')
     return None, frase
+
+
+def _raiz(w):
+    """Singular aproximado para comparar "regalos" con "regalo", "cenas" con "cena"."""
+    return w[:-2] if w.endswith('es') and len(w) > 5 else w[:-1] if w.endswith('s') and len(w) > 3 else w
+
+
+def bolsillo_por_nombre(usuario, texto):
+    """El bolsillo cuyo nombre aparece claro en el texto ("Regalo para mamá" → Regalos). Si dos coinciden o ninguno, None: que la persona elija."""
+    pals = {_raiz(w) for w in re.sub(r'[^a-z0-9ñ ]+', ' ', sin_tildes(texto or '')).split()}
+    halladas = []
+    for b in usuario.bolsillos.filter(archivado=False):
+        nombre = [_raiz(w) for w in re.sub(r'[^a-z0-9ñ ]+', ' ', sin_tildes(b.nombre)).split() if w not in ('de', 'del', 'la', 'el', 'los', 'las', 'y')]
+        if nombre and all(w in pals for w in nombre):
+            halladas.append(b)
+    return halladas[0] if len(halladas) == 1 else None

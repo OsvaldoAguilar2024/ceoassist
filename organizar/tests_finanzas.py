@@ -353,3 +353,35 @@ class ListaPorVozSeparaProductos(Base):
         self.assertEqual(n, [('Huevos', ''), ('Tomate', ''), ('Papa', '2 kilos')])
         n, _ = self.nombres('Agrega papel higiénico y crema dental a la lista del mercado')
         self.assertEqual([x[0] for x in n], ['Papel higiénico', 'Crema dental'])
+
+
+class ElegirBolsilloDelGasto(Base):
+    def setUp(self):
+        super().setUp()
+        self.reg = Bolsillo.objects.create(usuario=self.u, nombre='Regalos', presupuesto=Decimal('300000'))
+        self.cen = Bolsillo.objects.create(usuario=self.u, nombre='Cenas', presupuesto=Decimal('200000'))
+
+    def b(self, frase):
+        return entender(self.u, frase)
+
+    def test_lo_dijo_con_distintas_formas(self):
+        for frase, esperado in (('Gasté 50 mil del bolsillo de regalos en la florería', self.reg), ('Gasté 50 mil del bolsillo regalos en la florería', self.reg),
+                                ('Pagué 90 mil con el bolsillo de cenas en Continental', self.cen), ('Pagué 90 mil al bolsillo de cenas en Continental', self.cen)):
+            r = self.b(frase)
+            self.assertEqual(r['borradores'][0]['bolsillo'], esperado.pk, frase)
+            self.assertNotIn('bolsillo', r['borradores'][0]['titulo'].lower(), frase)
+
+    def test_el_nombre_solo_si_es_claro(self):
+        self.assertEqual(self.b('Gasté 80 mil en un regalo para mamá')['borradores'][0]['bolsillo'], self.reg.pk)
+        self.assertEqual(self.b('Cena 120000 en Continental')['borradores'][0]['bolsillo'], self.cen.pk)
+
+    def test_con_duda_no_preselecciona_y_ofrece_la_lista(self):
+        r = self.b('Gasté 60 mil en la droguería')
+        self.assertNotIn('bolsillo', r['borradores'][0])
+        self.assertEqual([x['nombre'] for x in r['bolsillos']], ['Cenas', 'Regalos'])
+        r = self.b('Gasté 60 mil en regalo y cena')  # coincide con dos: que la persona elija
+        self.assertNotIn('bolsillo', r['borradores'][0])
+
+    def test_sin_bolsillos_no_hay_lista(self):
+        Bolsillo.objects.all().delete()
+        self.assertEqual(self.b('Gasté 60 mil en la droguería')['bolsillos'], [])
