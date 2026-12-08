@@ -250,3 +250,58 @@ class Moneda(Base):
         self.assertEqual(self.u.moneda, 'COP')
         b = entender(self.u, 'Recuérdame pagar el agua mañana por 60 mil')['borradores'][0]
         self.assertIn('$60.000', b['resumen'])
+
+
+class GastoHechoOPorPagar(Base):
+    def borrador(self, frase):
+        return entender(self.u, frase)['borradores'][0]
+
+    def test_gasto_hecho_queda_pagado_hoy(self):
+        for frase in ('Gasté 120000 en el restaurante', 'Me costó 120 mil el restaurante', 'Compré mercado por $120.000'):
+            b = self.borrador(frase)
+            self.assertEqual((b['tipo'], b['estado'], b['monto']), ('pago', 'pagado', 120000), frase)
+            self.assertFalse(b.get('pregunta'), frase)
+            self.assertIsNone(b['repeticion'])
+            self.assertTrue(b['resumen'].startswith('Pagado'), b['resumen'])
+        self.assertEqual(self.borrador('Gasté 120000 en el restaurante')['titulo'], 'Restaurante')
+        self.assertEqual(self.borrador('Gasté 120000 en el restaurante')['concepto'], 'ocio')
+
+    def test_futuro_o_fecha_es_por_pagar(self):
+        for frase in ('Recuérdame pagar la luz el 15', 'Tengo que pagar el arriendo el 1 por 1500000', 'Pagar la tarjeta mañana', 'Netflix 30000 mensual'):
+            self.assertEqual(self.borrador(frase)['estado'], 'por_pagar', frase)
+
+    def test_ambiguo_pregunta_y_asume_pagado(self):
+        b = self.borrador('Restaurante 120000')
+        self.assertEqual((b['tipo'], b['estado'], b['monto'], b['estado_dudoso']), ('pago', 'pagado', 120000, True))
+        self.assertIn('pagaste', b['pregunta'])
+
+    def test_ayer(self):
+        b = self.borrador('Pagué la luz ayer 85000')
+        self.assertEqual((b['estado'], b['titulo']), ('pagado', 'Pago de la luz'))
+        hoy = timezone.localtime(timezone.now(), zona(self.u)).date()
+        self.assertEqual(b['fecha'], (hoy - timedelta(days=1)).isoformat())
+
+    def test_guardar_pagado_cuenta_en_bolsillo_y_avisa(self):
+        bol = Bolsillo.objects.create(usuario=self.u, nombre='Cenas', presupuesto=Decimal('130000'))
+        b = self.borrador('Gasté 120000 en el restaurante')
+        b['bolsillo'] = bol.pk
+        r = self.post_json('/api/guardar', {'borradores': [b], 'propuestos': [b]})
+        self.assertEqual(r.status_code, 200, r.content)
+        reg = Registro.objects.get()
+        self.assertIsNotNone(reg.hecho_en)
+        self.assertFalse(reg.avisar)
+        self.assertEqual(reg.aviso_antes, 0)
+        self.assertEqual(Bolsillo.objects.get().gastado, Decimal('120000'))
+        self.assertTrue(r.json()['avisos'])  # ya va en el 92 %
+        tab = finanzas.tablero_mes(self.u, timezone.localtime(timezone.now(), zona(self.u)).date().replace(day=1))
+        self.assertEqual((tab['pagado'], tab['pendiente']), (Decimal('120000'), Decimal(0)))
+
+    def test_por_pagar_no_cuenta_hasta_pagarlo_con_monto_real(self):
+        bol = Bolsillo.objects.create(usuario=self.u, nombre='Casa', presupuesto=Decimal('500000'))
+        r = self.pago('Pagar la luz', 85000, dias=3, bolsillo=bol)
+        self.assertEqual(bol.gastado, 0)
+        self.assertEqual(bol.por_pagar, Decimal('85000'))
+        self.assertEqual(self.post_json('/api/hecho', {'id': r.pk, 'monto': '91000'}).status_code, 200)
+        r.refresh_from_db()
+        self.assertEqual(r.monto, Decimal('91000'))
+        self.assertEqual(Bolsillo.objects.get().gastado, Decimal('91000'))

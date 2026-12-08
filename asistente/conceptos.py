@@ -11,7 +11,7 @@ CONCEPTOS = {
     'servicios': ('Servicios públicos', '💡', r'agua|acueducto|luz|energia|electricidad|gas|aseo|alcantarillado|internet|wifi|fibra|telefon\w*|celular|plan de datos|datos moviles|'
                                               r'claro|movistar|tigo|etb|directv|television|tv cable|servicios publicos|servicios'),
     'vivienda': ('Vivienda', '🏠', r'arriendo|alquiler|administracion|predial|hipoteca|casa|apartamento|apto|conjunto|inmobiliaria|seguro de hogar|reparacion\w*|plomer\w*'),
-    'mercado': ('Mercado y comida', '🛒', r'mercado|supermercado|exito|d1|ara\b|olimpica|jumbo|carulla|plaza de mercado|market|domicilio|rappi|comida|frutas|verduras|carne'),
+    'mercado': ('Mercado y comida', '🛒', r'almuerzo|desayuno|onces|corrientazo|pizza|hamburguesa|panaderia|mercado|supermercado|exito|d1|ara\b|olimpica|jumbo|carulla|plaza de mercado|market|domicilio|rappi|comida|frutas|verduras|carne'),
     'transporte': ('Transporte', '🚗', r'gasolina|tanqueada|combustible|soat|tecnomecanica|parqueadero|peaje\w*|uber|taxi|didi|cabify|transmilenio|bus|metro|impuesto vehicular|'
                                        r'carro|moto|vehiculo|seguro del carro|mecanico|llantas|aceite|lavada'),
     'educacion': ('Educación', '🎓', r'matricula|colegio|universidad|jardin|escuela|curso|diplomado|maestria|especializacion|clases?|libros?|utiles|uniformes?|pension (?:del |de la )?(?:colegio|universidad|jardin)|pension escolar|ruta escolar'),

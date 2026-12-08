@@ -1,6 +1,8 @@
 """Reglas de palabras clave: ¿crear o consultar?, y el tipo. Mismo patrón de entender() de AcompañApp, en Python."""
 import re
 
+from .estado_pago import es_gasto_hecho
+
 TIPOS = ['cita', 'tarea', 'pago', 'cumpleanos', 'medicamento', 'dato', 'enlace']
 
 CONSULTA = re.compile(r'^(?:(?:y|oye|oiga|dime|me dices|me puedes decir|me podrias decir|sabes|por favor|quisiera saber|quiero saber|necesito saber|una pregunta|a ver) )*(?:que tengo|que hay|que me toca|tengo algo|tengo pendiente|que tengo pendiente|'
@@ -96,6 +98,8 @@ def intencion(t, tiene_fecha=False, tiene_monto=False):
         return 'crear', 'pago'
     if re.match(r'^(pagar|pagale|pagales|pagame|pagarle|pago|paga|abonar|abonale|abonarle|consigna|consignale|consignarle|transfiere|transferile|gira|girale|deposita|depositale|consignar|transferir|girar|liquidar|cancelar la cuota)\b', q) and (PAGO.search(t) or tiene_monto):
         return 'crear', 'pago'
+    if es_gasto_hecho(q, tiene_fecha, tiene_monto):
+        return 'crear', 'pago'  # "gasté 120.000 en el restaurante", "pagué la luz", "restaurante 120000"
     if tiene_monto and re.match(r'^(cobrar|cobrarle|cobrales|pasale|mandar|mandarle|enviar|enviarle|pasarle|girar|girarle|depositar|depositarle|prestar|prestarle|darle|dar|entregarle)\b', q):
         return 'crear', 'pago'
     if re.match(r'^(?:ya )?(?:quede|quedamos|quedo|quedaron|acordamos|acorde)\b.*\b(?:con|en|de)\b', t) and re.search(r'\b(almorzar|cenar|desayunar|tomar cafe|tomarnos|ver|verme|vernos|verlo|verla|reunir|reunirnos|encontrar|encontrarnos|juntar|juntarnos|cita)\b', t):

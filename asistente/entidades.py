@@ -23,6 +23,7 @@ CORREO = re.compile(r'\b[a-z0-9._%+\-]+@[a-z0-9.\-]+\.[a-z]{2,}\b')
 MONTO_SIGNO = re.compile(r'\$\s?(\d{1,3}(?:[.,]\d{3})+|\d+)(?:\s?(mil|millones|millon))?')
 MONTO_PALABRA = re.compile(r'\b(\d{1,3}(?:[.,]\d{3})+|\d+(?:[.,]\d+)?)\s?(mil|millones|millon|pesos|cop|lucas|barras)\b')
 MONTO_PUNTOS = re.compile(r'\b(?:por|de|son|valor|total|cuesta|costo)\s+(\d{1,3}(?:\.\d{3})+)\b(?!\s*(?:de |/|:))')
+MONTO_SUELTO = re.compile(r'(?<![\d.,/:$-])(?<!\d )\b(\d{4,9})\b(?![\d.,/:-])(?! \d)')
 MONTO_MIL_SOLO = re.compile(r'(?<![\d ])\b(mil|un millon) pesos\b')
 
 
@@ -99,6 +100,12 @@ def extraer(original, normal, montos_palabras, contactos=(), tramos_fecha=(), me
         if libre(m.start(1), m.end(1)):
             e.montos.append((m.start(1), m.end(1), _numero(m.group(1))))
             usar(m.start(1), m.end(1))
+    es_dato = re.search(r'\b(numero|poliza|cuenta|cedula|nit|placa|codigo|clave|pin|telefono|celular|serie|radicado|guia|pedido|ticket|nro)\b', normal)
+    for m in ([] if es_dato else MONTO_SUELTO.finditer(normal)):  # "restaurante 120000": un número solo de 4 a 9 cifras (no años ni teléfonos)
+        v = int(m.group(1))
+        if libre(*m.span()) and not (len(m.group(1)) == 4 and 1900 <= v <= 2100) and not m.group(1).startswith('0'):
+            e.montos.append((m.start(), m.end(), v))
+            usar(*m.span())
     for m in MONTO_MIL_SOLO.finditer(normal):
         if libre(*m.span()):
             e.montos.append((m.start(), m.end(), 1000 if m.group(1) == 'mil' else 1_000_000))

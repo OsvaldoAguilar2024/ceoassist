@@ -216,9 +216,41 @@ def pedir_hora(b):
         b['hora_obligatoria'] = True  # sin hora, el aviso de las 8 a. m. de hoy ya pasó y nunca llegaría
 
 
+def _estado_del_pago(b):
+    """¿Ya se pagó o hay que pagarlo? Un gasto hecho queda con fecha de hoy (o la que dijo), sin avisos ni preguntas de fecha.
+    Si no hay pista ("restaurante 120000") se asume pagado y se pregunta con dos botones."""
+    from . import estado_pago as ep
+    if b.get('estado') in (ep.PAGADO, ep.POR_PAGAR):
+        return
+    ahora = b.get('_ahora')
+    compacta = ' '.join(normalizar(b.get('frase') or b.get('titulo') or '')[0].split())
+    estado = ep.inferir(compacta, tiene_fecha=bool(b.get('fecha') or b.get('fecha_limite')), repite=bool(b.get('repeticion')))
+    if estado == ep.POR_PAGAR:
+        b['estado'] = ep.POR_PAGAR
+        return
+    # Una fecha ya pasada sin verbo ("luz ayer 85000") también es un gasto hecho; una futura, un pago por pagar
+    if estado == ep.AMBIGUO and b.get('fecha') and ahora and b['fecha'] > ahora.date().isoformat():
+        b['estado'] = ep.POR_PAGAR
+        return
+    b['estado'] = ep.PAGADO
+    b['estado_dudoso'] = estado == ep.AMBIGUO
+    b['titulo'] = ep.titulo_de_gasto(b.get('titulo'))
+    dias_atras = 1 if re.search(r'\bayer\b', compacta) else 2 if re.search(r'\b(anteayer|antier|antes de ayer)\b', compacta) else 0
+    if dias_atras and ahora and not b.get('fecha'):
+        b['fecha'] = (ahora.date() - timedelta(days=dias_atras)).isoformat()
+        b['titulo'] = re.sub(r'\s+(?:antes de ayer|anteayer|antier|ayer)\b', '', b['titulo'], flags=re.I).strip()
+    if not b.get('fecha') and ahora:
+        b['fecha'] = ahora.date().isoformat()
+    b.update(hora=None, repeticion=None, fecha_limite=None, aviso_antes=0, pregunta=None, pide_hora=False, hora_obligatoria=False)
+    if b['estado_dudoso']:
+        b['pregunta'] = '¿Ya lo pagaste o quieres que te lo recuerde?'
+
+
 def completar(b):
     """Valores por tipo: cumpleaños cada año, avisos por defecto, todo el día, preguntas que faltan."""
     tipo = b.get('tipo')
+    if tipo == 'pago':
+        _estado_del_pago(b)
     if tipo == 'cumpleanos' and not b.get('repeticion'):
         b['repeticion'] = 'FREQ=YEARLY'
     if tipo == 'medicamento' and b.get('hora') and not b.get('repeticion'):
@@ -258,6 +290,11 @@ def completar(b):
 def describir(b, hoy):
     """Texto corto para la tarjeta: "Pago · el 15 de cada mes · $180.000 · te aviso un día antes"."""
     partes = []
+    if b.get('tipo') == 'pago' and b.get('estado') == 'pagado':
+        partes.append('Pagado ' + (fecha_texto(datetime.fromisoformat(b['fecha']).date(), hoy) if b.get('fecha') else 'hoy'))
+        if b.get('monto'):
+            partes.append(pesos(b['monto'], b.get('moneda')))
+        return ' · '.join(partes)
     if b.get('repeticion'):
         partes.append(rrule_en_palabras(b['repeticion']))
         if b.get('fecha'):
