@@ -6,8 +6,9 @@ from .conceptos import por_palabras_clave
 
 PAGADO, POR_PAGAR, AMBIGUO = 'pagado', 'por_pagar', 'ambiguo'
 
-# Verbos en pasado: la plata ya salió
-PASADO = re.compile(r'\b(gaste|gastamos|pague|pagamos|compre|compramos|me costo|nos costo|me cobraron|nos cobraron|me salio en|se me fueron|desembolse|abone|consigne)\b')
+# Verbos en pasado: la plata ya salió. El dictado del celular se come letras: "pagué" sale "pagé", "page" o "pague"
+PASADO = re.compile(r'\b(gaste|gastamos|gastaron|gastado|pague|page|pagamos|pagaron|compre|compramos|me compre|me costo|nos costo|me cobraron|nos cobraron|'
+                    r'me salio en|se me fueron|desembolse|abone|consigne)\b')
 # Verbos o frases de futuro: todavía hay que pagarlo
 FUTURO = re.compile(r'\b(recuerdame|recordarme|recuerda|acuerdame|avisame|tengo que|tenemos que|debo|hay que|toca|me toca|voy a|vamos a|necesito|vence|vencen|se vence|'
                     r'fecha limite|a mas tardar|no se me olvide|que no se me pase|programa\w*|agenda\w*)\b')
@@ -32,22 +33,30 @@ def es_gasto_hecho(t, tiene_fecha=False, tiene_monto=False):
     t = ' '.join((t or '').split())
     if FUTURO.search(t):
         return False
-    if re.search(r'\b(pague|pagamos)\b', t) or (PASADO.search(t) and tiene_monto):
+    if re.search(r'\b(pague|page|pagamos|pagaron)\b', t) or (PASADO.search(t) and tiene_monto):
         return True
     # Un gasto suelto: una cosa y un monto, sin verbo ni fecha ("restaurante 120000", "taxi 15 mil")
-    return bool(tiene_monto and not tiene_fecha and len(t.split()) <= 7 and por_palabras_clave(t) and not re.search(r'\b(con|para|cuando|donde)\b', t))
+    palabras = t.split()
+    if not tiene_monto or tiene_fecha or re.search(r'\b(con|para|cuando|donde|que|si)\b', t) or any(re.search(r'(ar|er|ir|arme|erme|irme)$', w) for w in palabras if len(w) > 3):
+        return False
+    return len(palabras) <= 7 and (bool(por_palabras_clave(t)) or len(palabras) <= 5)
 
 
 def titulo_de_gasto(titulo):
-    """"Gasté en el restaurante" → "Restaurante"; "Pagué la luz" → "Pago de la luz"."""
+    """"Gasté en el restaurante" → "Restaurante"; "Pagé en Restaurante Continental" → "Restaurante Continental"; "Pagué la luz" → "Pago de la luz"."""
     t = (titulo or '').strip()
-    m = re.match(r'^(?:gast[eé]|gastamos|compr[eé]|compramos|me cost[oó]|nos cost[oó]|me cobraron|nos cobraron)\s+(?:(?:en|el|la|los|las|un|una|unos|unas|de|por|del)\s+)*(.+)$', t, re.I)
+    m = re.match(r'^(?:gast[eé]|gastamos|compr[eé]|compramos|me cost[oó]|nos cost[oó]|me cobraron|nos cobraron|me compr[eé])\s+(?:(?:en|el|la|los|las|un|una|unos|unas|de|por|del)\s+)*(.+)$', t, re.I)
     if m:
         t = m.group(1)
     else:
-        m = re.match(r'^(?:pagu[eé]|pagamos)\s+(?:(el|la|los|las|al|a la|a|un|una)\s+)?(.+)$', t, re.I)
+        m = re.match(r'^(?:pagu[eé]|pag[eé]|pagamos|pagaron)\s+(?:(en|por)\s+)?(?:(el|la|los|las|al|a la|a|un|una)\s+)?(.+)$', t, re.I)
         if m:
-            art = (m.group(1) or '').lower()
-            t = 'Pago ' + {'el': 'del', 'la': 'de la', 'los': 'de los', 'las': 'de las', 'al': 'al', 'a la': 'a la', 'a': 'a', 'un': 'de un', 'una': 'de una', '': 'de'}[art] + ' ' + m.group(2)
-    t = t.strip(' ,.;:-')
+            art = (m.group(2) or '').lower()
+            if m.group(1):
+                t = m.group(3)  # "pagué en Restaurante Continental" → el lugar
+            else:
+                t = 'Pago ' + {'el': 'del', 'la': 'de la', 'los': 'de los', 'las': 'de las', 'al': 'al', 'a la': 'a la', 'a': 'a', 'un': 'de un', 'una': 'de una', '': 'de'}[art] + ' ' + m.group(3)
+        elif re.fullmatch(r'(?:pagu[eé]|pag[eé])', t, re.I):
+            t = 'Pago'
+    t = re.sub(r'^(?:(?:en|el|la)\s+)+', '', t, flags=re.I).strip(' ,.;:-')
     return t[:1].upper() + t[1:] if t else titulo
