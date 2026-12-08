@@ -114,7 +114,7 @@ def guardar(request):
     d = _json(request)
     u = request.user
     tz = zona(u)
-    guardados = []
+    guardados, avisos_bolsillo = [], []
     if d.get('autorizo_salud') and not u.salud_autorizada_en:
         u.salud_autorizada_en = timezone.now()
         u.save(update_fields=['salud_autorizada_en'])
@@ -151,6 +151,12 @@ def guardar(request):
                      aviso_antes=int(b.get('aviso_antes') or 0), fecha_limite=date.fromisoformat(b['fecha_limite']) if b.get('fecha_limite') else None,
                      monto=_decimal(b.get('monto')), nota=(b.get('nota') or '')[:2000],
                      frase_original=(b.get('frase') or '')[:1000], origen=b.get('origen') if b.get('origen') in ('reglas', 'ia') else 'manual')
+        pagado = tipo == 'pago' and b.get('estado') == 'pagado'
+        if pagado:  # un gasto que ya ocurrió: queda pagado, con su fecha, sin avisos ni repetición
+            if not f:
+                f = timezone.localtime(timezone.now(), tz).date()
+            r.inicio, r.todo_el_dia, r.hora_aproximada, r.repeticion, r.aviso_antes = datetime.combine(f, time(0, 0), tzinfo=tz), True, False, '', 0
+            r.fecha_limite, r.avisar, r.hecho_en = None, False, timezone.now()
         if tipo == 'pago':
             from asistente.conceptos import CONCEPTOS
             r.concepto = b.get('concepto') if b.get('concepto') in CONCEPTOS else (finanzas.concepto_para(u, r.titulo) or 'otros')
@@ -160,6 +166,10 @@ def guardar(request):
         except Exception as e:
             return JsonResponse({'error': 'Revisa los datos: ' + '; '.join(sum(getattr(e, 'message_dict', {'': [str(e)]}).values(), []))}, status=400)
         r.save()
+        if pagado and r.bolsillo_id:
+            alerta = finanzas.revisar_bolsillo(r.bolsillo)
+            if alerta:
+                avisos_bolsillo.append(alerta)
         ids = [i for i in b.get('personas') or [] if isinstance(i, int)]
         contactos = list(Contacto.objects.filter(usuario=u, id__in=ids)) if ids else []
         contactos += _personas_nuevas(u, b.get('nuevas'))
@@ -187,7 +197,7 @@ def guardar(request):
         if isinstance(b.get('frase_id'), int):
             from .models import Frase
             Frase.objects.filter(pk=b['frase_id'], usuario=u).update(guardada=True, **({'corregida': True} if cambios else {}))
-    return JsonResponse({'ok': True, 'guardados': guardados})
+    return JsonResponse({'ok': True, 'guardados': guardados, 'avisos': avisos_bolsillo})
 
 
 @login_required
@@ -239,6 +249,10 @@ def hecho(request):
     if not r:
         return JsonResponse({'error': 'No existe'}, status=404)
     deshacer = bool(d.get('deshacer'))
+    real = _decimal(d.get('monto')) if r.tipo == 'pago' and not deshacer else None  # "Ya pagué": el monto real puede ser otro
+    if real and real != r.monto and not r.repeticion:  # en los que se repiten el monto es el de todas las veces
+        r.monto = real
+        r.save(update_fields=['monto'])
     if r.repeticion and d.get('ocurrencia'):
         oc = datetime.fromisoformat(d['ocurrencia'])
         a, _ = Aviso.objects.get_or_create(registro=r, ocurrencia=oc)

@@ -47,6 +47,23 @@
     const b = e.target.closest('[data-hecho]');
     if (!b) return;
     e.preventDefault();
+    if (b.dataset.pago !== undefined && !b.dataset.deshacer) {
+      // "Ya pagué": se confirma el monto real antes de marcarlo (descuenta del bolsillo con ese valor)
+      const li = b.closest('li'); if (li.querySelector('[data-pagar-panel]')) return;
+      const panel = document.createElement('div');
+      panel.className = 'w-full mt-2 basis-full'; panel.dataset.pagarPanel = '1';
+      panel.innerHTML = `<label class="text-xs">¿Cuánto pagaste en total?<input type="number" inputmode="decimal" min="0" step="any" class="${C} mt-1" value="${esc(b.dataset.monto || '')}" data-pagar-monto></label>
+        <div class="grid grid-cols-2 gap-2 mt-2"><button type="button" class="boton" data-pagar-si>Ya pagué</button><button type="button" class="boton-claro" data-pagar-no>Cancelar</button></div>`;
+      li.appendChild(panel); li.classList.add('flex-wrap');
+      panel.querySelector('[data-pagar-no]').onclick = () => panel.remove();
+      panel.querySelector('[data-pagar-si]').onclick = async (ev) => {
+        ev.target.disabled = true;
+        try { await post('/api/hecho', { id: +b.dataset.hecho, ocurrencia: b.dataset.ocurrencia || '', monto: panel.querySelector('[data-pagar-monto]').value || null }); location.reload(); }
+        catch (err) { ev.target.disabled = false; alerta(err.message); }
+      };
+      panel.querySelector('[data-pagar-monto]').focus();
+      return;
+    }
     b.disabled = true;
     try { await post('/api/hecho', { id: +b.dataset.hecho, ocurrencia: b.dataset.ocurrencia || '', deshacer: !!b.dataset.deshacer }); location.reload(); }
     catch (err) { b.disabled = false; alerta(err.message); }
@@ -372,16 +389,34 @@
     } catch (err) { b.disabled = false; alerta(err.message); }
   });
 
-  // Mis finanzas: a cada pago se le ve y se le puede cambiar con un toque el concepto del gasto y el bolsillo
+  // Mis finanzas: a cada pago se le ve y se le puede cambiar con un toque el concepto del gasto y el bolsillo,
+  // y si ya se pagó ("Ya lo pagué") o hay que recordarlo ("Recordarme pagarlo")
   function bloqueFinanzas(b, i, ctx) {
     if (b.tipo !== 'pago') return '';
     const conceptos = (ctx.conceptos || []).map((c) => [c.clave, c.nombre]);
     const bolsillos = [['', 'Ninguno']].concat((ctx.bolsillos || []).map((x) => [x.id, x.nombre]));
+    const pagado = b.estado === 'pagado';
+    const boton = (v, t) => `<button type="button" class="${(v === 'pagado') === pagado ? 'boton' : 'boton-claro'}" data-estado-pago="${i}:${v}" aria-pressed="${(v === 'pagado') === pagado}">${t}</button>`;
     return `<div class="grid grid-cols-1 gap-2 mt-3 sm:grid-cols-2" data-finanzas="${i}">
+      <div class="grid grid-cols-2 gap-2 sm:col-span-2" data-estado="${i}">${boton('pagado', '✅ Ya lo pagué')}${boton('por_pagar', '⏰ Recordarme pagarlo')}</div>
+      <label class="text-xs sm:col-span-2 ${pagado ? 'hidden' : ''}" data-dia-pago>¿Para qué día es el pago?<input type="date" class="${C} mt-1" data-fecha-pago value="${pagado ? '' : esc(b.fecha || '')}"></label>
       <label class="text-xs">Concepto del gasto${b.concepto_dudoso ? ' (no estoy segura, elígelo)' : ''}<select class="${C} mt-1" data-concepto>${opciones(conceptos, b.concepto)}</select></label>
       ${(ctx.bolsillos || []).length ? `<label class="text-xs">Bolsillo<select class="${C} mt-1" data-bolsillo>${opciones(bolsillos, b.bolsillo || '')}</select></label>` : ''}
     </div>`;
   }
+
+  document.addEventListener('click', (e) => {
+    const t = e.target.closest('[data-estado-pago]'); if (!t) return;
+    const [i, v] = t.dataset.estadoPago.split(':'); const p = propuestos[+i]; if (!p) return;
+    const caja = t.closest('[data-finanzas]'), pagado = v === 'pagado';
+    p.estado = v; p.estado_dudoso = false;
+    caja.querySelectorAll('[data-estado-pago]').forEach((x) => { const on = x === t; x.className = on ? 'boton' : 'boton-claro'; x.setAttribute('aria-pressed', on); });
+    caja.querySelector('[data-dia-pago]').classList.toggle('hidden', pagado);
+    const tarj = t.closest('[data-i]'), q = tarj.querySelector('[data-pregunta]'); if (q) q.remove();
+    const res = tarj.querySelector('[data-resumen]');
+    if (res) res.textContent = pagado ? 'Pagado' + (p.monto ? ' · ' + p.monto : '') : 'Por pagar · te aviso un día antes';
+    if (!pagado && !p.aviso_antes) p.aviso_antes = 1440;
+  });
 
   // Lista de compras por voz ("agrega leche a la lista del mercado"): se confirma antes de guardar
   function pintarLista(r) {
@@ -479,6 +514,11 @@
       if (b.hora !== p.hora) b.hora_aproximada = false;
       if (b.tipo === 'contacto') { b.nombre = v('nombre'); b.telefono = v('telefono'); b.nota = v('nota'); b.titulo = b.nombre || p.titulo; }
       const fin = resultado.querySelector(`[data-finanzas="${i}"]`);
+      if (fin && b.tipo === 'pago') {
+        b.estado = p.estado || 'por_pagar';
+        if (b.estado === 'por_pagar') { const fp = fin.querySelector('[data-fecha-pago]'); if (fp && fp.value) { b.fecha = fp.value; b.hora = null; } }
+        else { b.hora = null; b.repeticion = null; b.fecha_limite = null; }
+      }
       if (fin && b.tipo === 'pago') { b.concepto = fin.querySelector('[data-concepto]').value; const bo = fin.querySelector('[data-bolsillo]'); b.bolsillo = bo && bo.value ? +bo.value : null; }
       const regalo = resultado.querySelector(`[data-regalo="${i}"]`);
       b.regalo = !!(regalo && regalo.checked && b.tipo === 'cumpleanos');
@@ -495,6 +535,8 @@
       alerta('Elige a qué hora te recuerdo: así sé cuándo avisarte.'); boton.disabled = false; boton.textContent = 'Sí, guardar';
       const bl = resultado.querySelector(`[data-hora-bloque="${sinHora}"]`); if (bl) bl.scrollIntoView({ block: 'center', behavior: 'smooth' }); return;
     }
+    const sinDiaPago = borradores.find((b) => b.tipo === 'pago' && b.estado === 'por_pagar' && !b.fecha && !b.fecha_limite);
+    if (sinDiaPago) { alerta('¿Para qué día es el pago? Elige la fecha para recordártelo.'); boton.disabled = false; boton.textContent = 'Sí, guardar'; return; }
     const sinFecha = borradores.find((b) => b.repeticion && !b.fecha);
     if (sinFecha) { alerta('Para repetir hace falta la primera fecha.'); boton.disabled = false; boton.textContent = 'Sí, guardar'; return; }
     try {
