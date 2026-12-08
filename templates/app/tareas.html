@@ -4,7 +4,7 @@
 {% block contenido %}
 <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
   <div><h1 class="text-2xl font-extrabold text-primary-900 dark:text-white">Pendientes</h1><p class="text-sm text-gray-500">Tareas, llamadas y compromisos por cumplir.</p></div>
-  <a href="{% url 'registro_nuevo' %}?tipo=tarea&volver={% url 'tareas' %}" class="boton">+ Tarea</a>
+  {% url 'tareas' as aqui %}{% include "_agregar.html" with texto="Tarea" tipo="tarea" volver=aqui %}
 </div>
 <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
   <section class="tarjeta"><h3 class="mb-1 text-lg font-bold">Con fecha</h3>{% if items %}<ul class="divide-y divide-plata-200 dark:divide-gray-700">{% for x in items %}{% include "_item.html" with mostrar_fecha=1 %}{% endfor %}</ul>{% else %}<p class="py-4 text-sm text-gray-500">Nada pendiente.</p>{% endif %}</section>

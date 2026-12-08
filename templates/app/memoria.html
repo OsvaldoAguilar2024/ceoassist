@@ -5,8 +5,8 @@
 <div class="mb-4"><h1 class="text-2xl font-extrabold text-primary-900 dark:text-white">Mi memoria</h1><p class="text-sm text-gray-500">Datos importantes, dónde quedaron las cosas y las personas de tu vida. Puedes revisar, editar o borrar todo.</p></div>
 <div class="grid grid-cols-1 gap-4 xl:grid-cols-3">
   <section class="tarjeta">
-    <div class="flex items-center justify-between mb-1"><h3 class="text-lg font-bold">Personas</h3><a href="{% url 'contacto_nuevo' %}" class="text-sm font-medium text-primary-700 hover:underline dark:text-primary-300">+ Agregar</a></div>
-    <a href="{% url 'contacto_rapido' %}" class="block px-4 py-3 mb-3 text-sm font-semibold text-center border-2 border-dashed rounded-xl border-primary-700 text-primary-800 dark:text-primary-200">⚡ Guardar un contacto de afán (nombre, celular y nota)</a>
+    <div class="flex items-center justify-between mb-1"><h3 class="text-lg font-bold">Personas</h3>{% url 'contacto_nuevo' as nueva_persona %}{% include "_agregar.html" with href=nueva_persona texto="Persona" %}</div>
+    <a href="{% url 'contacto_rapido' %}" class="w-full mb-3 boton-claro">⚡ Guardar un contacto de afán (nombre, celular y nota)</a>
     {% if rapidos %}
     <div class="p-3 mb-3 border border-amber-300 rounded-xl bg-amber-50 dark:bg-gray-700 dark:border-amber-500">
       <p class="mb-1 text-sm font-bold text-amber-900 dark:text-amber-200">Por clasificar ({{ rapidos|length }})</p>
@@ -21,11 +21,11 @@
   </section>
   <section class="tarjeta">
     <h3 class="mb-2 text-lg font-bold">¿Dónde quedó…?</h3>
-    <form method="post" class="grid grid-cols-1 gap-2 mb-3">{% csrf_token %}{{ form_cosa.nombre }}{{ form_cosa.lugar }}<button class="boton">Guardar</button></form>
+    <form method="post" class="grid grid-cols-1 gap-2 mb-3">{% csrf_token %}{{ form_cosa.nombre }}{{ form_cosa.lugar }}<button class="boton boton-guardar">Guardar</button></form>
     {% if cosas %}<ul class="divide-y divide-plata-200 dark:divide-gray-700">{% for c in cosas %}<li class="flex items-start justify-between gap-2 py-2.5"><span class="text-sm"><b>{{ c.nombre }}</b><br><span class="text-gray-500">{{ c.lugar }}</span></span><form method="post" action="{% url 'cosa_borrar' c.id %}">{% csrf_token %}<button class="text-xs text-gray-400 hover:text-red-600" aria-label="Borrar">{% include "_icono.html" with i="basura" c="w-4 h-4" %}</button></form></li>{% endfor %}</ul>{% endif %}
   </section>
   <section class="tarjeta">
-    <div class="flex items-center justify-between mb-2"><h3 class="text-lg font-bold">Datos guardados</h3><a href="{% url 'registro_nuevo' %}?tipo=dato&volver={% url 'memoria' %}" class="text-sm font-medium text-primary-700 hover:underline dark:text-primary-300">+ Agregar</a></div>
+    <div class="flex items-center justify-between mb-2"><h3 class="text-lg font-bold">Datos guardados</h3>{% url 'memoria' as aqui %}{% include "_agregar.html" with texto="Dato" tipo="dato" volver=aqui %}</div>
     {% if datos %}<ul class="divide-y divide-plata-200 dark:divide-gray-700">{% for r in datos %}<li class="py-2.5"><a href="{% url 'registro' r.id %}?volver={% url 'memoria' %}" class="text-sm hover:underline">{{ r.titulo }}</a>{% if r.nota %}<p class="text-xs text-gray-500">{{ r.nota|truncatechars:90 }}</p>{% endif %}</li>{% endfor %}</ul>
     {% else %}<p class="text-sm text-gray-500">Dime por ejemplo “las escrituras están en la caja fuerte” o “la talla de zapatos de Sofía es 34”.</p>{% endif %}
   </section>

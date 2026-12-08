@@ -7,7 +7,7 @@
   <form method="post" class="tarjeta space-y-4">{% csrf_token %}
     <h3 class="text-lg font-bold">Mi perfil</h3>
     {% for f in form %}<div><label class="block mb-1.5 text-sm font-medium">{{ f.label }}</label>{{ f }}{% for e in f.errors %}<p class="mt-1 text-xs text-red-600">{{ e }}</p>{% endfor %}</div>{% endfor %}
-    <button class="boton">Guardar</button>
+    <button class="boton boton-guardar">Guardar</button>
   </form>
   <div class="space-y-4">
     <div class="tarjeta">
@@ -34,7 +34,7 @@
       <form method="post" action="{% url 'calendario_agregar' %}" class="mt-4 space-y-3">{% csrf_token %}
         <div><label class="block mb-1.5 text-sm font-medium" for="cal_nombre">Un nombre para este calendario</label><input type="text" id="cal_nombre" name="nombre" maxlength="60" placeholder="Ej. Mi Google" class="w-full"></div>
         <div><label class="block mb-1.5 text-sm font-medium" for="cal_enlace">Pega aquí el enlace de tu calendario</label><input type="text" id="cal_enlace" name="enlace" required autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://… o webcal://…" class="w-full"></div>
-        <button class="boton">Conectar calendario</button>
+        <button class="boton boton-agregar">{% include "_icono.html" with i="mas" c="w-4 h-4" %}<span>Conectar calendario</span></button>
       </form>
       <p class="mt-2 text-xs text-gray-500">Ese enlace es como una llave: quien lo tenga puede ver tus citas. No lo compartas con nadie.</p>
       <details class="mt-4"><summary class="text-base font-semibold cursor-pointer">¿Dónde encuentro el enlace? Paso a paso</summary>

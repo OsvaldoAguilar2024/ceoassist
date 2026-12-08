@@ -149,6 +149,12 @@ html.dark .aliada-boton .flecha { box-shadow: 0 0 0 2px var(--color-gray-800); }
 #barraSuperior img { width: min(2.25rem, 10vw); height: min(2.25rem, 10vw); }
 #barraInferior a > span.rounded-full { width: min(3.5rem, 16vw); height: min(3.5rem, 16vw); }
 
+/* Botones de agregar y de guardar: iguales en todas las pantallas (ver templates/_agregar.html y _guardar.html) */
+.boton-agregar, .boton-guardar { min-height: 2.75rem; }
+.boton-agregar svg { flex: none; }
+.boton-ancho { width: 100%; }
+.boton-claro { min-height: 2.75rem; }
+
 /* Pantallas secundarias: la cabecera es la misma de siempre (MiAliada) y el título de la pantalla va grande debajo. */
 .rejilla-stats { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr)); }
 .rejilla-stats > * { min-width: 0; }

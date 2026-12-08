@@ -18,7 +18,7 @@
   <form method="post" action="{% url 'bolsillo_gasto' b.pk %}" class="space-y-3">{% csrf_token %}
     <label class="block text-sm font-medium">¿En qué fue?<input name="titulo" class="mt-1 campo-grande" maxlength="160" required placeholder="Regalo de Laura"></label>
     <label class="block text-sm font-medium">¿Cuánto? ({{ moneda }})<input name="monto" class="mt-1 campo-grande" inputmode="decimal" required placeholder="150000"></label>
-    <button class="boton">Anotar gasto</button>
+    <button class="boton boton-agregar">{% include "_icono.html" with i="mas" c="w-4 h-4" %}<span>Anotar gasto</span></button>
   </form>
 </section>
 
@@ -39,7 +39,7 @@
   <h2 class="mb-2 text-lg font-bold">Cambiar presupuesto</h2>
   <form method="post" class="space-y-3">{% csrf_token %}
     {% for f in form %}<div><label for="{{ f.id_for_label }}" class="block mb-1.5 text-sm font-medium">{{ f.label }}</label>{{ f }}{% for e in f.errors %}<p class="mt-1 text-xs text-red-600">{{ e }}</p>{% endfor %}</div>{% endfor %}
-    <button class="boton">Guardar</button>
+    <button class="boton boton-guardar">Guardar</button>
   </form>
   <div class="flex flex-wrap gap-2 mt-4">
     <form method="post" action="{% url 'bolsillo_accion' b.pk %}">{% csrf_token %}<input type="hidden" name="accion" value="{% if b.archivado %}activar{% else %}archivar{% endif %}"><button class="boton-claro">{% if b.archivado %}Volver a activarlo{% else %}Archivar{% endif %}</button></form>

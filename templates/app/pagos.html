@@ -4,7 +4,7 @@
 {% block contenido %}
 <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
   <div><h1 class="text-2xl font-extrabold text-primary-900 dark:text-white">Mis finanzas</h1><p class="text-sm text-gray-500">Pagos, bolsillos y listas de compras.</p></div>
-  <a href="{% url 'registro_nuevo' %}?tipo=pago&volver={% url 'pagos' %}" class="boton">+ Nuevo pago</a>
+  {% url 'pagos' as aqui %}{% include "_agregar.html" with texto="Nuevo pago" tipo="pago" volver=aqui %}
 </div>
 {% include "app/_finanzas_tabs.html" %}
 <div class="rejilla-stats mb-4">

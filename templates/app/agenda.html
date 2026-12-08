@@ -4,7 +4,7 @@
 {% block contenido %}
 <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
   <div><h1 class="text-2xl font-extrabold text-primary-900 dark:text-white">Mi tiempo</h1><p class="text-sm text-gray-500">Citas, reuniones, pagos, cumpleaños y todo lo que tiene fecha.</p></div>
-  <a href="{% url 'registro_nuevo' %}?fecha={{ d|date:'Y-m-d' }}&volver={{ request.get_full_path|urlencode }}" class="boton">+ Nuevo</a>
+  {% include "_agregar.html" with texto="Nuevo" fecha=d volver=request.get_full_path %}
 </div>
 {% if sin_calendarios %}<a href="{% url 'ajustes' %}#calendarios" class="block p-3 mb-3 text-sm font-semibold text-center rounded-xl bg-plata-100 text-primary-900 dark:bg-gray-800 dark:text-gray-200">Traer citas de mi calendario (Google, iPhone, Outlook)</a>{% endif %}
 
@@ -42,7 +42,7 @@
       <div class="tarjeta {% if c.hoy %}ring-2 ring-primary-900 dark:ring-plata-300{% endif %}">
         <div class="flex items-center justify-between mb-1">
           <a href="?vista=dia&d={{ c.fecha|date:'Y-m-d' }}&tipo={{ tipo }}" class="font-bold hover:underline">{{ c.largo|capfirst }}</a>
-          {% if c.items %}<span class="text-xs text-gray-500">{{ c.hechos }}/{{ c.items|length }} hecho{{ c.items|length|pluralize }}</span>{% else %}<a href="{% url 'registro_nuevo' %}?fecha={{ c.fecha|date:'Y-m-d' }}&volver={{ request.get_full_path|urlencode }}" class="text-xs font-medium text-primary-700 hover:underline dark:text-primary-300">+ Agregar</a>{% endif %}
+          {% if c.items %}<span class="text-xs text-gray-500">{{ c.hechos }}/{{ c.items|length }} hecho{{ c.items|length|pluralize }}</span>{% else %}{% include "_agregar.html" with texto="Agregar" fecha=c.fecha volver=request.get_full_path %}{% endif %}
         </div>
         {% if c.items %}<ul class="divide-y divide-plata-200 dark:divide-gray-700">{% for x in c.items %}{% include "_item.html" %}{% endfor %}</ul>{% else %}<p class="py-1 text-sm text-gray-400">Libre</p>{% endif %}
       </div>{% endfor %}
@@ -53,7 +53,7 @@
         <ul class="divide-y divide-plata-200 dark:divide-gray-700">{% for x in b.items %}{% include "_item.html" %}{% endfor %}</ul></div>
     {% endfor %}</div>
     {% else %}<div class="py-8 text-center tarjeta"><p class="text-gray-500">{% if tipo %}No hay nada de este tipo ese día.{% else %}No hay nada agendado este día.{% endif %}</p></div>{% endif %}
-    <a href="{% url 'registro_nuevo' %}?fecha={{ d|date:'Y-m-d' }}&volver={{ request.get_full_path|urlencode }}" class="block mt-3 text-center boton-claro">+ Agregar algo este día</a>
+    <div class="mt-3">{% include "_agregar.html" with texto="Agregar algo este día" fecha=d volver=request.get_full_path extra="boton-ancho" %}</div>
   {% endif %}
   </section>
   <section class="space-y-4">
