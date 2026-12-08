@@ -86,7 +86,7 @@ def landing(request):
 urlpatterns = [
     # Página comercial de MiAliada (oatech.com.co/mialiada): estática, sin cuenta.
     path('mialiada/', landing),
-    path('mialiada/<path:f>', servir, {'document_root': LANDING}),
+    path('mialiada/<path:path>', servir, {'document_root': LANDING}),
     path(settings.PREFIJO.strip('/') + '/', include(app)),
     path('salud', views.salud_servidor),
     path('', RedirectView.as_view(url=settings.PREFIJO + '/', permanent=False)),
