@@ -305,3 +305,24 @@ class GastoHechoOPorPagar(Base):
         r.refresh_from_db()
         self.assertEqual(r.monto, Decimal('91000'))
         self.assertEqual(Bolsillo.objects.get().gastado, Decimal('91000'))
+
+
+class DictadoDelCelular(Base):
+    def test_variantes_de_pague_son_gasto_hecho(self):
+        # el dictado del iPhone transcribe "pagué" como "pagé", "page" o "pague"
+        for frase in ('Pagé 120 mil en Restaurante Continental', 'Pagué 120 mil en Restaurante Continental', 'page 120 mil en Restaurante Continental',
+                      'pague 120 mil en Restaurante Continental', 'Gaste 120 mil en Restaurante Continental', 'Me cobraron 120 mil en Restaurante Continental'):
+            b = entender(self.u, frase)['borradores'][0]
+            self.assertEqual((b['tipo'], b['estado'], b['monto']), ('pago', 'pagado', 120000), frase)
+            self.assertFalse(b.get('pregunta'), frase)  # nunca "¿Para qué día es el pago?"
+            self.assertTrue(b['titulo'].startswith('Restaurante') or b['titulo'] == 'Restaurante Continental', (frase, b['titulo']))
+
+    def test_monto_sin_pista_no_pide_el_dia(self):
+        for frase in ('Continental 120 mil', 'Pedro 50 mil', 'Restaurante 120000'):
+            b = entender(self.u, frase)['borradores'][0]
+            self.assertEqual((b['tipo'], b['estado']), ('pago', 'pagado'), frase)
+            self.assertIn('pagaste', b['pregunta'], frase)
+
+    def test_tareas_y_futuro_no_cambian(self):
+        self.assertEqual(entender(self.u, 'Llamar a Pedro 50 mil')['borradores'][0]['tipo'], 'tarea')
+        self.assertEqual(entender(self.u, 'Pagar 120 mil a Pedro')['borradores'][0]['estado'], 'por_pagar')
