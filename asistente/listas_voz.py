@@ -42,18 +42,51 @@ def _titulo(t):
     return t[:1].upper() + t[1:]
 
 
+# Palabras que cuelgan del producto anterior ("papel higiénico", "leche entera"): no se parten
+ADJETIVO = {'entera', 'descremada', 'deslactosada', 'integral', 'blanco', 'blanca', 'fresco', 'fresca', 'light', 'dental', 'higienico', 'toalla', 'liquido', 'liquida',
+            'molida', 'molido', 'verde', 'verdes', 'rojo', 'roja', 'amarillo', 'amarilla', 'maduro', 'madura', 'maduros', 'maduras', 'picada', 'picado', 'tajado', 'tajada',
+            'natural', 'dulce', 'sin', 'grande', 'grandes', 'pequeno', 'pequena', 'congelado', 'congelada', 'cocido', 'cocida', 'vegetal', 'cabello', 'ropa', 'platos', 'manos'}
+CONECTORES = {'de', 'del', 'con', 'en', 'para', 'por', 'sin', 'al', 'a', 'o', 'la', 'el', 'los', 'las', 'un', 'una', 'tipo', 'marca'}
+
+
+def _separar_palabras(orig, norm):
+    """Dictado sin comas ("huevos tomate arroz"): cada palabra suelta es un producto, salvo los que van pegados ("papel higiénico", "leche entera"),
+    los que traen cantidad o conector ("arroz con leche", "2 kilos de arroz"). Devuelve [(orig, norm)] y si hubo duda."""
+    ps = [(m.start(), m.end()) for m in re.finditer(r'\S+', norm)]
+    pals = [norm[a:b] for a, b in ps]
+    if len(pals) < 2 or re.match(r'^\d', norm) or any(w in CONECTORES for w in pals):
+        return [(orig, norm)], False
+    grupos = []
+    for (a, b), w in zip(ps, pals):
+        if grupos and (w in ADJETIVO or (len(grupos[-1][2]) == 1 and grupos[-1][2][0] in ('papel', 'crema', 'pasta', 'cepillo', 'jabon', 'salsa', 'aceite'))):
+            grupos[-1][1] = b
+            grupos[-1][2].append(w)
+        else:
+            grupos.append([a, b, [w]])
+    if len(grupos) < 2:
+        return [(orig, norm)], False
+    return [(orig[a:b], norm[a:b]) for a, b, _ in grupos], True
+
+
 def _items(original, normal):
     """Separa "leche, pan y 2 kilos de arroz" en productos con su cantidad. Los cortes se buscan en la frase normalizada (mismo largo)."""
     cortes, ultimo = [], 0
-    for m in re.finditer(r'\s*,\s*|\s+y\s+|\s+e\s+', normal):
+    # normalizar() cambia las comas por espacios (mismo largo): las comas y punto y coma se miran en la frase original
+    con_comas = ''.join(',' if o in ',;' else n for o, n in zip(original, normal))
+    for m in re.finditer(r'\s*[,;]\s*|\s+(?:y|e|mas|tambien|ademas)\s+', con_comas):
         cortes.append((ultimo, m.start()))
         ultimo = m.end()
     cortes.append((ultimo, len(normal)))
-    salida = []
+    salida, trozos = [], []
     for a, b in cortes:
-        orig, norm = original[a:b].strip(' ,.;'), normal[a:b].strip(' ,.;')
+        orig, norm = original[a:b], normal[a:b]
+        lead = len(orig) - len(orig.lstrip(' ,.;'))
+        orig, norm = orig.strip(' ,.;'), norm[lead:lead + len(orig.strip(' ,.;'))]
         if not norm or norm in ('la', 'el', 'un', 'una'):
             continue
+        partes, dudoso = _separar_palabras(orig, norm)
+        trozos += [(o, n, dudoso) for o, n in partes]
+    for orig, norm, dudoso in trozos:
         norm = re.sub(r'^(?:un|una|unos|unas|el|la|los|las)\s+', '', norm) if not re.match(r'^(?:un|una)\s+(?:docena|kilo|libra|litro|paquete)', norm) else norm
         m = CANTIDAD.match(norm)
         if m:
@@ -62,6 +95,8 @@ def _items(original, normal):
         else:
             q = orig[len(orig) - len(norm):] if len(orig) >= len(norm) else orig
             salida.append({'nombre': _titulo(q), 'cantidad': ''})
+        if dudoso:
+            salida[-1]['separado_por_palabras'] = True
     return salida[:30]
 
 
@@ -92,7 +127,8 @@ def detectar(usuario, frase):
             nombre_final = _titulo(frase[ini:ini + len(nombre)]) if ini >= 0 else _titulo(nombre)
         cuales = ', '.join(i['nombre'].lower() for i in items)
         txt = (f'Agrego {cuales} a la lista {nombre_final}.' if l else f'Creo la lista {nombre_final} y agrego {cuales}.')
-        return {'accion': 'lista', 'respuesta': txt, 'lista': {'id': l.id if l else None, 'nombre': nombre_final}, 'items': items}
+        return {'accion': 'lista', 'respuesta': txt, 'lista': {'id': l.id if l else None, 'nombre': nombre_final}, 'items': items,
+                'revisar': any(i.get('separado_por_palabras') for i in items)}
     m = CREAR.match(t)
     if m:
         nombre = _nombre_lista(m.group('resto'))

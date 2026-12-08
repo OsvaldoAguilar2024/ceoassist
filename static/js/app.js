@@ -301,6 +301,7 @@
 
   // Tres tipos de resultado que se ven distintos: lo que se GUARDA, lo que se CAMBIA y lo que solo se RESPONDE.
   const sello = (tipo, extra) => ({
+    lista: `<span class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold tracking-wide uppercase rounded-full bg-amber-100 text-amber-900">🛒 Para tu lista de compras</span>`,
     guardar: `<span class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold tracking-wide uppercase rounded-full bg-amber-100 text-amber-900">📌 Para guardar en tu agenda</span>`,
     cambio: `<span class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold tracking-wide uppercase rounded-full bg-red-100 text-red-800">✏️ Cambio en tu agenda</span>`,
     agenda: `<span class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold tracking-wide uppercase rounded-full bg-primary-100 text-primary-800">📅 De tu agenda</span>`,
@@ -421,15 +422,22 @@
   // Lista de compras por voz ("agrega leche a la lista del mercado"): se confirma antes de guardar
   function pintarLista(r) {
     decir(r.respuesta);
-    const items = r.items.map((x) => `<li class="py-1">${esc(x.nombre)}${x.cantidad ? ` <span class="text-xs text-gray-500">(${esc(x.cantidad)})</span>` : ''}</li>`).join('');
+    const dibujar = () => r.items.map((x, i) => `<li class="flex items-center justify-between gap-3 py-2"><span>${esc(x.nombre)}${x.cantidad ? ` <span class="text-xs text-gray-500">(${esc(x.cantidad)})</span>` : ''}</span><button type="button" class="px-3 py-1 text-lg text-gray-500 rounded-lg hover:bg-plata-100" data-quitar-item="${i}" aria-label="Quitar ${esc(x.nombre)}">✕</button></li>`).join('');
     mostrar(`<div class="p-5">
-      <div class="mb-2">${sello('guardar')}</div>
+      <div class="mb-2">${sello('lista')}</div>
       <div class="flex items-center gap-3 mb-3"><img src="${P}/static/marca/simbolo.png" class="w-8 h-8 rounded-lg" alt=""><h3 class="text-lg font-bold">${esc(r.respuesta)}</h3></div>
-      <ul class="text-base list-disc list-inside">${items}</ul>
+      ${r.revisar ? '<p class="mb-2 text-sm text-amber-700">Separé los productos por palabras. Revisa la lista y toca ✕ en los que sobren.</p>' : ''}
+      <ul class="text-base divide-y divide-plata-200" data-items-lista>${dibujar()}</ul>
       <div class="${BOTONES}"><button type="button" class="boton" data-lista-si>Sí, agregar</button><button type="button" class="boton-claro" data-lista-no>No</button></div></div>`);
+    const ul = resultado.querySelector('[data-items-lista]');
+    ul.addEventListener('click', (e) => {
+      const q = e.target.closest('[data-quitar-item]'); if (!q) return;
+      r.items.splice(+q.dataset.quitarItem, 1); ul.innerHTML = dibujar();
+    });
     resultado.querySelector('[data-lista-no]').onclick = () => { resultado.classList.add('hidden'); campo.value = ''; };
     const si = resultado.querySelector('[data-lista-si]');
     si.onclick = async () => {
+      if (!r.items.length) { alerta('Quitaste todos los productos.'); return; }
       si.disabled = true;
       try {
         const j = await post('/api/lista', { lista_id: r.lista.id, nombre: r.lista.nombre, items: r.items, frase_id: r.frase_id });
