@@ -14,9 +14,10 @@ log = logging.getLogger('ceo.ia')
 URL = 'https://api.groq.com/openai/v1/chat/completions'
 
 
-PREFERIDOS = ['openai/gpt-oss-120b', 'llama-3.3-70b-versatile', 'meta-llama/llama-4-maverick-17b-128e-instruct', 'openai/gpt-oss-20b',
-              'meta-llama/llama-4-scout-17b-16e-instruct', 'qwen/qwen3-32b', 'llama-3.1-8b-instant']
-RESPALDO = ['openai/gpt-oss-20b', 'llama-3.1-8b-instant']  # si al principal se le acaba el cupo gratis del día (cada modelo tiene el suyo)
+# Según console.groq.com/docs/deprecations (10 dic 2026) ya salieron llama-4-maverick, llama-4-scout, qwen3-32b, llama-3.3-70b y llama-3.1-8b:
+# hoy solo quedan gpt-oss-120b y gpt-oss-20b en producción; qwen3.8-27b está en vista previa. Los retirados se ignoran si no están en /models.
+PREFERIDOS = ['openai/gpt-oss-120b', 'openai/gpt-oss-20b', 'qwen/qwen3.8-27b']
+RESPALDO = ['openai/gpt-oss-20b', 'qwen/qwen3.8-27b']  # si al principal se le acaba el cupo gratis del día (cada modelo tiene el suyo)
 TOPE_TOKENS_DIA = 200_000  # plan gratis de Groq, por modelo
 _modelo = None
 uso = threading.local()  # lo que gastó la última consulta (tokens y modelo), para guardarlo con la pregunta
@@ -46,7 +47,7 @@ def _una(clave, modelo, mensajes, max_tokens):
     pide = {'model': modelo, 'messages': mensajes, 'temperature': 0.2, 'max_tokens': max_tokens}
     if 'gpt-oss' in modelo:  # modelos que "piensan" antes de responder: que piensen poco
         pide.update(reasoning_effort='low', max_tokens=max_tokens + 1000)
-    if 'qwen3' in modelo:
+    if 'qwen3' in modelo:  # qwen3 y qwen3.8
         pide.update(reasoning_effort='none')
     j, enc = _pedir(URL, clave, json.dumps(pide).encode(), con_encabezados=True)
     uso.tokens = int((j.get('usage') or {}).get('total_tokens') or 0)
