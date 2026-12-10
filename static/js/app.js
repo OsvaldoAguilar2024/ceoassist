@@ -648,7 +648,7 @@
     sesionVoz = null; reco = null; clearTimeout(v.silencio); clearTimeout(v.tope); cerrarCapa();
     try { v.r && v.r.abort(); } catch (_) {}
     const texto = (v.dicho + ' ' + v.parcial).trim();
-    if (enviarlo && texto) { campo.value = texto; porVoz = true; enviar(); }
+    if (enviarlo && texto) confirmarEscucha(texto, false);
     else if (enviarlo) alerta('No te escuché. Toca el micrófono e intenta otra vez.');
   };
   function escucharTramo(v) {
@@ -697,10 +697,11 @@
   // ---------- Léeme esto (copiado de AcompañApp): una foto de la etiqueta, la factura o la carta, y te la leo en voz alta ----------
   const camLeer = $('camLeer');
   function abrirCamara() { try { speechSynthesis.cancel(); } catch (_) {} camLeer.value = ''; camLeer.click(); }
-  function pintarLectura(titulo, texto, lista) {
+  function pintarLectura(titulo, texto, lista, gasto) {
     mostrar(`<div class="relative p-5"><button type="button" class="absolute flex items-center justify-center w-9 h-9 text-xl text-gray-500 rounded-full top-2 right-2 hover:bg-plata-100 dark:hover:bg-gray-700" data-cerrar-lectura aria-label="Cerrar">×</button>
       <p class="mb-2 pr-10 text-xs font-semibold tracking-wide uppercase text-plata-600">${esc(titulo)}</p>
       <p class="text-lg leading-relaxed whitespace-pre-line">${esc(texto)}</p>
+      ${gasto ? '<div class="p-4 mt-4 text-lg border rounded-2xl border-primary-700 bg-primary-50 dark:bg-gray-700" data-gasto-aviso></div>' : ''}
       <div class="flex flex-wrap gap-2 mt-4"><button type="button" class="boton" data-releer>Escuchar otra vez</button>
       ${lista ? `<button type="button" class="boton" data-guardar-lista>Agregar a mi lista de ${esc(lista.lista.nombre)}</button>` : ''}
       <button type="button" class="boton-claro" data-callar>Detener</button><button type="button" class="boton-claro" data-otra-foto>Otra foto</button>
@@ -710,9 +711,47 @@
     resultado.querySelector('[data-callar]').onclick = () => { try { speechSynthesis.cancel(); } catch (_) {} };
     resultado.querySelector('[data-otra-foto]').onclick = abrirCamara;
     const gl = resultado.querySelector('[data-guardar-lista]');
-    if (gl) gl.onclick = () => { try { speechSynthesis.cancel(); } catch (_) {} const nombre = lista.lista.nombre; pintarLista({ ...lista, respuesta: lista.lista.id ? `Agrego esto a la lista ${nombre}.` : `Creo la lista ${nombre} y agrego esto.`, volver: () => pintarLectura(titulo, texto, lista) }, true); };
+    if (gl) gl.onclick = () => { try { speechSynthesis.cancel(); } catch (_) {} const nombre = lista.lista.nombre; pintarLista({ ...lista, respuesta: lista.lista.id ? `Agrego esto a la lista ${nombre}.` : `Creo la lista ${nombre} y agrego esto.`, volver: () => pintarLectura(titulo, texto, lista, gasto) }, true); };
+    if (gasto) guardarFactura(gasto, resultado.querySelector('[data-gasto-aviso]'));
     porVoz = true; decir(texto);
     resultado.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  // Una factura o tirilla de algo ya pagado se guarda sola como gasto pagado (sin preguntar). El aviso deja «Deshacer» y «Cambiar concepto».
+  // Si hace un momento ya había un gasto por el mismo monto (PR de duplicados), pregunta antes de repetirlo.
+  async function guardarFactura(g, caja, otro) {
+    if (!caja) return;
+    caja.innerHTML = '<p class="text-base text-gray-600 dark:text-gray-300">Guardando el gasto…</p>';
+    const b = { tipo: 'pago', titulo: g.titulo, monto: g.monto, fecha: g.fecha || null, estado: 'pagado', concepto: g.concepto, origen: 'ia', frase: '📷 Foto de factura', es_otro_gasto: !!otro };
+    try {
+      const r = await post('/api/guardar', { borradores: [b], propuestos: [{ ...b }] });
+      const id = r.guardados && r.guardados[0] && r.guardados[0].id;
+      if (!id) {
+        caja.innerHTML = `<p class="text-base">Ya tenías un gasto por <b>${esc(g.monto_texto)}</b> guardado hace poco, así que no lo repetí. ¿Es otro gasto?</p>
+          <div class="flex flex-wrap gap-2 mt-3"><button type="button" class="boton" data-otro>Sí, es otro gasto</button><button type="button" class="boton-claro" data-mismo>No, ya estaba</button></div>`;
+        caja.querySelector('[data-otro]').onclick = () => guardarFactura(g, caja, true);
+        caja.querySelector('[data-mismo]').onclick = () => { caja.remove(); };
+        return;
+      }
+      avisoGasto(g, id, caja, r.avisos);
+    } catch (err) {
+      caja.innerHTML = `<p class="text-base">No pude guardarlo como gasto. ${esc(err.message)}</p><div class="flex gap-2 mt-3"><button type="button" class="boton-claro" data-reintentar>Intentar otra vez</button></div>`;
+      caja.querySelector('[data-reintentar]').onclick = () => guardarFactura(g, caja, otro);
+    }
+  }
+  function avisoGasto(g, id, caja, avisos) {
+    const nombre = (g.conceptos.find(([k]) => k === g.concepto) || [0, g.concepto_nombre])[1];
+    caja.innerHTML = `<p class="font-semibold">✅ Guardé ${esc(g.monto_texto)} en ${esc(nombre)}.</p>
+      ${(avisos || []).map((a) => `<p class="mt-1 text-sm text-amber-800">${esc(a)}</p>`).join('')}
+      <div class="flex flex-wrap items-center gap-2 mt-3"><button type="button" class="boton-claro" data-deshacer>Deshacer</button>
+      <label class="text-sm font-medium">Cambiar concepto <select class="p-2 text-base border border-plata-200 rounded-xl dark:bg-gray-800 dark:border-gray-700" data-cambiar>${g.conceptos.map(([k, n]) => `<option value="${esc(k)}"${k === g.concepto ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label></div>`;
+    caja.querySelector('[data-deshacer]').onclick = async () => {
+      try { await post('/api/gasto/deshacer', { id }); caja.innerHTML = `<p class="text-base">Listo, borré ese gasto.</p><div class="mt-3"><button type="button" class="boton-claro" data-volver-guardar>Guardarlo otra vez</button></div>`; caja.querySelector('[data-volver-guardar]').onclick = () => guardarFactura(g, caja, true); }
+      catch (err) { alerta(err.message); }
+    };
+    caja.querySelector('[data-cambiar]').onchange = async (e) => {
+      try { const j = await post('/api/gasto/concepto', { id, concepto: e.target.value }); g.concepto = e.target.value; avisoGasto(g, id, caja, []); caja.querySelector('p').textContent = `✅ Listo: quedó en ${j.nombre}.`; }
+      catch (err) { alerta(err.message); }
+    };
   }
   async function leerFoto(archivo) {
     mostrar(`<div class="p-5 flex items-center gap-3 text-sm text-gray-500"><span class="onda text-primary-700"><span></span><span></span><span></span></span> Un momento, estoy mirando la foto…</div>`);
@@ -726,7 +765,7 @@
         clearTimeout(reloj);
         const j = await r.json().catch(() => ({}));
         if (!r.ok) { pintarLectura('No pude leerla', j.error || 'No pude leer la foto.'); return; }
-        pintarLectura('Esto dice', j.texto || 'No alcancé a ver texto en la foto.', j.lista);
+        pintarLectura('Esto dice', j.texto || 'No alcancé a ver texto en la foto.', j.lista, j.gasto);
         return;
       } catch (_) {
         clearTimeout(reloj);
@@ -758,14 +797,18 @@
     setTimeout(() => { $('hablar').scrollIntoView({ block: 'start' }); auto = true; mic.click(); setTimeout(() => { auto = false; }, 4000); }, 250);
   }
 
-  // Transcripción dudosa: se muestra antes de interpretarla (no se propone guardar nada raro)
-  function confirmarEscucha(texto) {
-    decirUsuario(texto); modoChat(true);
-    mostrar(`<div class="p-5"><p class="mb-1 text-xs font-semibold tracking-wide uppercase text-plata-600">No estoy segura de haberte entendido</p>
-      <p class="mb-3 text-lg">Escuché: <b>“${esc(texto)}”</b><br>¿Es correcto?</p>
-      <div class="flex flex-wrap gap-2"><button type="button" class="boton" data-si>Sí, es eso</button><button type="button" class="boton-claro" data-no>No, la escribo</button></div></div>`);
-    resultado.querySelector('[data-si]').onclick = () => { campo.value = texto; porVoz = false; enviar(); };
-    resultado.querySelector('[data-no]').onclick = () => { resultado.classList.add('hidden'); modoChat(false); campo.value = texto; campo.focus(); };
+  // Todo lo que se dicta se muestra antes de interpretarlo: «Esto entendí. ¿Lo proceso?». Con ruido o hablando rápido, la persona
+  // revisa (y corrige) lo que escuchó la app antes de que se guarde algo equivocado. Si la transcripción es dudosa, lo dice.
+  function confirmarEscucha(texto, dudoso) {
+    decirUsuario(texto); modoChat(true); campo.value = '';
+    mostrar(`<div class="p-5"><p class="mb-1 text-xs font-semibold tracking-wide uppercase text-plata-600">${dudoso ? 'No estoy segura de haberte entendido' : 'Esto entendí'}</p>
+      <p class="mb-3 text-lg">Escuché: <b>“${esc(texto)}”</b><br>¿Lo proceso así?</p>
+      <label class="hidden mb-3 text-sm font-medium" data-corregir-caja>Corrígelo aquí<textarea class="w-full mt-1 p-3 text-lg border border-plata-200 rounded-xl dark:bg-gray-800 dark:border-gray-700" rows="3" data-corregir>${esc(texto)}</textarea></label>
+      <div class="flex flex-wrap gap-2"><button type="button" class="boton" data-si>Sí, procésalo</button><button type="button" class="boton-claro" data-no>Corregir</button><button type="button" class="boton-claro" data-otra>Hablar otra vez</button></div></div>`);
+    const caja = resultado.querySelector('[data-corregir-caja]'), area = resultado.querySelector('[data-corregir]'), si = resultado.querySelector('[data-si]'), no = resultado.querySelector('[data-no]');
+    si.onclick = () => { campo.value = (caja.classList.contains('hidden') ? texto : area.value).trim() || texto; porVoz = !dudoso; enviar(); };
+    no.onclick = () => { caja.classList.remove("hidden"); caja.classList.add("block"); no.classList.add('hidden'); si.textContent = 'Listo, procésalo'; area.focus(); };
+    resultado.querySelector('[data-otra]').onclick = () => { resultado.classList.add('hidden'); modoChat(false); mic.click(); };
   }
 
   async function grabar() {
@@ -799,7 +842,7 @@
       // Un audio casi vacío no se manda: el servicio de voz puede "inventar" texto con silencio
       if (blob.size < 4000) { cerrarCapa(); alerta('No te escuché. Habla un poco más cerca y vuelve a intentarlo.'); return; }
       capaTexto.textContent = 'Un momento…';
-      try { const j = await post('/api/escuchar', blob, true); cerrarCapa(); if (j.texto && j.dudoso) confirmarEscucha(j.texto); else if (j.texto) { campo.value = j.texto; porVoz = true; enviar(); } else alerta('No te entendí. Intenta de nuevo.'); }
+      try { const j = await post('/api/escuchar', blob, true); cerrarCapa(); if (j.texto) confirmarEscucha(j.texto, !!j.dudoso); else alerta('No te entendí. Intenta de nuevo.'); }
       catch (err) { cerrarCapa(); alerta(err.message); }
     };
     rec.start(250);

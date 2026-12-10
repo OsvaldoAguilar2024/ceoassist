@@ -11,13 +11,14 @@ CONCEPTOS = {
     'servicios': ('Servicios públicos', '💡', r'agua|acueducto|luz|energia|electricidad|gas|aseo|alcantarillado|internet|wifi|fibra|telefon\w*|celular|plan de datos|datos moviles|'
                                               r'claro|movistar|tigo|etb|directv|television|tv cable|servicios publicos|servicios'),
     'vivienda': ('Vivienda', '🏠', r'arriendo|alquiler|administracion|predial|hipoteca|casa|apartamento|apto|conjunto|inmobiliaria|seguro de hogar|reparacion\w*|plomer\w*'),
-    'mercado': ('Mercado y comida', '🛒', r'almuerzo|desayuno|onces|corrientazo|pizza|hamburguesa|panaderia|mercado|supermercado|exito|d1|ara\b|olimpica|jumbo|carulla|plaza de mercado|market|domicilio|rappi|comida|frutas|verduras|carne'),
+    'restaurantes': ('Restaurantes', '🍽️', r'restaurante\w*|almuerzo|desayuno|cena|onces|corrientazo|pizza|pizzeria|hamburguesa|sushi|asadero|parrilla|cafeteria|domicilio|rappi|comidas? rapidas?'),
+    'mercado': ('Mercado y comida', '🛒', r'panaderia|mercado|supermercado|exito|d1|ara\b|olimpica|jumbo|carulla|plaza de mercado|market|comida|frutas|verduras|carne'),
     'transporte': ('Transporte', '🚗', r'gasolina|tanqueada|combustible|soat|tecnomecanica|parqueadero|peaje\w*|uber|taxi|didi|cabify|transmilenio|bus|metro|impuesto vehicular|'
                                        r'carro|moto|vehiculo|seguro del carro|mecanico|llantas|aceite|lavada'),
     'educacion': ('Educación', '🎓', r'matricula|colegio|universidad|jardin|escuela|curso|diplomado|maestria|especializacion|clases?|libros?|utiles|uniformes?|pension (?:del |de la )?(?:colegio|universidad|jardin)|pension escolar|ruta escolar'),
     'deudas': ('Deudas y tarjetas', '💳', r'tarjeta\w*|credito|prestamo|deuda\w*|banco|libranza|cooperativa|cuota del carro|cuota de la moto|visa|mastercard|davivienda|bancolombia|nequi|daviplata|sistecredito'),
     'suscripciones': ('Suscripciones', '📺', r'netflix|spotify|disney|hbo|max\b|amazon prime|prime video|youtube|apple|icloud|google one|suscripcion\w*|membresia|gimnasio|gym|chatgpt|claude|dropbox|canva|office|zoom'),
-    'ocio': ('Regalos y ocio', '🎁', r'regalo\w*|cumpleanos|navidad|cena|restaurante|cine|viaje\w*|vacaciones|hotel|paseo|fiesta|concierto|boleta\w*|salida|bar\b|licor|flores|detalle'),
+    'ocio': ('Regalos y ocio', '🎁', r'regalo\w*|cumpleanos|navidad|cine|viaje\w*|vacaciones|hotel|paseo|fiesta|concierto|boleta\w*|salida|bar\b|licor|flores|detalle'),
     'otros': ('Otros', '📌', ''),
 }
 CLAVES = list(CONCEPTOS)

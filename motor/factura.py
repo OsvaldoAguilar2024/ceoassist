@@ -1,0 +1,71 @@
+"""'Léeme esto' con una factura: el lector dice primero de qué papel se trata (líneas de control al inicio) y, si es el comprobante
+de algo que ya se pagó, la foto se guarda sola como gasto pagado. Etiquetas, cartas, medicamentos y facturas por pagar solo se leen.
+Todo lo de aquí es código sin IA: la IA solo escribe las líneas de control; el monto, el concepto y la fecha se validan aquí."""
+import re
+from datetime import date, timedelta
+from decimal import Decimal
+
+CONTROL = re.compile(r'^\s*(TIPO|TOTAL|COMERCIO|CATEGORIA|CATEGORÍA|FECHA|PRODUCTOS)\s*:\s*(.*?)\s*$', re.I)
+MAX_MONTO = Decimal(99_999_999)
+
+
+def separar(texto):
+    """(control, texto): las líneas TIPO/TOTAL/… del inicio salen del texto que se lee en voz alta."""
+    control, lineas = {}, (texto or '').splitlines()
+    i = 0
+    while i < len(lineas):
+        m = CONTROL.match(lineas[i])
+        if m:
+            control[m.group(1).upper().replace('Í', 'I')] = m.group(2)
+        elif lineas[i].strip():
+            break
+        i += 1
+    return control, '\n'.join(lineas[i:]).strip()
+
+
+def monto(valor):
+    """"131.900", "$ 131,900", "131900.00" → Decimal(131900). Pesos: lo que sigue a un último punto o coma de 1-2 cifras son centavos."""
+    v = re.sub(r'[^\d.,]', '', valor or '')
+    v = re.sub(r'[.,]\d{1,2}$', '', v)
+    v = re.sub(r'[.,]', '', v)
+    if not v:
+        return None
+    n = Decimal(v)
+    return n if 0 < n <= MAX_MONTO else None
+
+
+def fecha(valor, hoy):
+    """La fecha de la factura si es creíble (no futura, no de hace más de un año); si no, None y se usa hoy."""
+    try:
+        f = date.fromisoformat((valor or '').strip()[:10])
+    except ValueError:
+        return None
+    return f if hoy - timedelta(days=366) <= f <= hoy else None
+
+
+def propuesta(usuario, control, hoy):
+    """El gasto a guardar o None. Solo si el papel es el comprobante de algo ya pagado y se lee bien el total."""
+    from asistente import conceptos as cpt
+    from asistente.estado_pago import acortar_titulo
+    from organizar import finanzas
+    if (control.get('TIPO') or '').strip().lower() != 'compra':
+        return None
+    total = monto(control.get('TOTAL'))
+    if not total:
+        return None
+    categoria = (control.get('CATEGORIA') or '').strip().lower()
+    base = {'mercado': 'Compra de mercado', 'restaurante': 'Restaurante'}.get(categoria, 'Compra')
+    comercio = re.sub(r'\s+', ' ', re.sub(r'[*#_`]+', '', control.get('COMERCIO') or '')).strip(' .,;:-')
+    titulo = acortar_titulo(comercio) if 2 <= len(comercio) <= 80 else base
+    # Lo que la persona ya corrigió antes gana; después, el tipo de papel que vio el lector; después, las palabras clave
+    concepto = (cpt.aprendido(titulo, finanzas.reglas(usuario)) or {'mercado': 'mercado', 'restaurante': 'restaurantes'}.get(categoria)
+                or cpt.por_palabras_clave(titulo) or 'otros')
+    f = fecha(control.get('FECHA'), hoy)
+    return {'titulo': titulo, 'monto': int(total), 'fecha': f.isoformat() if f else '', 'concepto': concepto, 'concepto_nombre': cpt.nombre(concepto)}
+
+
+def productos(control):
+    """Los productos de la tirilla como texto de lista ("Es una lista de mercado. A, B, C.") para ofrecer «Guardar como lista», o ''."""
+    crudos = [p.strip(' .;:-•') for p in re.split(r'[,;\n]+', control.get('PRODUCTOS') or '')]
+    crudos = [p for p in crudos if p and len(p) <= 40]
+    return 'Es una lista de mercado. ' + ', '.join(crudos) + '.' if len(crudos) >= 2 else ''

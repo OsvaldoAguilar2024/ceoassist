@@ -274,6 +274,32 @@ def editar(request):
 
 @login_required
 @require_POST
+def gasto_deshacer(request):
+    """«Deshacer» del aviso «Guardé $131.900 en Mercado»: borra ese gasto (solo pagos de la persona)."""
+    r = Registro.objects.filter(usuario=request.user, pk=_json(request).get('id'), tipo='pago').first()
+    if not r:
+        return JsonResponse({'error': 'No existe'}, status=404)
+    r.delete()
+    return JsonResponse({'ok': True})
+
+
+@login_required
+@require_POST
+def gasto_concepto(request):
+    """«Cambiar concepto» del mismo aviso: queda en el pago y la app lo aprende para la próxima vez."""
+    from asistente.conceptos import CONCEPTOS, nombre
+    d = _json(request)
+    r = Registro.objects.filter(usuario=request.user, pk=d.get('id'), tipo='pago').first()
+    if not r or d.get('concepto') not in CONCEPTOS:
+        return JsonResponse({'error': 'No existe'}, status=404)
+    r.concepto = d['concepto']
+    r.save(update_fields=['concepto'])
+    finanzas.aprender(request.user, r.titulo, r.concepto)
+    return JsonResponse({'ok': True, 'nombre': nombre(r.concepto)})
+
+
+@login_required
+@require_POST
 def hecho(request):
     """Marca hecho (o deshace). En los que se repiten, solo esa vez."""
     d = _json(request)
