@@ -320,7 +320,7 @@
     gastos: `<span class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold tracking-wide uppercase rounded-full bg-amber-100 text-amber-900">💰 Tus gastos</span>`,
     saber: `<span class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold tracking-wide uppercase rounded-full bg-emerald-100 text-emerald-800">💬 Respuesta${extra ? ' · ' + esc(extra) : ''}</span>`,
   }[tipo]);
-  const BOTONES = 'sticky bottom-0 z-10 flex flex-wrap items-center gap-2 pt-3 pb-3 mt-4 -mx-5 px-5 bg-white border-t border-plata-200 dark:bg-gray-800 dark:border-gray-700';
+  const BOTONES = 'flex flex-wrap items-center gap-2 pt-3 mt-4 border-t border-plata-200 dark:border-gray-700';
 
   // Mucho ruido en el dictado: no hay tarjeta de guardar, solo se pide escribirlo
   function pintarRuido(r) {
@@ -672,7 +672,7 @@
     sesionVoz = null; reco = null; clearTimeout(v.silencio); clearTimeout(v.tope); cerrarCapa();
     try { v.r && v.r.abort(); } catch (_) {}
     const texto = (v.dicho + ' ' + v.parcial).trim();
-    if (enviarlo && texto) { campo.value = texto; porVoz = true; enviar(); }
+    if (enviarlo && texto) { confirmarDictado(texto); }
     else if (enviarlo) alerta('No te escuché. Toca el micrófono e intenta otra vez.');
   };
   function escucharTramo(v) {
@@ -839,14 +839,21 @@
     setTimeout(() => { $('hablar').scrollIntoView({ block: 'start' }); auto = true; mic.click(); setTimeout(() => { auto = false; }, 4000); }, 250);
   }
 
-  // Transcripción dudosa: se muestra antes de interpretarla (no se propone guardar nada raro)
-  function confirmarEscucha(texto) {
-    decirUsuario(texto); modoChat(true);
-    mostrar(`<div class="p-5"><p class="mb-1 text-xs font-semibold tracking-wide uppercase text-plata-600">No estoy segura de haberte entendido</p>
-      <p class="mb-3 text-lg">Escuché: <b>“${esc(texto)}”</b><br>¿Es correcto?</p>
-      <div class="flex flex-wrap gap-2"><button type="button" class="boton" data-si>Sí, es eso</button><button type="button" class="boton-claro" data-no>No, la escribo</button></div></div>`);
-    resultado.querySelector('[data-si]').onclick = () => { campo.value = texto; porVoz = false; enviar(); };
-    resultado.querySelector('[data-no]').onclick = () => { resultado.classList.add('hidden'); modoChat(false); campo.value = texto; campo.focus(); };
+  // Todo lo dictado se confirma en un aviso grande ANTES de interpretarlo: hasta el «Sí, es eso» no se manda nada al servidor
+  // ni a ninguna IA para entenderlo. Las preguntas de solo lectura («¿cuánto gasté?») se contestan directo, sin aviso.
+  const SOLO_LEER = /^\s*(¿|cu[aá]nt[oa]s?(?![a-zA-Záéíóúñ])|cu[aá]l(es)?(?![a-zA-Záéíóúñ])|qu[eé](?![a-zA-Záéíóúñ])|c[oó]mo(?![a-zA-Záéíóúñ])|cu[aá]ndo(?![a-zA-Záéíóúñ])|d[oó]nde(?![a-zA-Záéíóúñ])|qui[eé]n(es)?(?![a-zA-Záéíóúñ])|dime(?![a-zA-Záéíóúñ])|d[ií]game(?![a-zA-Záéíóúñ])|mu[eé]strame(?![a-zA-Záéíóúñ])|mu[eé]streme(?![a-zA-Záéíóúñ])|ens[eé]ñame(?![a-zA-Záéíóúñ])|l[eé]eme(?![a-zA-Záéíóúñ])|l[eé]e(me)?(?![a-zA-Záéíóúñ]))/i;
+  const confirma = $('confirmaDictado');
+  function confirmarDictado(texto) {
+    if (!confirma || SOLO_LEER.test(texto)) { campo.value = texto; porVoz = true; enviar(); return; }
+    const t = $('confirmaTexto'), ed = $('confirmaEditar'), si = $('confirmaSi'), no = $('confirmaNo'), co = $('confirmaCorregir');
+    let actual = texto, editando = false;
+    const cerrar = () => { confirma.classList.add('hidden'); si.onclick = no.onclick = co.onclick = null; };
+    const pintar = () => { t.textContent = '“' + actual + '”'; t.classList.toggle('hidden', editando); ed.classList.toggle('hidden', !editando); co.textContent = editando ? 'Volver' : 'Corregir'; si.textContent = editando ? 'Sí, así' : 'Sí, es eso'; };
+    ed.value = actual; pintar(); confirma.classList.remove('hidden'); si.focus();
+    try { navigator.vibrate && navigator.vibrate(40); } catch (_) {}
+    si.onclick = () => { if (editando) actual = ed.value.trim() || actual; cerrar(); campo.value = actual; porVoz = true; enviar(); };
+    no.onclick = () => { cerrar(); mic.click(); };
+    co.onclick = () => { editando = !editando; if (editando) { ed.value = actual; pintar(); ed.focus(); } else { actual = ed.value.trim() || actual; pintar(); } };
   }
 
   async function grabar() {
@@ -880,7 +887,7 @@
       // Un audio casi vacío no se manda: el servicio de voz puede "inventar" texto con silencio
       if (blob.size < 4000) { cerrarCapa(); alerta('No te escuché. Habla un poco más cerca y vuelve a intentarlo.'); return; }
       capaTexto.textContent = 'Un momento…';
-      try { const j = await post('/api/escuchar', blob, true); cerrarCapa(); if (j.texto && j.dudoso) confirmarEscucha(j.texto); else if (j.texto) { campo.value = j.texto; porVoz = true; enviar(); } else alerta('No te entendí. Intenta de nuevo.'); }
+      try { const j = await post('/api/escuchar', blob, true); cerrarCapa(); if (j.texto) confirmarDictado(j.texto); else alerta('No te entendí. Intenta de nuevo.'); }
       catch (err) { cerrarCapa(); alerta(err.message); }
     };
     rec.start(250);
