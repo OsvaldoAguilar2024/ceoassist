@@ -648,7 +648,7 @@
     sesionVoz = null; reco = null; clearTimeout(v.silencio); clearTimeout(v.tope); cerrarCapa();
     try { v.r && v.r.abort(); } catch (_) {}
     const texto = (v.dicho + ' ' + v.parcial).trim();
-    if (enviarlo && texto) confirmarEscucha(texto, false);
+    if (enviarlo && texto) { campo.value = texto; porVoz = true; enviar(); }
     else if (enviarlo) alerta('No te escuché. Toca el micrófono e intenta otra vez.');
   };
   function escucharTramo(v) {
@@ -797,18 +797,14 @@
     setTimeout(() => { $('hablar').scrollIntoView({ block: 'start' }); auto = true; mic.click(); setTimeout(() => { auto = false; }, 4000); }, 250);
   }
 
-  // Todo lo que se dicta se muestra antes de interpretarlo: «Esto entendí. ¿Lo proceso?». Con ruido o hablando rápido, la persona
-  // revisa (y corrige) lo que escuchó la app antes de que se guarde algo equivocado. Si la transcripción es dudosa, lo dice.
-  function confirmarEscucha(texto, dudoso) {
-    decirUsuario(texto); modoChat(true); campo.value = '';
-    mostrar(`<div class="p-5"><p class="mb-1 text-xs font-semibold tracking-wide uppercase text-plata-600">${dudoso ? 'No estoy segura de haberte entendido' : 'Esto entendí'}</p>
-      <p class="mb-3 text-lg">Escuché: <b>“${esc(texto)}”</b><br>¿Lo proceso así?</p>
-      <label class="hidden mb-3 text-sm font-medium" data-corregir-caja>Corrígelo aquí<textarea class="w-full mt-1 p-3 text-lg border border-plata-200 rounded-xl dark:bg-gray-800 dark:border-gray-700" rows="3" data-corregir>${esc(texto)}</textarea></label>
-      <div class="flex flex-wrap gap-2"><button type="button" class="boton" data-si>Sí, procésalo</button><button type="button" class="boton-claro" data-no>Corregir</button><button type="button" class="boton-claro" data-otra>Hablar otra vez</button></div></div>`);
-    const caja = resultado.querySelector('[data-corregir-caja]'), area = resultado.querySelector('[data-corregir]'), si = resultado.querySelector('[data-si]'), no = resultado.querySelector('[data-no]');
-    si.onclick = () => { campo.value = (caja.classList.contains('hidden') ? texto : area.value).trim() || texto; porVoz = !dudoso; enviar(); };
-    no.onclick = () => { caja.classList.remove("hidden"); caja.classList.add("block"); no.classList.add('hidden'); si.textContent = 'Listo, procésalo'; area.focus(); };
-    resultado.querySelector('[data-otra]').onclick = () => { resultado.classList.add('hidden'); modoChat(false); mic.click(); };
+  // Transcripción dudosa: se muestra antes de interpretarla (no se propone guardar nada raro)
+  function confirmarEscucha(texto) {
+    decirUsuario(texto); modoChat(true);
+    mostrar(`<div class="p-5"><p class="mb-1 text-xs font-semibold tracking-wide uppercase text-plata-600">No estoy segura de haberte entendido</p>
+      <p class="mb-3 text-lg">Escuché: <b>“${esc(texto)}”</b><br>¿Es correcto?</p>
+      <div class="flex flex-wrap gap-2"><button type="button" class="boton" data-si>Sí, es eso</button><button type="button" class="boton-claro" data-no>No, la escribo</button></div></div>`);
+    resultado.querySelector('[data-si]').onclick = () => { campo.value = texto; porVoz = false; enviar(); };
+    resultado.querySelector('[data-no]').onclick = () => { resultado.classList.add('hidden'); modoChat(false); campo.value = texto; campo.focus(); };
   }
 
   async function grabar() {
@@ -842,7 +838,7 @@
       // Un audio casi vacío no se manda: el servicio de voz puede "inventar" texto con silencio
       if (blob.size < 4000) { cerrarCapa(); alerta('No te escuché. Habla un poco más cerca y vuelve a intentarlo.'); return; }
       capaTexto.textContent = 'Un momento…';
-      try { const j = await post('/api/escuchar', blob, true); cerrarCapa(); if (j.texto) confirmarEscucha(j.texto, !!j.dudoso); else alerta('No te entendí. Intenta de nuevo.'); }
+      try { const j = await post('/api/escuchar', blob, true); cerrarCapa(); if (j.texto && j.dudoso) confirmarEscucha(j.texto); else if (j.texto) { campo.value = j.texto; porVoz = true; enviar(); } else alerta('No te entendí. Intenta de nuevo.'); }
       catch (err) { cerrarCapa(); alerta(err.message); }
     };
     rec.start(250);
