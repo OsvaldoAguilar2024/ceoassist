@@ -23,7 +23,7 @@ def _nombre_lista(resto):
 
 def _clave(t):
     pals = [w for w in re.sub(r'[^a-z0-9ñ ]+', ' ', sin_tildes(t)).split() if w not in ('de', 'del', 'la', 'las', 'los', 'el', 'para', 'compras', 'compra', 'lista')]
-    return ' '.join(pals)
+    return ' '.join(w[:-1] if len(w) > 4 and w.endswith('s') else w for w in pals)  # "regalos" y "regalo" son la misma lista
 
 
 def _buscar_lista(usuario, nombre):
@@ -100,11 +100,77 @@ def _items(original, normal):
     return salida[:30]
 
 
+
+# "Lista de personas para regalo de Navidad: falta mamá, falta Roxana y falta detallito, profesoras de yoga":
+# el dictado trae el nombre de la lista y las personas/cosas; no es un pendiente.
+DICTADO_LISTA = re.compile(r'^(?:(?:por favor|oye|hola|bueno|ahora)\s+)*(?:(?:crea|haz|arma|anota|apunta|abre)\w*\s+)?(?:(?:mi|la|una|otra|esta|nueva)\s+)*lista\s+de\s+(?P<que>.+)$')
+FALTA = re.compile(r'\b(?:me\s+)?falt(?:a|an|o|aron)\b', re.I)
+INFINITIVO_DESPUES = re.compile(r'\bfalt(?:a|an)\s+(?:por\s+|de\s+)?\w+(?:ar|er|ir)\b')
+
+
+def _quitar_falta(original):
+    """Quita los "falta/faltan" del dictado sin cambiar nada más ("falta mamá, falta Roxana" → "mamá, Roxana")."""
+    return re.sub(r'\s{2,}', ' ', FALTA.sub('', original)).strip(' ,.;:')
+
+
+def _nombre_de_dictado(que_original, que_norm):
+    """"personas para regalo de Navidad" → "Regalos Navidad"; "cosas para el viaje" → "Viaje"; sin "para": lo que dijo."""
+    m = re.search(r'\bpara\s+(?:(?:el|la|los|las)\s+)?(?P<x>.+)$', que_norm)
+    x = que_original[m.start('x'):m.end('x')] if m else que_original
+    n = sin_tildes(x.lower())
+    if re.match(r'^regalos?\b', n):
+        resto = re.sub(r'^regalos?\s+(?:de\s+|del\s+)?', '', x, flags=re.I).strip()
+        return _titulo('Regalos ' + resto) if resto else 'Regalos'
+    return _titulo(x.strip(' ,.;:'))
+
+
+def dictado_de_lista(usuario, frase, t):
+    """Devuelve la respuesta 'lista' si la frase es el dictado de una lista (con nombre y personas/cosas), o None."""
+    m = DICTADO_LISTA.match(t)
+    if m:
+        i0 = m.start('que')
+        # normalizar() cambia los signos por espacios: los dos puntos y el punto se buscan en la frase original (mismo largo)
+        cortes = [c.start() for c in (re.search(r'[:.;]', frase[i0:]), re.search(r'\bfalt(?:a|an)\b', t[i0:])) if c]
+        corte = min(cortes) if cortes else None
+        fin = i0 + (corte if corte is not None else len(t) - i0)
+        nombre = _nombre_de_dictado(frase[i0:fin].strip(' ,'), t[i0:fin].strip(' ,'))
+        resto_o = frase[fin:]
+        if corte is not None and resto_o[:1] in (':', '.', ';'):
+            resto_o = resto_o[1:]
+        if not nombre or SIN_LISTA.match(sin_tildes(nombre.lower())):
+            return None
+        resto_o = _quitar_falta(resto_o)
+        items = _items(resto_o, normalizar(resto_o)[0]) if resto_o.strip() else []
+        l = _buscar_lista(usuario, nombre)
+        if not items:
+            n = l.nombre if l else nombre
+            return {'accion': 'consultar', 'items': [], 'respuesta': f'¿Qué va en la lista {n}? Dime por ejemplo «agrega mamá y Roxana a la lista {n.lower()}».'}
+        nombre_final = l.nombre if l else nombre
+        cuales = ', '.join(i['nombre'] for i in items)
+        txt = f'Agrego {cuales} a la lista {nombre_final}.' if l else f'Creo la lista {nombre_final} y agrego {cuales}.'
+        return {'accion': 'lista', 'respuesta': txt, 'lista': {'id': l.id if l else None, 'nombre': nombre_final}, 'items': items,
+                'revisar': any(i.get('separado_por_palabras') for i in items)}
+    # Solo las personas, en otro dictado: "Falta mamá, falta Roxana y falta detallito" (dos o más "falta" y ningún verbo después)
+    if t.startswith(('falta', 'faltan')) and len(FALTA.findall(t)) >= 2 and not INFINITIVO_DESPUES.search(t):
+        resto = _quitar_falta(frase)
+        items = _items(resto, normalizar(resto)[0]) if resto else []
+        listas = list(usuario.listas.all())
+        if len(items) < 2 or not listas:
+            return None
+        ultima = max(listas, key=lambda x: x.creada)
+        return {'accion': 'lista', 'respuesta': f'Agrego {", ".join(i["nombre"] for i in items)} a la lista {ultima.nombre}.', 'lista': {'id': ultima.id, 'nombre': ultima.nombre},
+                'items': items, 'opciones': [{'id': x.id, 'nombre': x.nombre} for x in listas], 'revisar': False}
+    return None
+
+
 def detectar(usuario, frase):
     """Devuelve la respuesta de 'lista' (para confirmar), de consulta, o None si la frase no trata de listas ni bolsillos."""
     t = normalizar(frase)[0]
     off = len(t) - len(t.lstrip())  # un "¿" del inicio queda como espacio: se corta de las dos (mismo largo)
     t, frase = t[off:].rstrip(), frase[off:]
+    dictado = dictado_de_lista(usuario, frase, t)
+    if dictado:
+        return dictado
     m = AGREGAR.match(t)
     if m:
         resto = m.group('resto')

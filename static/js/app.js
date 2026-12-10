@@ -232,6 +232,7 @@
       if (r.accion === 'crear') pintarBorradores(r.borradores, r);
       else if (r.accion === 'editar') pintarCambio(r);
       else if (r.accion === 'lista') pintarLista(r);
+      else if (r.ruido) pintarRuido(r);
       else pintarRespuesta(r);
     } catch (err) { mostrar(`<div class="p-5 text-sm text-red-700">${esc(err.message)}</div>`); }
   }
@@ -309,6 +310,16 @@
     saber: `<span class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold tracking-wide uppercase rounded-full bg-emerald-100 text-emerald-800">💬 Respuesta${extra ? ' · ' + esc(extra) : ''}</span>`,
   }[tipo]);
   const BOTONES = 'sticky bottom-0 z-10 flex flex-wrap items-center gap-2 pt-3 pb-3 mt-4 -mx-5 px-5 bg-white border-t border-plata-200 dark:bg-gray-800 dark:border-gray-700';
+
+  // Mucho ruido en el dictado: no hay tarjeta de guardar, solo se pide escribirlo
+  function pintarRuido(r) {
+    decir(r.respuesta);
+    mostrar(`<div class="p-5 border-l-4 border-amber-500"><div class="flex gap-3"><img src="${P}/static/marca/simbolo.png" class="w-8 h-8 rounded-lg shrink-0" alt=""><p class="text-base">${esc(r.respuesta)}</p></div>
+      <div class="mt-3 text-right"><button type="button" class="text-sm text-gray-500 hover:underline" data-cerrar>Cerrar</button></div></div>`);
+    resultado.querySelector('[data-cerrar]').onclick = () => { resultado.classList.add('hidden'); campo.value = ''; campo.focus(); };
+    campo.value = '';
+    campo.focus();
+  }
 
   function pintarRespuesta(r) {
     decir(r.respuesta || '');

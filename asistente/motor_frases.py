@@ -10,6 +10,7 @@ from django.utils import timezone
 
 from . import entidades as ent_mod
 from . import fechas as fechas_mod
+from . import ruido
 from .imperativos import orden_a_infinitivo
 from .intencion import PREFIJO_ORDEN, intencion
 from .normalizar import normalizar, sin_tildes
@@ -428,6 +429,10 @@ def entender_como(usuario, frase, tipo, ahora=None):
     return _cerrar(usuario, [completar(b)], ahora)
 
 
+def respuesta_ruido():
+    return {'accion': 'no_entendido', 'ruido': True, 'respuesta': ruido.MENSAJE}
+
+
 def entender(usuario, frase, ahora=None):
     """Punto de entrada: devuelve {'accion': 'crear', 'borradores': [...]} o {'accion': 'consultar', ...}."""
     from organizar.models import zona
@@ -457,8 +462,16 @@ def entender(usuario, frase, ahora=None):
     if lista:
         return lista
     contactos, meds = _contactos(usuario), _medicamentos(usuario)
-    partes = segmentar(frase)
-    primera = analizar(partes[0], ahora, contactos, meds)
+    # Ruido del dictado: frases sin contenido o basura del micrófono no se guardan ni muestran la tarjeta de guardar
+    if ruido.es_repeticion(frase):
+        return respuesta_ruido()
+    partes = [p for p in segmentar(frase) if not ruido.es_vacia(p)]
+    analisis = [analizar(p, ahora, contactos, meds) for p in partes]
+    pares = [(p, a) for p, a in zip(partes, analisis) if not (a['accion'] == 'no_entendido' and not a['tipo'] and ruido.lista_suelta(p))]
+    if not pares:
+        return respuesta_ruido()
+    partes, analisis = [p for p, _ in pares], [a for _, a in pares]
+    primera = analisis[0]
     if primera['accion'] == 'crear' and primera.get('tipo') == 'cumpleanos' and len(partes) == 1:
         ya = cumple_existente(usuario, primera, tz)
         if ya:
@@ -477,7 +490,7 @@ def entender(usuario, frase, ahora=None):
         return r
     if general and not primera['salud']:
         return saber(usuario, frase)
-    borradores = [primera] + [analizar(p, ahora, contactos, meds) for p in partes[1:]]
+    borradores = analisis
     from .respaldo import completar_con_ia
     for i, b in enumerate(borradores):
         if b['accion'] == 'consultar':
