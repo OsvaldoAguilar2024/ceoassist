@@ -60,3 +60,15 @@ def titulo_de_gasto(titulo):
             t = 'Pago'
     t = re.sub(r'^(?:(?:en|el|la)\s+)+', '', t, flags=re.I).strip(' ,.;:-')
     return t[:1].upper() + t[1:] if t else titulo
+
+
+def acortar_titulo(titulo, limite=48):
+    """Un título de gasto es corto ("Restaurante Continental"), no la frase dictada entera: se corta en una palabra completa.
+    La frase completa queda guardada aparte (frase_original)."""
+    t = ' '.join((titulo or '').split())
+    if len(t) <= limite:
+        return t
+    corte = t[:limite].rsplit(' ', 1)[0].rstrip(' ,.;:-')
+    # Si queda terminando en una palabra de enlace ("de", "en", "para"), se quita
+    corte = re.sub(r'(?:\s+(?:de|del|en|la|el|los|las|y|a|al|para|por|con|un|una))+$', '', corte, flags=re.I)
+    return (corte or t[:limite]).strip()
