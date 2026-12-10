@@ -15,7 +15,7 @@ from django.views.decorators.http import require_POST
 
 from asistente.textos import MESES, fecha_texto, pesos
 
-from .agenda import como_json, hoy_y_proximos, ocurrencias, pendientes_sin_fecha, rango_dias
+from .agenda import agrupar_repetidos, como_json, hoy_y_proximos, ocurrencias, pendientes_sin_fecha, rango_dias
 from .forms import ContactoForm, ContactoRapidoForm, CosaForm, EnlaceForm, PerfilForm, RegistroForm, RegistroUsuarioForm
 from .models import Contacto, Correccion, Cosa, Enlace, Registro, zona
 
@@ -43,6 +43,7 @@ def inicio(request):
     de_hoy = [x for x in de_hoy if x['tipo'] != 'medicamento']
     proximos = [x for x in proximos if x['tipo'] != 'medicamento']
     semana = [x for x in proximos if x['fecha'] <= hoy + timedelta(days=7)]
+    proximos = agrupar_repetidos(proximos, hoy, excluir_ids={x['id'] for x in de_hoy})
     ini, fin = rango_dias(u, hoy, 31)
     pagos = ocurrencias(u, ini, fin, tipos=['pago'], incluir_hechos=False)
     cumples = ocurrencias(u, *rango_dias(u, hoy, 60), tipos=['cumpleanos'])
@@ -137,7 +138,7 @@ def _lista_tipo(request, tipos, plantilla, activo, dias=62, extra=None):
     ini, fin = rango_dias(u, hoy - timedelta(days=7), dias + 7)
     xs = ocurrencias(u, ini, fin, tipos=tipos)
     registros = u.registros.filter(tipo__in=tipos).prefetch_related('personas').order_by('titulo')
-    contexto = {'items': [x for x in xs if x['fecha'] >= hoy or not x['hecho']], 'registros': registros, 'activo': activo}
+    contexto = {'items': agrupar_repetidos([x for x in xs if x['fecha'] >= hoy or not x['hecho']], hoy), 'registros': registros, 'activo': activo}
     contexto.update(extra or {})
     return render(request, plantilla, contexto)
 
@@ -157,7 +158,7 @@ def tareas(request):
     u = request.user
     hoy = _hoy(u)
     xs = ocurrencias(u, *rango_dias(u, hoy - timedelta(days=14), 45), tipos=['tarea', 'cita'], incluir_hechos=True)
-    return render(request, 'app/tareas.html', {'items': [x for x in xs if x['fecha'] >= hoy or not x['hecho']],
+    return render(request, 'app/tareas.html', {'items': agrupar_repetidos([x for x in xs if x['fecha'] >= hoy or not x['hecho']], hoy),
                                                'sin_fecha': pendientes_sin_fecha(u),
                                                'hechas': u.registros.filter(hecho_en__isnull=False).order_by('-hecho_en')[:10], 'activo': 'tareas'})
 

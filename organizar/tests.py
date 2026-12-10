@@ -459,3 +459,38 @@ class PreguntasDeConocimiento(TestCase):
         self.assertEqual(self._decir('recuérdame llamar a Juan el viernes')['accion'], 'crear')
         r = self._decir('¿qué tengo hoy?')
         self.assertNotIn('fuente', r)
+
+
+class RepetidosEnUnaLinea(TestCase):
+    """Un medicamento diario sale una sola vez ("todos los días hasta…"), no una vez por día."""
+    def setUp(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        self.u = Usuario.objects.create_user('r@x.co', 'x12345678zz')
+        self.u.salud_autorizada_en = timezone.now()
+        self.u.save()
+        self.c = Client(HTTP_HOST='localhost')
+        self.c.force_login(self.u)
+        ahora = timezone.now().replace(hour=21, minute=0, second=0, microsecond=0)
+        self.med = Registro.objects.create(usuario=self.u, tipo='medicamento', titulo='Medicamentos para la noche',
+                                           inicio=ahora - timedelta(days=3), repeticion='FREQ=DAILY')
+        self.fin = Registro.objects.create(usuario=self.u, tipo='medicamento', titulo='Antibiótico', inicio=ahora - timedelta(days=1),
+                                           repeticion=f'FREQ=DAILY;UNTIL={(ahora + timedelta(days=5)).strftime("%Y%m%dT%H%M%S")}')
+
+    def test_bienestar_una_linea_por_medicamento(self):
+        r = self.c.get('/ceoassist/bienestar/')
+        self.assertEqual(r.status_code, 200)
+        html = r.content.decode()
+        self.assertEqual(html.count('Medicamentos para la noche'), 2)  # 1 en próximas + 1 en "Todos"
+        self.assertEqual(html.count('Antibiótico'), 2)
+        self.assertContains(r, 'sin marcar')
+        self.assertContains(r, 'hasta ')
+
+    def test_fin_de_repeticion(self):
+        self.assertIsNone(self.med.fin_repeticion())
+        self.assertIsNotNone(self.fin.fin_repeticion())
+
+    def test_pendientes_agrupa(self):
+        Registro.objects.filter(pk=self.med.pk).update(tipo='tarea', titulo='Tomar agua')
+        html = self.c.get('/ceoassist/tareas/').content.decode()
+        self.assertEqual(html.count('Tomar agua'), 1)

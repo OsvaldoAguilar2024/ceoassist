@@ -65,3 +65,44 @@ def hoy_y_proximos(usuario, dias=7):
 
 def pendientes_sin_fecha(usuario):
     return usuario.registros.filter(inicio__isnull=True, hecho_en__isnull=True).exclude(tipo='dato').order_by('fecha_limite', '-creado')
+
+
+def agrupar_repetidos(items, hoy, excluir_ids=()):
+    """Una sola línea por cada registro que se repite (medicamentos diarios, pagos mensuales…) en vez de una por día.
+    Queda la ocurrencia de hoy (o la próxima) con 'grupo': cuántas veces más viene, hasta cuándo y cuántas vencidas sin marcar.
+    Lo vencido no llena la lista: solo se indica con un número."""
+    salida, vistos = [], {}
+    for x in items:
+        r = x['registro']
+        if not r.repeticion:
+            salida.append(x)
+            continue
+        if r.id in excluir_ids:
+            continue
+        if r.id not in vistos:
+            vistos[r.id] = {'previas': [], 'futuras': []}
+            salida.append(('grupo', r.id))
+        (vistos[r.id]['futuras'] if x['fecha'] >= hoy else vistos[r.id]['previas']).append(x)
+    resultado = []
+    for x in salida:
+        if not isinstance(x, tuple):
+            resultado.append(x)
+            continue
+        g = vistos[x[1]]
+        if not g['futuras'] and not g['previas']:
+            continue
+        sin_marcar = [y for y in g['previas'] if not y['hecho']]
+        base = dict(g['futuras'][0] if g['futuras'] else g['previas'][-1])
+        r = base['registro']
+        fin = r.fin_repeticion()
+        base['grupo'] = {
+            'cuantas': len(g['futuras']),
+            'hasta': fecha_texto(fin, hoy) if fin else '',
+            'vencidas': len(sin_marcar),
+        }
+        if not g['futuras']:
+            base['vencido'] = bool(sin_marcar)
+        else:
+            base['vencido'] = False
+        resultado.append(base)
+    return resultado

@@ -10,6 +10,7 @@ from django.utils import timezone
 
 from . import entidades as ent_mod
 from . import fechas as fechas_mod
+from . import ruido
 from .imperativos import orden_a_infinitivo
 from .intencion import PREFIJO_ORDEN, intencion
 from .normalizar import normalizar, sin_tildes
@@ -231,6 +232,7 @@ def _estado_del_pago(b):
     fp = fechas_mod.extraer(compacta, ahora, pasado=True) if ahora else None
     if estado == ep.POR_PAGAR:
         b['estado'] = ep.POR_PAGAR
+        b['titulo'] = ep.acortar_titulo(b.get('titulo'))
         return
     # Una fecha ya pasada sin verbo ("luz ayer 85000") también es un gasto hecho; una futura, un pago por pagar
     if estado == ep.AMBIGUO and b.get('fecha') and ahora and b['fecha'] > ahora.date().isoformat():
@@ -246,7 +248,7 @@ def _estado_del_pago(b):
     elif fp is not None and b.get('fecha') and b['fecha'] > ahora.date().isoformat():
         b['fecha'] = None
     b['estado_dudoso'] = estado == ep.AMBIGUO
-    b['titulo'] = ep.titulo_de_gasto(b.get('titulo'))
+    b['titulo'] = ep.acortar_titulo(ep.titulo_de_gasto(b.get('titulo')))
     dias_atras = 1 if re.search(r'\bayer\b', compacta) else 2 if re.search(r'\b(anteayer|antier|antes de ayer)\b', compacta) else 0
     if dias_atras and ahora and not b.get('fecha'):
         b['fecha'] = (ahora.date() - timedelta(days=dias_atras)).isoformat()
@@ -398,6 +400,10 @@ def _cerrar(usuario, borradores, ahora):
     for b in borradores:
         if b.get('tipo') == 'pago':
             _finanzas(usuario, b)
+            from organizar.finanzas import gasto_repetido
+            rep = gasto_repetido(usuario, b.get('monto'))
+            if rep:
+                b['duplicado'] = rep
         b['moneda'] = usuario.moneda
         b['resumen'] = b.get('resumen') if b.get('tipo') == 'contacto' else describir(b, ahora.date())
         b['quienes'] = [{'nombre': nombres[i]} for i in b.get('personas') or [] if i in nombres] + \
@@ -426,6 +432,10 @@ def entender_como(usuario, frase, tipo, ahora=None):
         b.update(fecha=None, hora=None, repeticion=None, fecha_limite=None)
     b['dudas'] = [d for d in b.get('dudas') or [] if not d.startswith('No dijiste el día')]
     return _cerrar(usuario, [completar(b)], ahora)
+
+
+def respuesta_ruido():
+    return {'accion': 'no_entendido', 'ruido': True, 'respuesta': ruido.MENSAJE}
 
 
 def entender(usuario, frase, ahora=None):
@@ -462,8 +472,16 @@ def entender(usuario, frase, ahora=None):
     if viaje:
         return viaje
     contactos, meds = _contactos(usuario), _medicamentos(usuario)
-    partes = segmentar(frase)
-    primera = analizar(partes[0], ahora, contactos, meds)
+    # Ruido del dictado: frases sin contenido o basura del micrófono no se guardan ni muestran la tarjeta de guardar
+    if ruido.es_repeticion(frase):
+        return respuesta_ruido()
+    partes = [p for p in segmentar(frase) if not ruido.es_vacia(p)]
+    analisis = [analizar(p, ahora, contactos, meds) for p in partes]
+    pares = [(p, a) for p, a in zip(partes, analisis) if not (a['accion'] == 'no_entendido' and not a['tipo'] and ruido.lista_suelta(p))]
+    if not pares:
+        return respuesta_ruido()
+    partes, analisis = [p for p, _ in pares], [a for _, a in pares]
+    primera = analisis[0]
     if primera['accion'] == 'crear' and primera.get('tipo') == 'cumpleanos' and len(partes) == 1:
         ya = cumple_existente(usuario, primera, tz)
         if ya:
@@ -482,7 +500,7 @@ def entender(usuario, frase, ahora=None):
         return r
     if general and not primera['salud']:
         return saber(usuario, frase)
-    borradores = [primera] + [analizar(p, ahora, contactos, meds) for p in partes[1:]]
+    borradores = analisis
     from .respaldo import completar_con_ia
     for i, b in enumerate(borradores):
         if b['accion'] == 'consultar':

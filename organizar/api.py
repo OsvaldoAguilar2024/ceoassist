@@ -114,7 +114,8 @@ def guardar(request):
     d = _json(request)
     u = request.user
     tz = zona(u)
-    guardados, avisos_bolsillo = [], []
+    guardados, avisos_bolsillo, omitidos = [], [], []
+    inicio_tanda = timezone.now()
     if d.get('autorizo_salud') and not u.salud_autorizada_en:
         u.salud_autorizada_en = timezone.now()
         u.save(update_fields=['salud_autorizada_en'])
@@ -143,6 +144,9 @@ def guardar(request):
             continue
         if b.get('salud') and not u.salud_autorizada_en:
             return JsonResponse({'error': 'Para guardar datos de salud necesito tu autorización.', 'pide_salud': True}, status=400)
+        if tipo == 'pago' and not b.get('es_otro_gasto') and finanzas.gasto_repetido(u, b.get('monto'), antes_de=inicio_tanda):
+            omitidos.append(b.get('titulo') or 'gasto')  # el mismo monto guardado hace poco y la persona no dijo que es otro: no se duplica
+            continue
         f = date.fromisoformat(b['fecha']) if b.get('fecha') else None
         h = time.fromisoformat(b['hora']) if b.get('hora') else None
         r = Registro(usuario=u, tipo=tipo, titulo=(b.get('titulo') or 'Sin título')[:160],
@@ -198,7 +202,7 @@ def guardar(request):
         if isinstance(b.get('frase_id'), int):
             from .models import Frase
             Frase.objects.filter(pk=b['frase_id'], usuario=u).update(guardada=True, **({'corregida': True} if cambios else {}))
-    return JsonResponse({'ok': True, 'guardados': guardados, 'avisos': avisos_bolsillo})
+    return JsonResponse({'ok': True, 'guardados': guardados, 'avisos': avisos_bolsillo, 'omitidos': omitidos})
 
 
 @login_required

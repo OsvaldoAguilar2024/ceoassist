@@ -155,6 +155,22 @@ class Registro(models.Model):
         from asistente.textos import rrule_en_palabras
         return rrule_en_palabras(self.repeticion)
 
+    def fin_repeticion(self):
+        """Último día en que se repite (fecha local) si la regla tiene UNTIL o COUNT; None si no termina."""
+        if not self.repeticion or not self.inicio:
+            return None
+        if 'UNTIL=' not in self.repeticion and 'COUNT=' not in self.repeticion:
+            return None
+        try:
+            base, tz = self._local()
+            regla = rrulestr(self.repeticion, dtstart=base)
+            ultima = None
+            for ultima in regla:
+                pass
+            return ultima.date() if ultima else None
+        except Exception:
+            return None
+
 
 class Aviso(models.Model):
     """Cada aviso que se manda por una ocurrencia (y si la persona marcó "Ya lo hice"). Como en AcompañApp."""
