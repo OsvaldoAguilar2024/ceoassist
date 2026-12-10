@@ -200,6 +200,19 @@
         <button type="button" id="cancelarVoz" class="w-full py-3 mt-2 text-base text-gray-600 dark:text-gray-300">Cancelar</button>
       </div>
     </div>
+    {# Después de dictar: se confirma lo que se oyó ANTES de interpretarlo (no se manda nada a ninguna IA hasta el «Sí») #}
+    <div id="confirmaDictado" class="hidden fixed inset-0 z-50 flex items-start justify-center p-4 overflow-y-auto bg-primary-950/80 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="confirmaTitulo">
+      <div class="w-full max-w-md p-6 my-auto text-center bg-white shadow-2xl rounded-3xl dark:bg-gray-800">
+        <h2 id="confirmaTitulo" class="text-3xl font-extrabold text-gray-900 dark:text-white">¿Dijiste esto?</h2>
+        <p id="confirmaTexto" class="p-4 mt-4 text-3xl font-bold leading-snug break-words rounded-2xl bg-primary-50 text-primary-900 dark:bg-gray-700 dark:text-white"></p>
+        <textarea id="confirmaEditar" rows="4" class="hidden w-full p-4 mt-4 text-2xl border-2 rounded-2xl border-primary-600 dark:bg-gray-900 dark:text-white" aria-label="Corrige lo que dijiste"></textarea>
+        <div class="grid gap-3 mt-5">
+          <button type="button" id="confirmaSi" class="w-full py-5 text-2xl font-bold text-white bg-primary-600 rounded-full hover:bg-primary-700">Sí, es eso</button>
+          <button type="button" id="confirmaNo" class="w-full py-4 text-xl font-bold border-2 rounded-full border-primary-600 text-primary-800 dark:text-primary-200">No, repetir</button>
+          <button type="button" id="confirmaCorregir" class="w-full py-4 text-xl font-bold border-2 rounded-full border-plata-200 text-gray-700 dark:text-gray-200 dark:border-gray-600">Corregir</button>
+        </div>
+      </div>
+    </div>
     <input type="file" id="camLeer" accept="image/*" capture="environment" class="hidden">
     <input type="file" id="capLugar" accept="image/*" class="hidden">
 </div>
