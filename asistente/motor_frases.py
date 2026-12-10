@@ -456,6 +456,11 @@ def entender(usuario, frase, ahora=None):
     lista = detectar_lista(usuario, frase)
     if lista:
         return lista
+    # Viajes ("quiero viajar a Cartagena el 20 de diciembre"): se confirma antes de crear
+    from .viajes_voz import detectar as detectar_viaje
+    viaje = detectar_viaje(usuario, frase, ahora)
+    if viaje:
+        return viaje
     contactos, meds = _contactos(usuario), _medicamentos(usuario)
     partes = segmentar(frase)
     primera = analizar(partes[0], ahora, contactos, meds)

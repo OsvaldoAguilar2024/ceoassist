@@ -7,7 +7,7 @@ from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required
-from django.db.models import Count, Sum
+from django.db.models import Count, Q, Sum
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -53,6 +53,7 @@ def inicio(request):
         'pendientes_hoy': sum(1 for x in de_hoy if not x['hecho']), 'enlaces': u.enlaces.all()[:4],
         'ejemplos': EJEMPLOS, 'activo': 'inicio', 'tiene_avisos': u.suscripciones.filter(activa=True).exists(),
         'n_registros': u.registros.count(),
+        'n_viajes': u.viajes.filter(archivado=False).filter(Q(vuelta__gte=hoy) | Q(vuelta__isnull=True, ida__gte=hoy)).count(),
     }
     return render(request, 'app/inicio.html', contexto)
 

@@ -11,7 +11,7 @@ from asistente.textos import rrule_en_palabras
 from asistente.conceptos import OPCIONES as CONCEPTOS
 from asistente.dinero import OPCIONES as MONEDAS, leer, numero
 
-from .models import Bolsillo, Contacto, Cosa, Enlace, ItemLista, Lista, Registro, zona
+from .models import Bolsillo, Contacto, Cosa, Enlace, ItemLista, Lista, Registro, Viaje, zona
 
 CLASE = ('bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-primary-500 focus:border-primary-500 '
          'block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:text-white')
@@ -250,3 +250,23 @@ class ItemForm(Estilo, forms.ModelForm):
         model = ItemLista
         fields = ['nombre', 'cantidad', 'valor']
         widgets = {'valor': forms.NumberInput(attrs={'min': 0, 'step': 'any', 'inputmode': 'decimal'})}
+
+
+class ViajeForm(Estilo, forms.ModelForm):
+    presupuesto = MontoField(label='Presupuesto (opcional)', required=False, max_digits=14, decimal_places=2,
+                             widget=forms.TextInput(attrs={'inputmode': 'decimal', 'autocomplete': 'off', 'placeholder': 'Ej. 8.000.000'}))
+
+    class Meta:
+        model = Viaje
+        fields = ['destino', 'ida', 'vuelta', 'presupuesto']
+        labels = {'destino': 'A dónde viajas', 'ida': 'Salida', 'vuelta': 'Regreso'}
+        widgets = {'destino': forms.TextInput(attrs={'placeholder': 'Cartagena, Madrid, Miami…', 'maxlength': 80}),
+                   'ida': forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'), 'vuelta': forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d')}
+
+    def clean(self):
+        d = super().clean()
+        if d.get('ida') and d.get('vuelta') and d['vuelta'] < d['ida']:
+            self.add_error('vuelta', 'El regreso no puede ser antes de la salida.')
+        if d.get('presupuesto') is not None and d['presupuesto'] < 0:
+            self.add_error('presupuesto', 'El presupuesto no puede ser negativo.')
+        return d

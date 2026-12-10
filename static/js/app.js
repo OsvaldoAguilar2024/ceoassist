@@ -232,6 +232,7 @@
       if (r.accion === 'crear') pintarBorradores(r.borradores, r);
       else if (r.accion === 'editar') pintarCambio(r);
       else if (r.accion === 'lista') pintarLista(r);
+      else if (r.accion === 'viaje') pintarViaje(r);
       else pintarRespuesta(r);
     } catch (err) { mostrar(`<div class="p-5 text-sm text-red-700">${esc(err.message)}</div>`); }
   }
@@ -454,6 +455,29 @@
         campo.value = '';
         await Promise.all([decir(j.respuesta), new Promise((ok) => setTimeout(ok, 1500))]);
         location.reload();
+      } catch (err) { si.disabled = false; alerta(err.message); }
+    };
+  }
+
+  // Viaje por voz ("quiero viajar a Cartagena el 20 de diciembre"): se confirma antes de crear
+  function pintarViaje(r) {
+    decir(r.respuesta);
+    mostrar(`<div class="p-5">
+      <div class="mb-2"><span class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold tracking-wide uppercase rounded-full bg-primary-100 text-primary-800">✈️ Para tus viajes</span></div>
+      <div class="flex items-center gap-3 mb-3"><img src="${P}/static/marca/simbolo.png" class="w-8 h-8 rounded-lg" alt=""><h3 class="text-lg font-bold">${esc(r.respuesta)}</h3></div>
+      <label class="block mt-3 text-sm font-medium">¿Te dejo una lista de papeles y pendientes?
+        <select class="w-full mt-1 p-3 text-base border border-plata-200 rounded-xl dark:bg-gray-800 dark:border-gray-700" data-viaje-lista><option value="exterior">Sí, viaje al exterior (pasaporte, visa…)</option><option value="nacional">Sí, viaje en Colombia</option><option value="">No, lo armo yo</option></select></label>
+      <div class="${BOTONES}"><button type="button" class="boton" data-viaje-si>Sí, crear el viaje</button><button type="button" class="boton-claro" data-viaje-no>No</button></div></div>`);
+    resultado.querySelector('[data-viaje-no]').onclick = () => { resultado.classList.add('hidden'); campo.value = ''; };
+    const si = resultado.querySelector('[data-viaje-si]');
+    si.onclick = async () => {
+      si.disabled = true;
+      try {
+        const j = await post('/api/viaje', { ...r.viaje, sugeridas: resultado.querySelector('[data-viaje-lista]').value, frase_id: r.frase_id });
+        mostrar(`<div class="p-5 flex items-center gap-3"><span class="flex items-center justify-center w-8 h-8 rounded-full bg-primary-900 text-white"><svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><path d="M5 13l4 4L19 7"/></svg></span><p class="font-medium">${esc(j.respuesta)}</p></div>`);
+        campo.value = '';
+        await Promise.all([decir(j.respuesta), new Promise((ok) => setTimeout(ok, 1200))]);
+        location.href = j.url;
       } catch (err) { si.disabled = false; alerta(err.message); }
     };
   }
