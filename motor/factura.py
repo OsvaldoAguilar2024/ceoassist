@@ -5,7 +5,7 @@ import re
 from datetime import date, timedelta
 from decimal import Decimal
 
-CONTROL = re.compile(r'^\s*(TIPO|TOTAL|COMERCIO|CATEGORIA|CATEGORÍA|FECHA|PRODUCTOS)\s*:\s*(.*?)\s*$', re.I)
+CONTROL = re.compile(r'^\s*(TIPO|TOTAL|COMERCIO|CATEGORIA|CATEGORÍA|FECHA_?LIMITE|FECHA|PRODUCTOS)\s*:\s*(.*?)\s*$', re.I)
 MAX_MONTO = Decimal(99_999_999)
 
 
@@ -16,7 +16,7 @@ def separar(texto):
     while i < len(lineas):
         m = CONTROL.match(lineas[i])
         if m:
-            control[m.group(1).upper().replace('Í', 'I')] = m.group(2)
+            control[m.group(1).upper().replace('Í', 'I').replace('_', '')] = m.group(2)
         elif lineas[i].strip():
             break
         i += 1
@@ -34,6 +34,15 @@ def monto(valor):
     return n if 0 < n <= MAX_MONTO else None
 
 
+def limite(valor, hoy):
+    """La fecha límite de pago de un cobro: de hoy a un año adelante (una ya vencida también sirve, queda vencida)."""
+    try:
+        f = date.fromisoformat((valor or '').strip()[:10])
+    except ValueError:
+        return None
+    return f if hoy - timedelta(days=60) <= f <= hoy + timedelta(days=366) else None
+
+
 def fecha(valor, hoy):
     """La fecha de la factura si es creíble (no futura, no de hace más de un año); si no, None y se usa hoy."""
     try:
@@ -48,7 +57,10 @@ def propuesta(usuario, control, hoy):
     from asistente import conceptos as cpt
     from asistente.estado_pago import acortar_titulo
     from organizar import finanzas
-    if (control.get('TIPO') or '').strip().lower() != 'compra':
+    tipo = (control.get('TIPO') or '').strip().lower()
+    if tipo == 'cobro':
+        return _cobro(usuario, control, hoy)
+    if tipo != 'compra':
         return None
     total = monto(control.get('TOTAL'))
     if not total:
@@ -61,7 +73,7 @@ def propuesta(usuario, control, hoy):
     concepto = (cpt.aprendido(titulo, finanzas.reglas(usuario)) or {'mercado': 'mercado', 'restaurante': 'restaurantes'}.get(categoria)
                 or cpt.por_palabras_clave(titulo) or 'otros')
     f = fecha(control.get('FECHA'), hoy)
-    return {'titulo': titulo, 'monto': int(total), 'fecha': f.isoformat() if f else '', 'concepto': concepto, 'concepto_nombre': cpt.nombre(concepto)}
+    return {'tipo': 'compra', 'titulo': titulo, 'monto': int(total), 'fecha': f.isoformat() if f else '', 'concepto': concepto, 'concepto_nombre': cpt.nombre(concepto)}
 
 
 def productos(control):
@@ -69,3 +81,19 @@ def productos(control):
     crudos = [p.strip(' .;:-•') for p in re.split(r'[,;\n]+', control.get('PRODUCTOS') or '')]
     crudos = [p for p in crudos if p and len(p) <= 40]
     return 'Es una lista de mercado. ' + ', '.join(crudos) + '.' if len(crudos) >= 2 else ''
+
+
+def _cobro(usuario, control, hoy):
+    """Una factura por pagar (luz, agua, gas, internet…): no se guarda sola. La pantalla pregunta «Recuérdame pagarla» o «Ya la pagué»."""
+    from asistente import conceptos as cpt
+    from asistente.estado_pago import acortar_titulo
+    from organizar import finanzas
+    total = monto(control.get('TOTAL'))
+    comercio = re.sub(r'\s+', ' ', re.sub(r'[*#_`]+', '', control.get('COMERCIO') or '')).strip(' .,;:-')
+    if not total and not comercio:
+        return None
+    titulo = acortar_titulo('Pagar ' + comercio) if 2 <= len(comercio) <= 80 else 'Pagar factura'
+    concepto = cpt.aprendido(titulo, finanzas.reglas(usuario)) or cpt.por_palabras_clave(titulo) or 'servicios'
+    f = limite(control.get('FECHALIMITE'), hoy)
+    return {'tipo': 'cobro', 'titulo': titulo, 'monto': int(total) if total else None, 'fecha': '', 'fecha_limite': f.isoformat() if f else '',
+            'concepto': concepto, 'concepto_nombre': cpt.nombre(concepto)}

@@ -5,6 +5,7 @@ import json
 import logging
 import re
 import urllib.error
+from datetime import date
 
 from django.conf import settings
 from django.contrib.auth.decorators import login_required
@@ -33,6 +34,10 @@ COMERCIO: nombre del establecimiento
 CATEGORIA: mercado (supermercado, tienda, plaza, panadería) o restaurante (restaurante, café, comida preparada, domicilio de comida) u otro
 FECHA: AAAA-MM-DD si se ve; si no, déjala vacía
 PRODUCTOS: los productos comprados, separados por comas, sin precios ni cantidades (vacío si no se leen)
+Si el TIPO es cobro, agrega:
+TOTAL: solo dígitos del valor a pagar, sin puntos ni símbolos (vacío si no se ve)
+COMERCIO: la empresa que cobra (por ejemplo: Enel, Acueducto, Vanti)
+FECHA_LIMITE: AAAA-MM-DD de la fecha límite de pago; vacía si no se ve
 Primero di en una frase qué es (por ejemplo: "Es una factura de la luz."). Luego lee lo importante tal como aparece:
 - Medicamento: nombre, concentración, cómo se toma y advertencias. Nunca cambies ni sugieras dosis.
 - Factura o recibo: de qué empresa, el valor (total pagado o a pagar) y, si es un cobro, la fecha límite de pago. En una tirilla de compra di el comercio, los productos y el total.
@@ -104,8 +109,9 @@ def leer(request):
     gasto = factura.propuesta(u, control, timezone.localdate(timezone.now(), zona(u)))
     if gasto:  # el comprobante de algo ya pagado: la pantalla lo guarda como gasto pagado y avisa con «Deshacer»
         gasto['monto_texto'] = formato(gasto['monto'], u.moneda)
+        gasto['limite_texto'] = gasto.get('fecha_limite') and date.fromisoformat(gasto['fecha_limite']).strftime('%d/%m/%Y')
         gasto['conceptos'] = OPCIONES
-    lista = desde_lectura(u, texto) or (desde_lectura(u, factura.productos(control)) if gasto and gasto['concepto'] == 'mercado' else None)
+    lista = desde_lectura(u, texto) or (desde_lectura(u, factura.productos(control)) if gasto and gasto['tipo'] == 'compra' and gasto['concepto'] == 'mercado' else None)
     return JsonResponse({'texto': texto, 'lista': lista, 'gasto': gasto})
 
 
