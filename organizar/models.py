@@ -65,6 +65,7 @@ class Registro(models.Model):
     monto = models.DecimalField('monto', max_digits=14, decimal_places=2, null=True, blank=True)
     concepto = models.CharField('concepto de gasto', max_length=14, blank=True, help_text='En qué se va la plata: servicios, salud, mercado…')
     bolsillo = models.ForeignKey('Bolsillo', null=True, blank=True, on_delete=models.SET_NULL, related_name='registros')
+    viaje = models.ForeignKey('Viaje', null=True, blank=True, on_delete=models.SET_NULL, related_name='registros')
     personas = models.ManyToManyField(Contacto, blank=True, related_name='registros')
     hecho_en = models.DateTimeField('hecho', null=True, blank=True)
     frase_original = models.TextField('lo que dijo la persona', blank=True)
@@ -374,6 +375,50 @@ class ItemLista(models.Model):
 
     def __str__(self):
         return self.nombre
+
+
+class Viaje(models.Model):
+    """Un viaje con destino, fechas y presupuesto. Su agenda son los Registros (papeles, visas, tiquetes, pagos) que cuelgan de él:
+    así salen también en Mi tiempo y avisan como cualquier otro recordatorio."""
+    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='viajes')
+    destino = models.CharField('a dónde', max_length=80)
+    ida = models.DateField('fecha de salida', null=True, blank=True)
+    vuelta = models.DateField('fecha de regreso', null=True, blank=True)
+    presupuesto = models.DecimalField('presupuesto', max_digits=14, decimal_places=2, null=True, blank=True)
+    nota = models.TextField('nota', blank=True)
+    archivado = models.BooleanField(default=False)
+    creado = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['archivado', 'ida', 'creado']
+
+    def __str__(self):
+        return self.destino
+
+    def _pagos(self):
+        return self.registros.filter(tipo='pago', monto__isnull=False)
+
+    @property
+    def gastado(self):
+        from decimal import Decimal
+        return sum((r.monto for r in self._pagos() if r.hecho_en), Decimal(0))
+
+    @property
+    def por_pagar(self):
+        from decimal import Decimal
+        return sum((r.monto for r in self._pagos() if not r.hecho_en), Decimal(0))
+
+    @property
+    def porcentaje(self):
+        return int(self.gastado * 100 / self.presupuesto) if self.presupuesto else 0
+
+    @property
+    def estado(self):
+        p = self.porcentaje
+        return 'agotado' if p >= 100 else 'alerta' if p >= 80 else 'bien'
+
+    def dias_faltan(self, hoy):
+        return (self.ida - hoy).days if self.ida else None
 
 
 class Calendario(models.Model):

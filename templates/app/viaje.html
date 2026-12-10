@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block titulo %}Viaje a {{ v.destino }}{% endblock %}
+{% block ejemplos %}Quiero viajar a Cartagena el 20 de diciembre|Viaje a Madrid del 5 al 12 de marzo, presupuesto 8 millones{% endblock %}
+{% block contenido %}
+<div class="mb-3"><a href="{% url 'viajes' %}" class="text-sm font-semibold text-primary-700 dark:text-primary-300">‹ Mis viajes</a></div>
+<h1 class="text-2xl font-extrabold text-primary-900 dark:text-white">Viaje a {{ v.destino }}</h1>
+<p class="mb-3 text-sm text-gray-600 dark:text-gray-300">{{ t.cuando }}{% if t.cuenta %} · <b>{{ t.cuenta }}</b>{% endif %}</p>
+
+{% if v.presupuesto %}
+{% if t.estado == 'agotado' %}<p class="mb-3 aviso-bolsillo agotado">Se acabó el presupuesto del viaje: te pasaste por {{ t.disponible }}.</p>
+{% elif t.estado == 'alerta' %}<p class="mb-3 aviso-bolsillo alerta">Ya gastaste el {{ t.pct }} % del viaje: te quedan {{ t.disponible }}.</p>{% endif %}
+<section class="tarjeta">
+  <div class="flex items-baseline justify-between gap-2"><p class="text-3xl font-bold font-marca">{{ t.gastado }}</p><p class="text-sm text-gray-500">de {{ t.presupuesto }}</p></div>
+  <div class="mt-3 barra {{ t.estado }}" role="img" aria-label="{{ t.pct }} % gastado"><i style="width: {{ t.ancho }}%"></i></div>
+  <p class="mt-2 text-sm {% if t.pasado %}font-semibold text-terracota{% endif %}">{{ t.pct }} % · {% if t.pasado %}te pasaste por {{ t.disponible }}{% else %}disponible {{ t.disponible }}{% endif %}</p>
+  {% if t.por_pagar %}<p class="text-sm text-gray-500">Falta por pagar {{ t.por_pagar }} de pagos ya programados del viaje.</p>{% endif %}
+</section>
+{% endif %}
+
+<section class="mt-4 tarjeta">
+  <h2 class="mb-1 text-lg font-bold">Agenda del viaje</h2>
+  {% if pendientes %}<ul class="divide-y divide-plata-200 dark:divide-gray-700">{% for x in pendientes %}{% include "_item.html" with mostrar_fecha=1 %}{% endfor %}</ul>
+  {% else %}<p class="py-3 text-sm text-gray-500">Todavía no hay nada. Agrega lo que no puedes olvidar (papeles, visa, tiquetes, hotel) o usa la lista sugerida de abajo.</p>{% endif %}
+</section>
+
+<section class="mt-4 tarjeta">
+  <h2 class="mb-2 text-lg font-bold">Agregar a la agenda del viaje</h2>
+  <form method="post" action="{% url 'viaje_agregar' v.pk %}" class="space-y-3">{% csrf_token %}
+    <label class="block text-sm font-medium">¿Qué necesitas?<input name="titulo" class="mt-1 campo-grande" maxlength="160" required placeholder="Sacar la visa, comprar tiquetes, hotel…"></label>
+    <label class="block text-sm font-medium">¿Para cuándo? (opcional)<input type="date" name="fecha" class="mt-1 campo-grande" {% if v.ida %}max="{{ v.ida|date:'Y-m-d' }}"{% endif %}></label>
+    <label class="block text-sm font-medium">¿Es un pago? Escribe cuánto ({{ moneda }}, opcional)<input name="monto" class="mt-1 campo-grande" inputmode="decimal" autocomplete="off" placeholder="2.000.000"></label>
+    <button class="boton boton-agregar">{% include "_icono.html" with i="mas" c="w-4 h-4" %}<span>Agregar</span></button>
+  </form>
+</section>
+
+<section class="mt-4 tarjeta">
+  <h2 class="mb-1 text-lg font-bold">Lista sugerida</h2>
+  <p class="mb-3 text-sm text-gray-600 dark:text-gray-300">Te agrego los pendientes de siempre{% if v.ida %}, con fecha unos días antes de la salida{% endif %}. Si ya tienes alguno, no lo repito.</p>
+  <div class="flex flex-wrap gap-2">
+    <form method="post" action="{% url 'viaje_sugeridas' v.pk %}">{% csrf_token %}<input type="hidden" name="clase" value="exterior"><button class="boton">Viaje al exterior (pasaporte, visa…)</button></form>
+    <form method="post" action="{% url 'viaje_sugeridas' v.pk %}">{% csrf_token %}<input type="hidden" name="clase" value="nacional"><button class="boton-claro">Viaje en Colombia</button></form>
+  </div>
+</section>
+
+{% if hechos %}<section class="mt-4 tarjeta">
+  <h2 class="mb-1 text-lg font-bold">Ya hecho</h2>
+  <ul class="divide-y divide-plata-200 dark:divide-gray-700">{% for x in hechos %}{% include "_item.html" with mostrar_fecha=1 %}{% endfor %}</ul>
+</section>{% endif %}
+
+<section class="mt-4 tarjeta">
+  <h2 class="mb-2 text-lg font-bold">Cambiar el viaje</h2>
+  <form method="post" class="space-y-3">{% csrf_token %}
+    {% for f in form %}<div><label for="{{ f.id_for_label }}" class="block mb-1.5 text-sm font-medium">{{ f.label }}</label>{{ f }}{% for e in f.errors %}<p class="mt-1 text-xs text-red-600">{{ e }}</p>{% endfor %}</div>{% endfor %}
+    <button class="boton boton-guardar">Guardar</button>
+  </form>
+  <div class="flex flex-wrap gap-2 mt-4">
+    <form method="post" action="{% url 'viaje_accion' v.pk %}">{% csrf_token %}<input type="hidden" name="accion" value="{% if v.archivado %}activar{% else %}archivar{% endif %}"><button class="boton-claro">{% if v.archivado %}Volver a activarlo{% else %}Archivar{% endif %}</button></form>
+    <form method="post" action="{% url 'viaje_accion' v.pk %}" onsubmit="return confirm('¿Borrar el viaje? Se borran sus pendientes; los pagos ya hechos se quedan en tus finanzas.')">{% csrf_token %}<input type="hidden" name="accion" value="borrar"><button class="boton-peligro">Borrar</button></form>
+  </div>
+</section>
+{% endblock %}

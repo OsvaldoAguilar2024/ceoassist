@@ -231,6 +231,33 @@ def lista(request):
 
 @login_required
 @require_POST
+def viaje(request):
+    """Crea el viaje que la persona confirmó en la tarjeta de voz (con la lista sugerida si la pidió)."""
+    from . import viajes as srv
+    d = _json(request)
+    u = request.user
+    destino = str(d.get('destino') or '').strip()[:80]
+    if not destino:
+        return JsonResponse({'error': 'Dime a dónde viajas.'}, status=400)
+
+    def fecha(v):
+        try:
+            return date.fromisoformat(v) if v else None
+        except (TypeError, ValueError):
+            return None
+    ida, vuelta = fecha(d.get('ida')), fecha(d.get('vuelta'))
+    if ida and vuelta and vuelta < ida:
+        vuelta = None
+    v = srv.crear(u, destino, ida, vuelta, _decimal(d.get('presupuesto')), d.get('sugeridas') if d.get('sugeridas') in srv.SUGERIDAS else None)
+    if isinstance(d.get('frase_id'), int):
+        from .models import Frase
+        Frase.objects.filter(pk=d['frase_id'], usuario=u).update(guardada=True)
+    from django.urls import reverse
+    return JsonResponse({'ok': True, 'respuesta': f'Listo: creé tu viaje a {v.destino}.', 'url': reverse('viaje', args=[v.pk])})
+
+
+@login_required
+@require_POST
 def editar(request):
     """Aplica el cambio que la persona confirmó en la tarjeta (cancelar, mover o marcar hecho)."""
     from asistente.editar import aplicar

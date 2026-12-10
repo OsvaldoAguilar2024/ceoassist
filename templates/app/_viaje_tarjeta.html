@@ -1,0 +1,8 @@
+{# t = tarjeta de un viaje (organizar/views_viajes.py) #}
+<a href="{% url 'viaje' t.v.pk %}" class="block tarjeta">
+  <div class="flex items-baseline justify-between gap-2"><h3 class="text-lg font-bold">{{ t.v.destino }}</h3>{% if t.cuenta %}<span class="text-sm font-semibold">{{ t.cuenta }}</span>{% endif %}</div>
+  <p class="mt-1 text-sm text-gray-600 dark:text-gray-300">{{ t.cuando }}</p>
+  {% if t.presupuesto %}<div class="mt-2 barra {{ t.estado }}" role="img" aria-label="{{ t.pct }} % del presupuesto gastado"><i style="width: {{ t.ancho }}%"></i></div>
+  <p class="mt-2 text-sm">Gastado <b>{{ t.gastado }}</b> de {{ t.presupuesto }}</p>{% endif %}
+  <p class="mt-1 text-sm text-gray-500">{% if t.pendientes %}{{ t.pendientes }} pendiente{{ t.pendientes|pluralize }} por hacer{% else %}Nada pendiente{% endif %}</p>
+</a>

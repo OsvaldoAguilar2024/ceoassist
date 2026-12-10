@@ -466,6 +466,11 @@ def entender(usuario, frase, ahora=None):
     lista = detectar_lista(usuario, frase)
     if lista:
         return lista
+    # Viajes ("quiero viajar a Cartagena el 20 de diciembre"): se confirma antes de crear
+    from .viajes_voz import detectar as detectar_viaje
+    viaje = detectar_viaje(usuario, frase, ahora)
+    if viaje:
+        return viaje
     contactos, meds = _contactos(usuario), _medicamentos(usuario)
     # Ruido del dictado: frases sin contenido o basura del micrófono no se guardan ni muestran la tarjeta de guardar
     if ruido.es_repeticion(frase):

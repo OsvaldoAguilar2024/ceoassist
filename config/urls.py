@@ -7,7 +7,7 @@ from django.views.generic import RedirectView
 from django.views.static import serve as servir
 from django.http import HttpResponse
 
-from organizar import api, views, views_calendarios, views_finanzas as fin
+from organizar import api, views, views_calendarios, views_finanzas as fin, views_viajes as via
 from motor import leer
 
 admin.site.site_header = 'MiAliada · equipo'
@@ -27,6 +27,11 @@ app = [
     path('finanzas/listas/<int:pk>', fin.lista, name='lista'),
     path('finanzas/listas/<int:pk>/editar', fin.lista_editar, name='lista_editar'),
     path('finanzas/items/<int:pk>', fin.item_accion, name='item_accion'),
+    path('viajes/', via.viajes, name='viajes'),
+    path('viajes/<int:pk>', via.viaje, name='viaje'),
+    path('viajes/<int:pk>/agregar', via.viaje_agregar, name='viaje_agregar'),
+    path('viajes/<int:pk>/sugeridas', via.viaje_sugeridas, name='viaje_sugeridas'),
+    path('viajes/<int:pk>/accion', via.viaje_accion, name='viaje_accion'),
     path('cumpleanos/', views.cumpleanos, name='cumpleanos'),
     path('bienestar/', views.bienestar, name='bienestar'),
     path('tareas/', views.tareas, name='tareas'),
@@ -62,6 +67,7 @@ app = [
     path('api/hecho', api.hecho),
     path('api/editar', api.editar),
     path('api/lista', api.lista),
+    path('api/viaje', api.viaje),
     path('api/escuchar', api.escuchar),
     path('api/leer', leer.leer),
     path('api/lugar', leer.lugar),

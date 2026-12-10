@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block titulo %}Mis viajes{% endblock %}
+{% block ejemplos %}Quiero viajar a Cartagena el 20 de diciembre|Viaje a Madrid del 5 al 12 de marzo, presupuesto 8 millones|Quiero viajar a Miami en junio{% endblock %}
+{% block contenido %}
+<h1 class="mb-1 text-2xl font-extrabold text-primary-900 dark:text-white">Mis viajes</h1>
+<p class="mb-4 text-sm text-gray-600 dark:text-gray-300">Cada viaje tiene su destino, sus fechas, su presupuesto y su propia agenda: papeles, visas, tiquetes y pagos. Dime «quiero viajar a Cartagena el 20 de diciembre» y lo armo contigo.</p>
+<div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+  {% for t in proximos %}{% include "app/_viaje_tarjeta.html" %}{% empty %}
+  <div class="tarjeta lg:col-span-2"><p class="text-sm text-gray-500">Aún no tienes viajes. Crea el primero aquí abajo o dímelo con tu voz.</p></div>
+  {% endfor %}
+</div>
+<form method="post" class="mt-4 tarjeta space-y-3">{% csrf_token %}
+  <h3 class="text-lg font-bold">Nuevo viaje</h3>
+  {% for f in form %}<div><label for="{{ f.id_for_label }}" class="block mb-1.5 text-sm font-medium">{{ f.label }}{% if f.name == 'presupuesto' %} ({{ moneda }}){% endif %}</label>{{ f }}{% for e in f.errors %}<p class="mt-1 text-xs text-red-600">{{ e }}</p>{% endfor %}</div>{% endfor %}
+  {% for e in form.non_field_errors %}<p class="text-xs text-red-600">{{ e }}</p>{% endfor %}
+  <button class="boton boton-agregar">{% include "_icono.html" with i="mas" c="w-4 h-4" %}<span>Crear viaje</span></button>
+</form>
+{% if pasados %}<details class="mt-4"><summary class="text-sm font-semibold cursor-pointer">Viajes pasados o archivados ({{ pasados|length }})</summary>
+  <div class="grid grid-cols-1 gap-4 mt-3 lg:grid-cols-2">{% for t in pasados %}{% include "app/_viaje_tarjeta.html" %}{% endfor %}</div></details>{% endif %}
+{% endblock %}
