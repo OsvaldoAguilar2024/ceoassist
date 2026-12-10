@@ -205,13 +205,21 @@
     setInterval(() => { if (!campo.value && document.activeElement !== campo && !document.hidden) { ejIdx++; pintarEjemplo(); } }, 7000);
   }
 
+  // Lo que la persona dijo o escribió, para mostrarlo en «Entendí esto» y poder corregirlo antes de ejecutar
+  let textoOriginal = '';
+  const escuche = () => textoOriginal ? `<p class="mb-3 text-sm text-gray-600 dark:text-gray-300">Escuché: <b>«${esc(textoOriginal)}»</b> · <button type="button" class="font-medium underline text-primary-700 dark:text-primary-300" data-reescribir>Cambiar lo que dije</button></p>` : '';
+  const cablearEscuche = () => {
+    const b = resultado.querySelector('[data-reescribir]'); if (!b) return;
+    b.onclick = () => { resultado.classList.add('hidden'); campo.value = textoOriginal; campo.focus(); };
+  };
   async function enviar() {
     let texto = campo.value.trim();
     let usoEjemplo = false;
     if (!texto && ejemplos.length) { texto = ejemploVisible(); usoEjemplo = true; }
     if (!texto) { campo.focus(); return; }
+    textoOriginal = texto;
     decirUsuario(texto); modoChat(true); campo.value = '';
-    if (usoEjemplo && burbuja) { const n = document.createElement('small'); n.className = 'block mt-1 text-xs opacity-80'; n.textContent = 'Ejemplo de la barra. No se guarda nada sin tu «Sí, guardar».'; burbuja.appendChild(n); }
+    if (usoEjemplo && burbuja) { const n = document.createElement('small'); n.className = 'block mt-1 text-xs opacity-80'; n.textContent = 'Ejemplo de la barra. No se guarda nada sin tu «Sí, hazlo».'; burbuja.appendChild(n); }
     if (capLugar && !/https?:\/\/|www\./i.test(texto) && /(recu[eé]rda(me)?|gu[aá]rda(me)?|anota)\s+(este|esta|ese|esa)\s+(restaurante|lugar|sitio|bar|caf[eé]|hotel|tienda|plan|evento|sitio)/i.test(texto)) {
       campo.value = '';
       mostrar(`<div class="p-5"><p class="mb-3">Súbeme la captura de pantalla (de Instagram, Maps o la página) y yo saco el nombre, la dirección y el link.</p><button type="button" class="boton" data-subir>Subir la captura</button></div>`);
@@ -248,13 +256,15 @@
     const verbo = { cancelar: 'Sí, cancelar', mover: 'Sí, cambiar', hecho: 'Sí, ya está hecho' }[r.cambio];
     mostrar(`<div class="p-5 border-l-4 border-red-500">
       <div class="mb-2">${sello('cambio')}</div>
-      <div class="flex items-center gap-3 mb-3"><img src="${P}/static/marca/simbolo.png" class="w-8 h-8 rounded-lg" alt=""><h3 class="text-lg font-bold">${esc(r.respuesta)}</h3></div>
+      <div class="flex items-center gap-3 mb-3"><img src="${P}/static/marca/simbolo.png" class="w-8 h-8 rounded-lg" alt=""><h3 class="text-lg font-bold">Entendí: ${esc(r.respuesta)}</h3></div>
+      ${escuche()}
       <div class="space-y-2">${lista}</div>
       <div class="${BOTONES}" id="botonesCambio">
         <button type="button" class="${r.cambio === 'cancelar' ? 'boton-peligro' : 'boton'}" data-aplicar>${verbo}</button>
         <button type="button" class="hidden boton-peligro" data-aplicar data-todas>Cancelar todas las veces</button>
         <button type="button" class="boton-claro" data-no>No</button>
       </div></div>`);
+    cablearEscuche();
     const elegido = () => r.candidatos[+(resultado.querySelector('[name=candidato]:checked') || { value: 0 }).value];
     const todas = resultado.querySelector('[data-todas]');
     const revisar = () => { const c = elegido(); todas.classList.toggle('hidden', !(r.cambio === 'cancelar' && c.repite)); resultado.querySelector('[data-aplicar]').textContent = (r.cambio === 'cancelar' && c.repite) ? 'Solo esta vez' : verbo; };
@@ -443,10 +453,12 @@
     const dibujar = () => r.items.map((x, i) => `<li class="flex items-center justify-between gap-3 py-2"><span>${esc(x.nombre)}${x.cantidad ? ` <span class="text-xs text-gray-500">(${esc(x.cantidad)})</span>` : ''}</span><button type="button" class="px-3 py-1 text-lg text-gray-500 rounded-lg hover:bg-plata-100" data-quitar-item="${i}" aria-label="Quitar ${esc(x.nombre)}">✕</button></li>`).join('');
     mostrar(`<div class="p-5">
       <div class="mb-2">${sello('lista')}</div>
-      <div class="flex items-center gap-3 mb-3"><img src="${P}/static/marca/simbolo.png" class="w-8 h-8 rounded-lg" alt=""><h3 class="text-lg font-bold">${esc(r.respuesta)}</h3></div>
+      <div class="flex items-center gap-3 mb-3"><img src="${P}/static/marca/simbolo.png" class="w-8 h-8 rounded-lg" alt=""><h3 class="text-lg font-bold">${silencio ? '' : 'Entendí: '}${esc(r.respuesta)}</h3></div>
+      ${silencio ? '' : escuche()}
       ${r.revisar ? '<p class="mb-2 text-sm text-amber-700">Separé los productos por palabras. Revisa la lista y toca ✕ en los que sobren.</p>' : ''}
       <ul class="text-base divide-y divide-plata-200" data-items-lista>${dibujar()}</ul>${elegir}
-      <div class="${BOTONES}"><button type="button" class="boton" data-lista-si>Sí, agregar</button><button type="button" class="boton-claro" data-lista-no>No</button></div></div>`);
+      <div class="${BOTONES}"><button type="button" class="boton" data-lista-si>Sí, hazlo</button><button type="button" class="boton-claro" data-lista-no>No</button></div></div>`);
+    cablearEscuche();
     const ul = resultado.querySelector('[data-items-lista]');
     ul.addEventListener('click', (e) => {
       const q = e.target.closest('[data-quitar-item]'); if (!q) return;
@@ -475,10 +487,12 @@
     decir(r.respuesta);
     mostrar(`<div class="p-5">
       <div class="mb-2"><span class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold tracking-wide uppercase rounded-full bg-primary-100 text-primary-800">✈️ Para tus viajes</span></div>
-      <div class="flex items-center gap-3 mb-3"><img src="${P}/static/marca/simbolo.png" class="w-8 h-8 rounded-lg" alt=""><h3 class="text-lg font-bold">${esc(r.respuesta)}</h3></div>
+      <div class="flex items-center gap-3 mb-3"><img src="${P}/static/marca/simbolo.png" class="w-8 h-8 rounded-lg" alt=""><h3 class="text-lg font-bold">Entendí: ${esc(r.respuesta)}</h3></div>
+      ${escuche()}
       <label class="block mt-3 text-sm font-medium">¿Te dejo una lista de papeles y pendientes?
         <select class="w-full mt-1 p-3 text-base border border-plata-200 rounded-xl dark:bg-gray-800 dark:border-gray-700" data-viaje-lista><option value="exterior">Sí, viaje al exterior (pasaporte, visa…)</option><option value="nacional">Sí, viaje en Colombia</option><option value="">No, lo armo yo</option></select></label>
-      <div class="${BOTONES}"><button type="button" class="boton" data-viaje-si>Sí, crear el viaje</button><button type="button" class="boton-claro" data-viaje-no>No</button></div></div>`);
+      <div class="${BOTONES}"><button type="button" class="boton" data-viaje-si>Sí, hazlo</button><button type="button" class="boton-claro" data-viaje-no>No</button></div></div>`);
+    cablearEscuche();
     resultado.querySelector('[data-viaje-no]').onclick = () => { resultado.classList.add('hidden'); campo.value = ''; };
     const si = resultado.querySelector('[data-viaje-si]');
     si.onclick = async () => {
@@ -537,17 +551,27 @@
       </div>`).join('');
     mostrar(`<div class="p-5">
       <div class="mb-2">${sello('guardar')}</div>
-      <div class="flex items-center gap-3 mb-3"><img src="${P}/static/marca/simbolo.png" class="w-8 h-8 rounded-lg" alt=""><h3 class="text-lg font-bold">Esto entendí. ¿Lo guardo?</h3></div>
+      <div class="flex items-center gap-3 mb-3"><img src="${P}/static/marca/simbolo.png" class="w-8 h-8 rounded-lg" alt=""><h3 class="text-lg font-bold">Entendí esto. ¿Lo hago?</h3></div>
+      ${escuche()}
+      <div class="p-3 mb-3 text-lg font-semibold rounded-xl bg-primary-50 text-primary-900 dark:bg-gray-700 dark:text-white">${bs.map((b) => esc(b.titulo + (b.resumen ? ', ' + b.resumen.replace(/ · /g, ', ') : ''))).join('<br>')}</div>
       <div class="space-y-3">${tarjetas}</div>
       ${salud ? `<label class="flex items-start gap-3 mt-3 text-sm cursor-pointer text-gray-600 dark:text-gray-300"><input type="checkbox" id="autorizoSalud" class="casilla"> <span>Autorizo a MiAliada a guardar este dato de salud para recordármelo (Ley 1581). No se envía a ninguna IA.</span></label>` : ''}
       <div class="${BOTONES}">
-        <button type="button" class="boton" id="guardarBorrador">Sí, guardar</button>
-        <button type="button" class="boton-claro" id="cancelarBorrador">Cancelar</button>
+        <button type="button" class="boton" id="guardarBorrador">Sí, hazlo</button>
+        <button type="button" class="boton-claro" id="corregirBorrador">Corregir</button>
+        <button type="button" class="px-3 py-2 text-sm text-gray-500 hover:underline" id="cancelarBorrador">Cancelar</button>
       </div></div>`);
     decir('Esto entendí: ' + bs.map((b) => b.titulo + (b.resumen ? ', ' + b.resumen.replace(/ · /g, ', ') : '')).join('. ') + (bs.some((b) => b.pregunta) ? '. ' + bs.find((b) => b.pregunta).pregunta : '')
       + (bs.some((b) => b.tipo === 'cumpleanos' && b.fecha && !b.pregunta) ? '. Te aviso una semana antes y te reservo tiempo para buscar el regalo.' : ''));
     resultado.querySelectorAll('[data-corregir]').forEach((b) => b.addEventListener('click', () => { resultado.querySelector(`[data-campos="${b.dataset.corregir}"]`).classList.toggle('hidden'); }));
     $('cancelarBorrador').onclick = () => { resultado.classList.add('hidden'); };
+    $('corregirBorrador').onclick = () => {
+      const cajas = [...resultado.querySelectorAll('[data-campos]')];
+      const abrir = cajas.some((c) => c.classList.contains('hidden'));
+      cajas.forEach((c) => c.classList.toggle('hidden', !abrir));
+      if (abrir && cajas[0]) cajas[0].scrollIntoView({ block: 'center', behavior: 'smooth' });
+    };
+    cablearEscuche();
     $('guardarBorrador').onclick = guardar;
   }
 
@@ -597,19 +621,19 @@
     const borradores = todos.filter((_, i) => quedan[i]);
     const propuestosGuardar = propuestos.filter((_, i) => quedan[i]);
     if (propuestos.some((p) => p.duplicado && !p.descartado && !p.es_otro_gasto)) {
-      alerta('Ese pago parece repetido: dime si ya estaba guardado o si es otro gasto.'); boton.disabled = false; boton.textContent = 'Sí, guardar';
+      alerta('Ese pago parece repetido: dime si ya estaba guardado o si es otro gasto.'); boton.disabled = false; boton.textContent = 'Sí, hazlo';
       const d = resultado.querySelector('[data-duplicado]'); if (d) d.scrollIntoView({ block: 'center', behavior: 'smooth' }); return;
     }
     if (!borradores.length) { location.reload(); return; }
     const sinHora = borradores.findIndex((b, i) => propuestosGuardar[i].hora_obligatoria && !b.hora);
     if (sinHora >= 0) {
-      alerta('Elige a qué hora te recuerdo: así sé cuándo avisarte.'); boton.disabled = false; boton.textContent = 'Sí, guardar';
+      alerta('Elige a qué hora te recuerdo: así sé cuándo avisarte.'); boton.disabled = false; boton.textContent = 'Sí, hazlo';
       const bl = resultado.querySelector(`[data-hora-bloque="${sinHora}"]`); if (bl) bl.scrollIntoView({ block: 'center', behavior: 'smooth' }); return;
     }
     const sinDiaPago = borradores.find((b) => b.tipo === 'pago' && b.estado === 'por_pagar' && !b.fecha && !b.fecha_limite);
-    if (sinDiaPago) { alerta('¿Para qué día es el pago? Elige la fecha para recordártelo.'); boton.disabled = false; boton.textContent = 'Sí, guardar'; return; }
+    if (sinDiaPago) { alerta('¿Para qué día es el pago? Elige la fecha para recordártelo.'); boton.disabled = false; boton.textContent = 'Sí, hazlo'; return; }
     const sinFecha = borradores.find((b) => b.repeticion && !b.fecha);
-    if (sinFecha) { alerta('Para repetir hace falta la primera fecha.'); boton.disabled = false; boton.textContent = 'Sí, guardar'; return; }
+    if (sinFecha) { alerta('Para repetir hace falta la primera fecha.'); boton.disabled = false; boton.textContent = 'Sí, hazlo'; return; }
     try {
       await post('/api/guardar', { borradores, propuestos: propuestosGuardar, autorizo_salud: !!($('autorizoSalud') && $('autorizoSalud').checked) });
       mostrar(`<div class="p-5 flex items-center gap-3"><span class="flex items-center justify-center w-8 h-8 rounded-full bg-primary-900 text-white"><svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><path d="M5 13l4 4L19 7"/></svg></span><p class="font-medium">Listo, quedó guardado. Yo te aviso.</p></div>`);
@@ -618,7 +642,7 @@
       await Promise.all([decir('Listo. Yo te aviso.'), new Promise((r) => setTimeout(r, 1500))]);
       location.reload();
     } catch (err) {
-      boton.disabled = false; boton.textContent = 'Sí, guardar';
+      boton.disabled = false; boton.textContent = 'Sí, hazlo';
       if (err.datos && err.datos.pide_salud && !$('autorizoSalud')) {
         boton.insertAdjacentHTML('beforebegin', '<label class="flex items-start w-full gap-3 mb-2 text-sm cursor-pointer"><input type="checkbox" id="autorizoSalud" class="casilla"> <span>Autorizo guardar este dato de salud (Ley 1581).</span></label>');
       }
