@@ -15,7 +15,8 @@ from django.views.decorators.http import require_POST
 
 log = logging.getLogger(__name__)
 MAX_BYTES = 4 * 1024 * 1024
-VISION = ['qwen/qwen3.8-27b', 'meta-llama/llama-4-scout-17b-16e-instruct', 'meta-llama/llama-4-maverick-17b-128e-instruct']  # los que leen imágenes en Groq
+# Los que leen imágenes en Groq. Scout y Maverick ya fueron retirados (deprecations, 10 dic 2026); quedan solo por si Groq los repone.
+VISION = ['qwen/qwen3.8-27b', 'meta-llama/llama-4-scout-17b-16e-instruct', 'meta-llama/llama-4-maverick-17b-128e-instruct']
 
 INSTRUCCIONES = """Eres el lector de MiAliada. Un usuario en Colombia te muestra una foto de algo que le cuesta leer (letra pequeña).
 Responde en español, en texto plano para leer en voz alta: sin asteriscos, sin viñetas, sin markdown. Trátalo de tú.
