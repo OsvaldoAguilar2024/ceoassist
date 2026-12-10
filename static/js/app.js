@@ -736,7 +736,7 @@
     resultado.querySelector('[data-otra-foto]').onclick = abrirCamara;
     const gl = resultado.querySelector('[data-guardar-lista]');
     if (gl) gl.onclick = () => { try { speechSynthesis.cancel(); } catch (_) {} const nombre = lista.lista.nombre; pintarLista({ ...lista, respuesta: lista.lista.id ? `Agrego esto a la lista ${nombre}.` : `Creo la lista ${nombre} y agrego esto.`, volver: () => pintarLectura(titulo, texto, lista, gasto) }, true); };
-    if (gasto) guardarFactura(gasto, resultado.querySelector('[data-gasto-aviso]'));
+    if (gasto) (gasto.tipo === 'cobro' ? preguntarCobro : guardarFactura)(gasto, resultado.querySelector('[data-gasto-aviso]'));
     porVoz = true; decir(texto);
     resultado.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
@@ -775,6 +775,24 @@
     caja.querySelector('[data-cambiar]').onchange = async (e) => {
       try { const j = await post('/api/gasto/concepto', { id, concepto: e.target.value }); g.concepto = e.target.value; avisoGasto(g, id, caja, []); caja.querySelector('p').textContent = `✅ Listo: quedó en ${j.nombre}.`; }
       catch (err) { alerta(err.message); }
+    };
+  }
+  // Factura por pagar (luz, agua, gas, internet): no se guarda sola. Dos botones: «Recuérdame pagarla» o «Ya la pagué».
+  function preguntarCobro(g, caja) {
+    if (!caja) return;
+    const datos = [g.monto_texto, g.limite_texto ? 'vence el ' + g.limite_texto : ''].filter(Boolean).join(', ');
+    caja.innerHTML = `<p class="font-semibold">Esta factura todavía hay que pagarla${datos ? ' (' + esc(datos) + ')' : ''}.</p>
+      <div class="flex flex-wrap gap-2 mt-3"><button type="button" class="boton" data-recordar>Recuérdame pagarla</button><button type="button" class="boton-claro" data-pagada>Ya la pagué</button></div>`;
+    caja.querySelector('[data-pagada]').onclick = () => guardarFactura(g, caja);
+    caja.querySelector('[data-recordar]').onclick = async () => {
+      const b = { tipo: 'pago', titulo: g.titulo, monto: g.monto, fecha: g.fecha_limite || null, fecha_limite: g.fecha_limite || null, aviso_antes: 1440, concepto: g.concepto, origen: 'ia', frase: '📷 Foto de factura por pagar', es_otro_gasto: true };
+      try {
+        const r = await post('/api/guardar', { borradores: [b], propuestos: [{ ...b }] });
+        const id = r.guardados && r.guardados[0] && r.guardados[0].id;
+        caja.innerHTML = `<p class="font-semibold">✅ Listo. Te lo recuerdo${g.limite_texto ? ' antes del ' + esc(g.limite_texto) : ' en Pagos (no vi la fecha límite)'}.</p>
+          <div class="flex flex-wrap gap-2 mt-3"><button type="button" class="boton-claro" data-deshacer>Deshacer</button></div>`;
+        caja.querySelector('[data-deshacer]').onclick = async () => { try { if (id) await post('/api/gasto/deshacer', { id }); preguntarCobro(g, caja); } catch (err) { alerta(err.message); } };
+      } catch (err) { alerta(err.message); }
     };
   }
   async function leerFoto(archivo) {

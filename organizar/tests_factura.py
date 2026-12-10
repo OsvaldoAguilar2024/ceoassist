@@ -66,7 +66,7 @@ class LeerFactura(TestCase):
 
     def test_etiqueta_carta_medicamento_y_cobro_solo_se_leen(self):
         for c in ['TIPO: otro\n\nEs una carta de la EPS.', 'TIPO: medicamento\n\nEs acetaminofén 500 mg.',
-                  'TIPO: cobro\nTOTAL: 180000\n\nEs una factura de la luz. Total a pagar 180.000.', 'Es una factura sin líneas de control. Total 50.000.',
+                  'Es una factura sin líneas de control. Total 50.000.',
                   'TIPO: compra\nTOTAL: ilegible\n\nEs una tirilla borrosa.']:
             self.assertIsNone(self.leer(c)['gasto'], c)
 
@@ -91,3 +91,26 @@ class LeerFactura(TestCase):
         self.assertTrue(r.hecho_en and r.concepto == 'mercado')
         self.assertEqual(post(b)['omitidos'], ['Jumbo'])  # mismo monto hace un momento: pregunta, no duplica
         self.assertEqual(len(post({**b, 'es_otro_gasto': True})['guardados']), 1)
+
+
+class Cobros(LeerFactura):
+    def test_factura_por_pagar_propone_recordar_o_ya_pagada(self):
+        j = self.leer('TIPO: cobro\nTOTAL: 180.000\nCOMERCIO: Enel\nFECHA_LIMITE: 2099-01-01\n\nEs una factura de la luz. Total a pagar 180.000.')
+        self.assertNotIn('FECHA_LIMITE', j['texto'])
+        self.assertEqual(Registro.objects.count(), 0)  # no se guarda sola
+        g = j['gasto']
+        self.assertEqual((g['tipo'], g['titulo'], g['monto'], g['concepto']), ('cobro', 'Pagar Enel', 180000, 'servicios'))
+        self.assertEqual(g['fecha_limite'], '')  # tan lejana no es creíble
+        j = self.leer('TIPO: cobro\nTOTAL: 90000\nCOMERCIO: Vanti Gas Natural\nFECHA_LIMITE: ' + date.today().isoformat() + '\n\nEs una factura del gas.')
+        self.assertEqual(j['gasto']['fecha_limite'], date.today().isoformat())
+        self.assertEqual(j['gasto']['concepto'], 'servicios')
+
+    def test_cobro_sin_nada_legible_solo_se_lee(self):
+        self.assertIsNone(self.leer('TIPO: cobro\n\nEs una factura borrosa.')['gasto'])
+
+    def test_recordar_guarda_pago_por_pagar_con_fecha_limite(self):
+        b = {'tipo': 'pago', 'titulo': 'Pagar Enel', 'monto': 180000, 'fecha': '2026-12-20', 'fecha_limite': '2026-12-20', 'aviso_antes': 1440, 'concepto': 'servicios', 'origen': 'ia', 'es_otro_gasto': True}
+        self.c.post('/ceoassist/api/guardar', data={'borradores': [b], 'propuestos': [dict(b)]}, content_type='application/json')
+        r = Registro.objects.get()
+        self.assertIsNone(r.hecho_en)
+        self.assertEqual((r.concepto, str(r.fecha_limite), r.inicio.date().isoformat()), ('servicios', '2026-12-20', '2026-12-20'))
