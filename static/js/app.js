@@ -472,6 +472,8 @@
               ? `<span data-nueva="${i}:${esc(q.nombre)}">${esc(q.nombre)} <span class="text-xs text-plata-600">(la agrego a tus personas · <button type="button" class="underline" data-no-persona>no es una persona</button>)</span></span>`
               : esc(q.nombre)).join(', ')}</p>` : ''}
             ${b.pregunta ? `<p class="mt-1 text-sm font-medium text-amber-700" data-pregunta>${esc(b.pregunta)}</p>` : ''}
+            ${b.duplicado ? `<div class="p-3 mt-2 text-sm border rounded-lg border-amber-300 bg-amber-50 text-amber-900" data-duplicado="${i}"><p class="font-medium">Ojo: ya guardaste un pago igual ${esc(b.duplicado.hace)}: «${esc(b.duplicado.titulo)}». ¿Es el mismo?</p>
+              <div class="grid grid-cols-2 gap-2 mt-2"><button type="button" class="boton" data-dup="${i}:ya">Sí, ya estaba</button><button type="button" class="boton-claro" data-dup="${i}:otro">No, es otro gasto</button></div></div>` : ''}
             ${bloqueFinanzas(b, i, ctx)}
             ${b.pide_hora ? bloqueHora(b, i) : ''}
             ${!b.tipo && bs.length === 1 ? `<div class="grid grid-cols-2 gap-2 mt-3" data-tipos="${i}">${[['contacto', '👤 Contacto'], ['tarea', '✅ Tarea'], ['pago', '💵 Pago'], ['cita', '📅 Cita'], ['dato', '📝 Dato']].map(([v, t]) => `<button type="button" class="boton-claro" data-elegir-tipo="${i}:${v}">${t}</button>`).join('')}</div>` : ''}
@@ -522,6 +524,15 @@
     caja.textContent = nombre;
   });
 
+  // Gasto repetido: el mismo monto guardado hace poco. «Sí, ya estaba» descarta la tarjeta; «No, es otro gasto» la deja guardar.
+  document.addEventListener('click', (e) => {
+    const t = e.target.closest('[data-dup]'); if (!t) return;
+    const [i, v] = t.dataset.dup.split(':'); const p = propuestos[+i]; if (!p) return;
+    const tarj = resultado.querySelector(`[data-i="${i}"]`), aviso = t.closest('[data-duplicado]');
+    if (v === 'ya') { p.descartado = true; if (tarj) tarj.classList.add('hidden'); }
+    else { p.es_otro_gasto = true; if (aviso) aviso.remove(); }
+  });
+
   function leerBorradores() {
     return propuestos.map((p, i) => {
       const caja = resultado.querySelector(`[data-campos="${i}"]`);
@@ -546,8 +557,16 @@
   async function guardar() {
     const boton = $('guardarBorrador');
     boton.disabled = true; boton.textContent = 'Guardando…';
-    const borradores = leerBorradores();
-    const sinHora = borradores.findIndex((b, i) => propuestos[i].hora_obligatoria && !b.hora);
+    const todos = leerBorradores();
+    const quedan = propuestos.map((p) => !p.descartado);
+    const borradores = todos.filter((_, i) => quedan[i]);
+    const propuestosGuardar = propuestos.filter((_, i) => quedan[i]);
+    if (propuestos.some((p) => p.duplicado && !p.descartado && !p.es_otro_gasto)) {
+      alerta('Ese pago parece repetido: dime si ya estaba guardado o si es otro gasto.'); boton.disabled = false; boton.textContent = 'Sí, guardar';
+      const d = resultado.querySelector('[data-duplicado]'); if (d) d.scrollIntoView({ block: 'center', behavior: 'smooth' }); return;
+    }
+    if (!borradores.length) { location.reload(); return; }
+    const sinHora = borradores.findIndex((b, i) => propuestosGuardar[i].hora_obligatoria && !b.hora);
     if (sinHora >= 0) {
       alerta('Elige a qué hora te recuerdo: así sé cuándo avisarte.'); boton.disabled = false; boton.textContent = 'Sí, guardar';
       const bl = resultado.querySelector(`[data-hora-bloque="${sinHora}"]`); if (bl) bl.scrollIntoView({ block: 'center', behavior: 'smooth' }); return;
@@ -557,7 +576,7 @@
     const sinFecha = borradores.find((b) => b.repeticion && !b.fecha);
     if (sinFecha) { alerta('Para repetir hace falta la primera fecha.'); boton.disabled = false; boton.textContent = 'Sí, guardar'; return; }
     try {
-      await post('/api/guardar', { borradores, propuestos, autorizo_salud: !!($('autorizoSalud') && $('autorizoSalud').checked) });
+      await post('/api/guardar', { borradores, propuestos: propuestosGuardar, autorizo_salud: !!($('autorizoSalud') && $('autorizoSalud').checked) });
       mostrar(`<div class="p-5 flex items-center gap-3"><span class="flex items-center justify-center w-8 h-8 rounded-full bg-primary-900 text-white"><svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><path d="M5 13l4 4L19 7"/></svg></span><p class="font-medium">Listo, quedó guardado. Yo te aviso.</p></div>`);
       campo.value = '';
       // Recargar solo cuando termine de hablar, para no cortar la frase ni mover la pantalla a mitad.

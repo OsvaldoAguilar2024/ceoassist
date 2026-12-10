@@ -153,3 +153,27 @@ def bolsillo_por_nombre(usuario, texto):
         if nombre and all(w in pals for w in nombre):
             halladas.append(b)
     return halladas[0] if len(halladas) == 1 else None
+
+
+VENTANA_DUPLICADO = timedelta(minutes=60)
+
+
+def gasto_repetido(usuario, monto, ahora=None, antes_de=None):
+    """¿Ya guardó hace poco un pago por el mismo monto? Pasa cuando dicta el mismo gasto varias veces porque no vio que ya quedó.
+    Devuelve {'id', 'titulo', 'hace'} del más reciente, o None. Solo avisa: un taxi igual de caro dos veces es posible."""
+    from django.utils import timezone
+    try:
+        monto = Decimal(str(monto))
+    except Exception:
+        return None
+    if monto <= 0:
+        return None
+    ahora = ahora or timezone.now()
+    q = usuario.registros.filter(tipo='pago', monto=monto, creado__gte=ahora - VENTANA_DUPLICADO)
+    if antes_de:
+        q = q.filter(creado__lt=antes_de)  # lo guardado en esta misma tanda no cuenta como repetido
+    r = q.order_by('-creado').first()
+    if not r:
+        return None
+    minutos = max(0, int((ahora - r.creado).total_seconds() // 60))
+    return {'id': r.id, 'titulo': r.titulo, 'hace': 'hace un momento' if minutos < 2 else f'hace {minutos} minutos'}
