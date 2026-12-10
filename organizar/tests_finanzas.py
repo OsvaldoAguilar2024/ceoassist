@@ -63,7 +63,7 @@ class ConceptoEnPagos(Base):
         b = r['borradores'][0]
         self.assertEqual((b['tipo'], b['concepto']), ('pago', 'servicios'))
         self.assertEqual(r['bolsillos'], [])
-        self.assertEqual(len(r['conceptos']), 10)
+        self.assertEqual(len(r['conceptos']), 11)
         r = entender(self.u, 'Recuérdame pagar la cuota del médico el 20')
         self.assertEqual(r['borradores'][0]['concepto'], 'salud')
 
@@ -264,7 +264,7 @@ class GastoHechoOPorPagar(Base):
             self.assertIsNone(b['repeticion'])
             self.assertTrue(b['resumen'].startswith('Pagado'), b['resumen'])
         self.assertEqual(self.borrador('Gasté 120000 en el restaurante')['titulo'], 'Restaurante')
-        self.assertEqual(self.borrador('Gasté 120000 en el restaurante')['concepto'], 'ocio')
+        self.assertEqual(self.borrador('Gasté 120000 en el restaurante')['concepto'], 'restaurantes')
 
     def test_futuro_o_fecha_es_por_pagar(self):
         for frase in ('Recuérdame pagar la luz el 15', 'Tengo que pagar el arriendo el 1 por 1500000', 'Pagar la tarjeta mañana', 'Netflix 30000 mensual'):

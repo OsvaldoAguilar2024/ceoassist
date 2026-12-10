@@ -13,6 +13,8 @@ from django.http import JsonResponse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
+from . import factura
+
 log = logging.getLogger(__name__)
 MAX_BYTES = 4 * 1024 * 1024
 # Los que leen imágenes en Groq. Scout y Maverick ya fueron retirados (deprecations, 10 dic 2026); quedan solo por si Groq los repone.
@@ -20,9 +22,20 @@ VISION = ['qwen/qwen3.8-27b', 'meta-llama/llama-4-scout-17b-16e-instruct', 'meta
 
 INSTRUCCIONES = """Eres el lector de MiAliada. Un usuario en Colombia te muestra una foto de algo que le cuesta leer (letra pequeña).
 Responde en español, en texto plano para leer en voz alta: sin asteriscos, sin viñetas, sin markdown. Trátalo de tú.
+Empieza SIEMPRE con líneas de control (no se leen en voz alta), una por línea, y después una línea en blanco y la lectura:
+TIPO: compra, cobro, lista, medicamento u otro
+- compra = comprobante de algo que YA se pagó: tirilla o factura de venta de un supermercado, tienda, restaurante, café, droguería, gasolinera.
+- cobro = factura que todavía hay que pagar (luz, agua, gas, internet, cuota, impuesto) con fecha límite.
+- lista = lista escrita a mano. medicamento = caja, frasco o fórmula. otro = carta, menú, etiqueta, contrato, aviso, cualquier otro papel.
+Solo si el TIPO es compra, agrega estas líneas:
+TOTAL: solo dígitos del total pagado, sin puntos ni símbolos (ejemplo: 131900)
+COMERCIO: nombre del establecimiento
+CATEGORIA: mercado (supermercado, tienda, plaza, panadería) o restaurante (restaurante, café, comida preparada, domicilio de comida) u otro
+FECHA: AAAA-MM-DD si se ve; si no, déjala vacía
+PRODUCTOS: los productos comprados, separados por comas, sin precios ni cantidades (vacío si no se leen)
 Primero di en una frase qué es (por ejemplo: "Es una factura de la luz."). Luego lee lo importante tal como aparece:
 - Medicamento: nombre, concentración, cómo se toma y advertencias. Nunca cambies ni sugieras dosis.
-- Factura o recibo: de qué empresa, el valor a pagar y la fecha límite de pago.
+- Factura o recibo: de qué empresa, el valor (total pagado o a pagar) y, si es un cobro, la fecha límite de pago. En una tirilla de compra di el comercio, los productos y el total.
 - Carta, mensaje, contrato o aviso: léelo completo.
 - Menú: los platos con sus precios.
 - Lista escrita a mano (de mercado, de compras): empieza con "Es una lista de mercado." (o de lo que sea) y luego di solo los productos, separados por comas, sin repetir el título.
@@ -67,7 +80,7 @@ def leer(request):
                                              {'type': 'image_url', 'image_url': {'url': imagen}}]}]
     try:
         modelo = _modelo(clave)
-        pide = {'model': modelo, 'messages': mensajes, 'temperature': 0, 'max_tokens': 900}
+        pide = {'model': modelo, 'messages': mensajes, 'temperature': 0, 'max_tokens': 1200}
         if 'qwen3' in modelo:
             pide['reasoning_effort'] = 'none'  # que lea, sin "pensar" antes
         j = _pedir(URL, clave, json.dumps(pide).encode())
@@ -79,12 +92,21 @@ def leer(request):
     except Exception as e:
         log.warning('Léeme esto falló: %s', e)
         return JsonResponse({'error': 'No pude leer la foto en este momento. Intenta en un rato.'}, status=502)
-    texto = re.sub(r'[*#_`]+', '', texto).strip() or 'No alcancé a ver texto en la foto. Tómala más cerca y con buena luz.'
+    control, texto = factura.separar(re.sub(r'[*#_`]+', '', texto).strip())
+    texto = texto or 'No alcancé a ver texto en la foto. Tómala más cerca y con buena luz.'
     log.info('Léeme esto: usuario %s, foto de %s KB, %s caracteres leídos con %s', u.pk, len(datos) // 1024, len(texto), modelo)
     # Queda en el registro de llamadas a la IA (la foto no se guarda, solo el texto leído)
     LlamadaIA.objects.create(usuario=u, enviado='📷 Léeme esta foto', respuesta=texto[:4000], valida=True, fuente='foto', modelo=modelo, tokens=tokens)
+    from asistente.conceptos import OPCIONES
+    from organizar.models import zona
+    from asistente.dinero import formato
     from asistente.listas_voz import desde_lectura
-    return JsonResponse({'texto': texto, 'lista': desde_lectura(u, texto)})
+    gasto = factura.propuesta(u, control, timezone.localdate(timezone.now(), zona(u)))
+    if gasto:  # el comprobante de algo ya pagado: la pantalla lo guarda como gasto pagado y avisa con «Deshacer»
+        gasto['monto_texto'] = formato(gasto['monto'], u.moneda)
+        gasto['conceptos'] = OPCIONES
+    lista = desde_lectura(u, texto) or (desde_lectura(u, factura.productos(control)) if gasto and gasto['concepto'] == 'mercado' else None)
+    return JsonResponse({'texto': texto, 'lista': lista, 'gasto': gasto})
 
 
 LUGAR = """Eres el asistente de MiAliada. Te muestran una captura de pantalla (casi siempre de Instagram, TikTok, Google Maps o una página web)
