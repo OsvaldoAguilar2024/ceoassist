@@ -372,7 +372,7 @@ TIPOS_ELEGIBLES = ('contacto', 'tarea', 'pago', 'cita', 'dato')
 
 
 def _finanzas(usuario, b):
-    """A un pago se le pone solo el concepto de gasto (lo aprendido, palabras clave y, si no, la IA) y el bolsillo si lo nombró."""
+    """A un pago se le pone solo el concepto de gasto (lo aprendido, palabras clave y, si no, la IA) y el fondo si lo nombró."""
     from organizar.finanzas import bolsillo_en_frase, bolsillo_por_nombre, concepto_para
     bol, titulo = bolsillo_en_frase(usuario, b.get('titulo') or '')
     if not bol:
@@ -381,7 +381,7 @@ def _finanzas(usuario, b):
         b['bolsillo'] = bol.id
         b['titulo'] = titulo or b['titulo']
     elif not b.get('bolsillo'):
-        bol = bolsillo_por_nombre(usuario, b.get('titulo') or '')  # "Regalo para mamá" y un bolsillo "Regalos"
+        bol = bolsillo_por_nombre(usuario, b.get('titulo') or '')  # "Regalo para mamá" y un fondo "Regalos"
         if bol:
             b['bolsillo'] = bol.id
     if not b.get('concepto'):
@@ -461,7 +461,7 @@ def entender(usuario, frase, ahora=None):
     rapido = detectar_contacto(frase)
     if rapido:
         return {'accion': 'crear', 'borradores': [rapido]}
-    # Listas de compras y bolsillos ("agrega leche a la lista del mercado", "¿cómo voy en el bolsillo de regalos?")
+    # Listas de compras y fondos ("agrega leche a la lista del mercado", "¿cómo voy en el fondo de regalos?")
     from .listas_voz import detectar as detectar_lista
     lista = detectar_lista(usuario, frase)
     if lista:

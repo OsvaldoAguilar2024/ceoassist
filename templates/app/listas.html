@@ -9,7 +9,7 @@
   <a href="{% url 'lista' x.l.pk %}" class="block tarjeta">
     <div class="flex items-baseline justify-between gap-2"><h3 class="text-lg font-bold">{{ x.l.nombre }}</h3><span class="text-sm text-gray-500">{{ x.hechos }}/{{ x.n }}</span></div>
     {% if x.n %}<div class="mt-2 barra"><i style="width: {% widthratio x.hechos x.n 100 %}%"></i></div>{% endif %}
-    <p class="mt-2 text-sm text-gray-500">{% if x.n %}{{ x.n }} producto{{ x.n|pluralize:",s" }}{% if x.total %} · {{ x.total }}{% endif %}{% else %}Vacía{% endif %}{% if x.l.bolsillo %} · bolsillo {{ x.l.bolsillo.nombre }}{% endif %}</p>
+    <p class="mt-2 text-sm text-gray-500">{% if x.n %}{{ x.n }} producto{{ x.n|pluralize:",s" }}{% if x.total %} · {{ x.total }}{% endif %}{% else %}Vacía{% endif %}{% if x.l.bolsillo %} · fondo {{ x.l.bolsillo.nombre }}{% endif %}</p>
   </a>
   {% empty %}
   <div class="tarjeta lg:col-span-2"><p class="text-sm text-gray-500">Aún no tienes listas. Crea una, por ejemplo «Mercado» o «Regalos de Navidad», o dime «agrega leche a la lista del mercado».</p></div>

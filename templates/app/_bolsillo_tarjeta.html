@@ -1,4 +1,4 @@
-{# t = tarjeta de un bolsillo (organizar/views_finanzas.py) #}
+{# t = tarjeta de un fondo (organizar/views_finanzas.py) #}
 <a href="{% url 'bolsillo' t.b.pk %}" class="block tarjeta">
   <div class="flex items-baseline justify-between gap-2"><h3 class="text-lg font-bold">{{ t.b.nombre }}</h3><span class="text-sm font-semibold">{{ t.pct }} %</span></div>
   <div class="mt-2 barra {{ t.estado }}" role="img" aria-label="{{ t.pct }} % del presupuesto gastado"><i style="width: {{ t.ancho }}%"></i></div>

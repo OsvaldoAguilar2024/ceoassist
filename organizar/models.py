@@ -339,7 +339,7 @@ class Bolsillo(models.Model):
 
 
 class Lista(models.Model):
-    """Una lista de compras con nombre (Mercado, Regalos de Navidad). Puede colgar de un bolsillo."""
+    """Una lista de compras con nombre (Mercado, Regalos de Navidad). Puede colgar de un fondo."""
     usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='listas')
     nombre = models.CharField(max_length=60)
     bolsillo = models.ForeignKey(Bolsillo, null=True, blank=True, on_delete=models.SET_NULL, related_name='listas')

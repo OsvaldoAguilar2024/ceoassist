@@ -1,4 +1,4 @@
-"""Mis finanzas: concepto de cada pago, tablero del mes, bolsillos y avisos de presupuesto."""
+"""Mis finanzas: concepto de cada pago, tablero del mes, Fondos y avisos de presupuesto."""
 import calendar
 import logging
 import re
@@ -85,7 +85,7 @@ def tablero_mes(usuario, primero):
             'pct_pagado': int(total_pagado * 100 / (total_pagado + total_pend)) if (total_pagado + total_pend) else 0}
 
 
-# ---------- Bolsillos ----------
+# ---------- Fondos (en código: Bolsillo) ----------
 
 def estado_texto(b):
     m = b.usuario.moneda
@@ -94,7 +94,7 @@ def estado_texto(b):
 
 
 def revisar_bolsillo(b):
-    """Avisa (una sola vez) cuando el bolsillo llega al 80 % y al 100 %. Si baja de nuevo, vuelve a quedar listo para avisar.
+    """Avisa (una sola vez) cuando el fondo llega al 80 % y al 100 %. Si baja de nuevo, vuelve a quedar listo para avisar.
     Devuelve el texto del aviso nuevo o ''."""
     if not b:
         return ''
@@ -116,9 +116,9 @@ def revisar_bolsillo(b):
     if mensaje:
         try:
             from .avisos import enviar
-            enviar(b.usuario, {'titulo': f'Bolsillo · {b.nombre}', 'texto': mensaje, 'url': f'{settings.PREFIJO}/finanzas/bolsillos/{b.pk}', 'tag': f'bolsillo-{b.pk}-{p // 20}'})
+            enviar(b.usuario, {'titulo': f'Fondo · {b.nombre}', 'texto': mensaje, 'url': f'{settings.PREFIJO}/finanzas/fondos/{b.pk}', 'tag': f'bolsillo-{b.pk}-{p // 20}'})
         except Exception as e:
-            log.warning('No se pudo avisar del bolsillo: %s', e)
+            log.warning('No se pudo avisar del fondo: %s', e)
     return mensaje
 
 
@@ -126,14 +126,14 @@ def revisar_de_registro(r):
     return revisar_bolsillo(r.bolsillo) if r.bolsillo_id else ''
 
 
-# ---------- Voz: "para el bolsillo de regalos" ----------
+# ---------- Voz: "para el fondo de regalos" ----------
 
 def bolsillo_en_frase(usuario, frase):
-    """Devuelve (bolsillo, frase sin esa parte) si la frase nombra uno de sus bolsillos; si no, (None, frase)."""
+    """Devuelve (fondo, frase sin esa parte) si la frase nombra uno de sus fondos; si no, (None, frase)."""
     base = sin_tildes(frase)
     for b in sorted(usuario.bolsillos.filter(archivado=False), key=lambda b: -len(b.nombre)):
         nombre = re.escape(sin_tildes(b.nombre))
-        m = re.search(r'\s*\b(?:(?:del?|para|en|al|a|con)\s+)?(?:el\s+|mi\s+)?bolsillo\s+(?:de\s+|del\s+|de\s+la\s+|de\s+los\s+|para\s+)?' + nombre + r'\b', base)
+        m = re.search(r'\s*\b(?:(?:del?|para|en|al|a|con)\s+)?(?:el\s+|mi\s+)?(?:fondo|bolsillo)\s+(?:de\s+|del\s+|de\s+la\s+|de\s+los\s+|para\s+)?' + nombre + r'\b', base)
         if m:
             return b, (frase[:m.start()] + frase[m.end():]).strip(' ,.;')
     return None, frase
@@ -145,7 +145,7 @@ def _raiz(w):
 
 
 def bolsillo_por_nombre(usuario, texto):
-    """El bolsillo cuyo nombre aparece claro en el texto ("Regalo para mamá" → Regalos). Si dos coinciden o ninguno, None: que la persona elija."""
+    """El fondo cuyo nombre aparece claro en el texto ("Regalo para mamá" → Regalos). Si dos coinciden o ninguno, None: que la persona elija."""
     pals = {_raiz(w) for w in re.sub(r'[^a-z0-9ñ ]+', ' ', sin_tildes(texto or '')).split()}
     halladas = []
     for b in usuario.bolsillos.filter(archivado=False):

@@ -1,4 +1,4 @@
-"""Mis finanzas: pestañas Pagos, Bolsillos y Listas."""
+"""Mis finanzas: pestañas Pagos, Fondos y Listas."""
 from datetime import datetime, time, timedelta
 from decimal import Decimal, InvalidOperation
 
@@ -22,7 +22,7 @@ from .views import _hoy, _lista_tipo
 
 
 def _tabs(activa):
-    return [('pagos', 'Pagos', reverse('pagos')), ('bolsillos', 'Bolsillos', reverse('bolsillos')), ('listas', 'Listas', reverse('listas'))], activa
+    return [('pagos', 'Pagos', reverse('pagos')), ('bolsillos', 'Fondos', reverse('bolsillos')), ('listas', 'Listas', reverse('listas'))], activa
 
 
 def _ctx(request, activa, **extra):
@@ -85,7 +85,7 @@ def bolsillos(request):
         b = form.save(commit=False)
         b.usuario = u
         b.save()
-        messages.success(request, f'Creé el bolsillo «{b.nombre}».')
+        messages.success(request, f'Creé el fondo «{b.nombre}».')
         return redirect('bolsillo', b.pk)
     todos = list(u.bolsillos.all())
     return render(request, 'app/bolsillos.html', _ctx(request, 'bolsillos', activos=[_tarjeta_bolsillo(b) for b in todos if not b.archivado],
@@ -100,7 +100,7 @@ def bolsillo(request, pk):
     if request.method == 'POST' and form.is_valid():
         form.save()
         finanzas.revisar_bolsillo(b)
-        messages.success(request, 'Bolsillo actualizado.')
+        messages.success(request, 'Fondo actualizado.')
         return redirect('bolsillo', b.pk)
     t = _tarjeta_bolsillo(b)
     rg = finanzas.reglas(u)
@@ -115,7 +115,7 @@ def bolsillo(request, pk):
 @login_required
 @require_POST
 def bolsillo_gasto(request, pk):
-    """"Anotar un gasto": un pago ya hecho, en este bolsillo (sin fecha ni avisos)."""
+    """"Anotar un gasto": un pago ya hecho, en este fondo (sin fecha ni avisos)."""
     u = request.user
     b = get_object_or_404(Bolsillo, pk=pk, usuario=u)
     titulo = (request.POST.get('titulo') or '').strip()[:160]
@@ -148,7 +148,7 @@ def bolsillo_accion(request, pk):
         b.save(update_fields=['archivado'])
     elif a == 'borrar':
         b.delete()
-        messages.success(request, 'Bolsillo borrado. Los pagos y listas siguen, sin bolsillo.')
+        messages.success(request, 'Fondo borrado. Los pagos y listas siguen, sin fondo.')
         return redirect('bolsillos')
     return redirect('bolsillo', pk) if a != 'archivar' else redirect('bolsillos')
 

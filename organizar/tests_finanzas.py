@@ -117,10 +117,10 @@ class Tablero(Base):
         self.assertContains(r, '$100.000')
 
     def test_pagina_con_pestanas(self):
-        for url in ('/finanzas/', '/finanzas/bolsillos/', '/finanzas/listas/', '/pagos/'):
+        for url in ('/finanzas/', '/finanzas/fondos/', '/finanzas/listas/', '/pagos/'):
             r = self.c.get('/ceoassist' + url, follow=True)
             self.assertEqual(r.status_code, 200, url)
-            self.assertContains(r, 'Bolsillos')
+            self.assertContains(r, 'Fondos')
             self.assertContains(r, 'Listas')
 
 
@@ -152,7 +152,7 @@ class Bolsillos(Base):
         self.assertFalse(self.b.aviso_80)
 
     def test_pago_por_voz_con_bolsillo(self):
-        b = entender(self.u, 'Recuérdame pagar el regalo de mamá mañana por 150 mil del bolsillo de regalos')['borradores'][0]
+        b = entender(self.u, 'Recuérdame pagar el regalo de mamá mañana por 150 mil del fondo de regalos')['borradores'][0]
         self.assertEqual(b['bolsillo'], self.b.pk)
         self.assertEqual(b['titulo'], 'Pagar el regalo de mamá')
         self.assertEqual(b['concepto'], 'ocio')
@@ -167,19 +167,19 @@ class Bolsillos(Base):
         self.assertIn('$700.000', r['respuesta'])
 
     def test_anotar_gasto_y_pantallas(self):
-        r = self.c.post(f'/ceoassist/finanzas/bolsillos/{self.b.pk}/gasto', {'titulo': 'Regalo de Laura', 'monto': '1.250.000'}, follow=True)
+        r = self.c.post(f'/ceoassist/finanzas/fondos/{self.b.pk}/gasto', {'titulo': 'Regalo de Laura', 'monto': '1.250.000'}, follow=True)
         self.assertEqual(r.status_code, 200)
         self.assertContains(r, 'Se acabó el presupuesto')
         self.assertEqual(self.b.gastado, 1250000)
-        self.assertContains(self.c.get('/ceoassist/finanzas/bolsillos/'), 'Regalos')
-        self.assertContains(self.c.get(f'/ceoassist/finanzas/bolsillos/{self.b.pk}'), 'Regalo de Laura')
+        self.assertContains(self.c.get('/ceoassist/finanzas/fondos/'), 'Regalos')
+        self.assertContains(self.c.get(f'/ceoassist/finanzas/fondos/{self.b.pk}'), 'Regalo de Laura')
 
     def test_crear_y_no_ver_ajenos(self):
-        self.c.post('/ceoassist/finanzas/bolsillos/', {'nombre': 'Cenas', 'presupuesto': '500000'})
+        self.c.post('/ceoassist/finanzas/fondos/', {'nombre': 'Cenas', 'presupuesto': '500000'})
         self.assertTrue(Bolsillo.objects.filter(usuario=self.u, nombre='Cenas').exists())
         otro = Usuario.objects.create_user('o@x.co', 'x12345678zz')
         ajeno = Bolsillo.objects.create(usuario=otro, nombre='Secreto', presupuesto=1)
-        self.assertEqual(self.c.get(f'/ceoassist/finanzas/bolsillos/{ajeno.pk}').status_code, 404)
+        self.assertEqual(self.c.get(f'/ceoassist/finanzas/fondos/{ajeno.pk}').status_code, 404)
 
     def test_pago_desde_formulario_con_bolsillo(self):
         self.c.post('/ceoassist/registro/nuevo', {'tipo': 'pago', 'titulo': 'Regalo', 'fecha': '2026-12-20', 'aviso_antes': '0', 'monto': '90000.50', 'bolsillo': self.b.pk})
@@ -365,11 +365,11 @@ class ElegirBolsilloDelGasto(Base):
         return entender(self.u, frase)
 
     def test_lo_dijo_con_distintas_formas(self):
-        for frase, esperado in (('Gasté 50 mil del bolsillo de regalos en la florería', self.reg), ('Gasté 50 mil del bolsillo regalos en la florería', self.reg),
-                                ('Pagué 90 mil con el bolsillo de cenas en Continental', self.cen), ('Pagué 90 mil al bolsillo de cenas en Continental', self.cen)):
+        for frase, esperado in (('Gasté 50 mil del fondo de regalos en la florería', self.reg), ('Gasté 50 mil del fondo regalos en la florería', self.reg),
+                                ('Pagué 90 mil con el fondo de cenas en Continental', self.cen), ('Pagué 90 mil al fondo de cenas en Continental', self.cen)):
             r = self.b(frase)
             self.assertEqual(r['borradores'][0]['bolsillo'], esperado.pk, frase)
-            self.assertNotIn('bolsillo', r['borradores'][0]['titulo'].lower(), frase)
+            self.assertNotIn('fondo', r['borradores'][0]['titulo'].lower(), frase)
 
     def test_el_nombre_solo_si_es_claro(self):
         self.assertEqual(self.b('Gasté 80 mil en un regalo para mamá')['borradores'][0]['bolsillo'], self.reg.pk)
@@ -431,7 +431,7 @@ class FormularioManualDePago(Base):
 
 class IconoDeInicio(Base):
     def test_todas_las_pantallas_tienen_la_casa_menos_el_inicio(self):
-        for url in ('/pagos/', '/finanzas/bolsillos/', '/finanzas/listas/', '/agenda/', '/tareas/', '/registro/nuevo', '/ajustes/', '/memoria/', '/bienestar/', '/descubrimientos/', '/cumpleanos/'):
+        for url in ('/pagos/', '/finanzas/fondos/', '/finanzas/listas/', '/agenda/', '/tareas/', '/registro/nuevo', '/ajustes/', '/memoria/', '/bienestar/', '/descubrimientos/', '/cumpleanos/'):
             r = self.c.get('/ceoassist' + url)
             self.assertEqual(r.status_code, 200, url)
             self.assertContains(r, 'data-casa', msg_prefix=url)
@@ -443,7 +443,7 @@ class IconoDeInicio(Base):
 class BotonesUnificados(Base):
     def test_agregar_es_siempre_el_mismo_boton_con_mas(self):
         import re
-        for url in ('/', '/agenda/', '/tareas/', '/pagos/', '/bienestar/', '/cumpleanos/', '/memoria/', '/descubrimientos/', '/finanzas/bolsillos/', '/finanzas/listas/'):
+        for url in ('/', '/agenda/', '/tareas/', '/pagos/', '/bienestar/', '/cumpleanos/', '/memoria/', '/descubrimientos/', '/finanzas/fondos/', '/finanzas/listas/'):
             html = self.c.get('/ceoassist' + url).content.decode()
             self.assertNotRegex(html, r'>\s*\+ (Agregar|Nuevo|Tarea|Medicamento|Pegar enlace|Nuevo pago)', url)  # nada de "+" escrito a mano ni enlaces de texto
             for a in re.findall(r'<(?:a|button)[^>]*class="([^"]*boton-agregar[^"]*)"', html):
@@ -457,3 +457,11 @@ class BotonesUnificados(Base):
     def test_agregar_lleva_tipo_fecha_y_volver(self):
         html = self.c.get('/ceoassist/pagos/').content.decode()
         self.assertRegex(html, r'registro/nuevo\?tipo=pago&amp;volver=')
+
+
+class RutaVieja(Base):
+    def test_bolsillos_redirige_a_fondos(self):
+        r = self.c.get('/ceoassist/finanzas/bolsillos/')
+        self.assertEqual((r.status_code, r['Location']), (301, '/ceoassist/finanzas/fondos/'))
+        r = self.c.get('/ceoassist/finanzas/bolsillos/7')
+        self.assertEqual((r.status_code, r['Location']), (301, '/ceoassist/finanzas/fondos/7'))
