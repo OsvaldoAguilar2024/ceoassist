@@ -6,7 +6,7 @@
 <div class="grid grid-cols-1 gap-4 xl:grid-cols-3">
   <section class="tarjeta">
     <div class="flex items-center justify-between mb-1"><h3 class="text-lg font-bold">Personas</h3>{% url 'contacto_nuevo' as nueva_persona %}{% include "_agregar.html" with href=nueva_persona texto="Persona" %}</div>
-    <a href="{% url 'contacto_rapido' %}" class="w-full mb-3 boton-claro">⚡ Guardar un contacto de afán (nombre, celular y nota)</a>
+    <a href="{% url 'contacto_rapido' %}" class="w-full mb-3 boton-claro">Guardar un contacto de afán (nombre, celular y nota)</a>
     {% if rapidos %}
     <div class="p-3 mb-3 border border-amber-300 rounded-xl bg-amber-50 dark:bg-gray-700 dark:border-amber-500">
       <p class="mb-1 text-sm font-bold text-amber-900 dark:text-amber-200">Por clasificar ({{ rapidos|length }})</p>

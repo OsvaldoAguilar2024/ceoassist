@@ -34,7 +34,8 @@ def nombre(clave):
 
 
 def emoji(clave):
-    return CONCEPTOS.get(clave, CONCEPTOS['otros'])[1]
+    # Sin emojis en pantalla: la app usa solo los colores de la paleta MiAliada (los emojis traen colores propios)
+    return ''
 
 
 def palabras(titulo):

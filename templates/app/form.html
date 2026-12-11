@@ -6,7 +6,7 @@
   <h1 class="mb-4 text-2xl font-extrabold text-primary-900 dark:text-white">{{ titulo }}</h1>
   {% if registro and registro.frase_original %}<p class="mb-3 text-sm text-gray-500">Me dijiste: “{{ registro.frase_original }}”</p>{% endif %}
   <form method="post" class="tarjeta space-y-4">{% csrf_token %}
-    {% if form.non_field_errors %}<div class="p-3 text-sm text-red-800 rounded-lg bg-red-50">{{ form.non_field_errors }}</div>{% endif %}
+    {% if form.non_field_errors %}<div class="p-3 text-sm text-red-800 rounded-lg bg-dorado-suave border border-dorado">{{ form.non_field_errors }}</div>{% endif %}
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
     {% for f in form %}
       <div class="{% if f.name in 'titulo nota notas' %}sm:col-span-2{% endif %}">

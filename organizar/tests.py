@@ -138,7 +138,7 @@ class LugarDesdeCaptura(TestCase):
         x = Registro.objects.get()
         self.assertEqual(x.titulo, 'Ir a Café San Alberto')
         self.assertTrue(x.todo_el_dia)
-        self.assertContains(self.c.get('/ceoassist/descubrimientos/'), '📍 Cra 5 #32-11')
+        self.assertContains(self.c.get('/ceoassist/descubrimientos/'), 'Cra 5 #32-11')
 
 
 class SinMedicamentosPorDefecto(TestCase):
