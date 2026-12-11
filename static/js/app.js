@@ -254,7 +254,7 @@
         <input type="radio" name="candidato" value="${i}" class="mt-1 ${varios ? '' : 'hidden'}" ${i === 0 ? 'checked' : ''}>
         <span class="text-sm"><b>${esc(c.titulo)}</b><br><span class="text-gray-500">${esc(c.cuando)}${c.repite ? ' · ' + esc(c.repite) : ''}</span></span></label>`).join('');
     const verbo = { cancelar: 'Sí, cancelar', mover: 'Sí, cambiar', hecho: 'Sí, ya está hecho' }[r.cambio];
-    mostrar(`<div class="p-5 border-l-4 border-red-500">
+    mostrar(`<div class="p-5 border-l-4 border-dorado">
       <div class="mb-2">${sello('cambio')}</div>
       <div class="flex items-center gap-3 mb-3"><img src="${P}/static/marca/simbolo.png" class="w-8 h-8 rounded-lg" alt=""><h3 class="text-lg font-bold">Entendí: ${esc(r.respuesta)}</h3></div>
       ${escuche()}
@@ -313,12 +313,12 @@
 
   // Tres tipos de resultado que se ven distintos: lo que se GUARDA, lo que se CAMBIA y lo que solo se RESPONDE.
   const sello = (tipo, extra) => ({
-    lista: `<span class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold tracking-wide uppercase rounded-full bg-amber-100 text-amber-900">🛒 Para tu lista de compras</span>`,
-    guardar: `<span class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold tracking-wide uppercase rounded-full bg-amber-100 text-amber-900">📌 Para guardar en tu agenda</span>`,
-    cambio: `<span class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold tracking-wide uppercase rounded-full bg-red-100 text-red-800">✏️ Cambio en tu agenda</span>`,
-    agenda: `<span class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold tracking-wide uppercase rounded-full bg-primary-100 text-primary-800">📅 De tu agenda</span>`,
-    gastos: `<span class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold tracking-wide uppercase rounded-full bg-amber-100 text-amber-900">💰 Tus gastos</span>`,
-    saber: `<span class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold tracking-wide uppercase rounded-full bg-emerald-100 text-emerald-800">💬 Respuesta${extra ? ' · ' + esc(extra) : ''}</span>`,
+    lista: `<span class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold tracking-wide uppercase rounded-full bg-amber-100 text-amber-900">Para tu lista de compras</span>`,
+    guardar: `<span class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold tracking-wide uppercase rounded-full bg-amber-100 text-amber-900">Para guardar en tu agenda</span>`,
+    cambio: `<span class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold tracking-wide uppercase rounded-full bg-red-100 text-red-800">Cambio en tu agenda</span>`,
+    agenda: `<span class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold tracking-wide uppercase rounded-full bg-primary-100 text-primary-800">De tu agenda</span>`,
+    gastos: `<span class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold tracking-wide uppercase rounded-full bg-amber-100 text-amber-900">Tus gastos</span>`,
+    saber: `<span class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold tracking-wide uppercase rounded-full bg-emerald-100 text-emerald-800">Respuesta${extra ? ' · ' + esc(extra) : ''}</span>`,
   }[tipo]);
   const BOTONES = 'flex flex-wrap items-center gap-2 pt-3 mt-4 border-t border-plata-200 dark:border-gray-700';
 
@@ -425,7 +425,7 @@
     const pagado = b.estado === 'pagado';
     const boton = (v, t) => `<button type="button" class="${(v === 'pagado') === pagado ? 'boton' : 'boton-claro'}" data-estado-pago="${i}:${v}" aria-pressed="${(v === 'pagado') === pagado}">${t}</button>`;
     return `<div class="grid grid-cols-1 gap-2 mt-3 sm:grid-cols-2" data-finanzas="${i}">
-      <div class="grid grid-cols-2 gap-2 sm:col-span-2" data-estado="${i}">${boton('pagado', '✅ Ya lo pagué')}${boton('por_pagar', '⏰ Recordarme pagarlo')}</div>
+      <div class="grid grid-cols-2 gap-2 sm:col-span-2" data-estado="${i}">${boton('pagado', 'Ya lo pagué')}${boton('por_pagar', 'Recordarme pagarlo')}</div>
       <label class="text-xs sm:col-span-2 ${pagado ? 'hidden' : ''}" data-dia-pago>¿Para qué día es el pago?<input type="date" class="${C} mt-1" data-fecha-pago value="${pagado ? '' : esc(b.fecha || '')}"></label>
       <label class="text-xs">Concepto del gasto${b.concepto_dudoso ? ' (no estoy segura, elígelo)' : ''}<select class="${C} mt-1" data-concepto>${opciones(conceptos, b.concepto)}</select></label>
       ${(ctx.bolsillos || []).length ? `<label class="text-sm font-medium sm:col-span-2">¿De qué bolsillo sale el dinero?<select class="${C} mt-1" data-bolsillo>${opciones(bolsillos, b.bolsillo || '')}</select></label>` : ''}
@@ -486,7 +486,7 @@
   function pintarViaje(r) {
     decir(r.respuesta);
     mostrar(`<div class="p-5">
-      <div class="mb-2"><span class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold tracking-wide uppercase rounded-full bg-primary-100 text-primary-800">✈️ Para tus viajes</span></div>
+      <div class="mb-2"><span class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold tracking-wide uppercase rounded-full bg-primary-100 text-primary-800">Para tus viajes</span></div>
       <div class="flex items-center gap-3 mb-3"><img src="${P}/static/marca/simbolo.png" class="w-8 h-8 rounded-lg" alt=""><h3 class="text-lg font-bold">Entendí: ${esc(r.respuesta)}</h3></div>
       ${escuche()}
       <label class="block mt-3 text-sm font-medium">¿Te dejo una lista de papeles y pendientes?
@@ -517,7 +517,7 @@
           <div class="flex-1 min-w-[9rem]">
             <p class="font-semibold">${esc(b.titulo)}</p>
             <p class="text-sm text-gray-600 dark:text-gray-300" data-resumen>${esc(b.resumen || 'Sin fecha')}</p>
-            ${(b.quienes || []).length ? `<p class="mt-1 text-sm text-gray-600 dark:text-gray-300">👤 ${b.quienes.map((q) => q.nueva
+            ${(b.quienes || []).length ? `<p class="mt-1 text-sm text-gray-600 dark:text-gray-300">${b.quienes.map((q) => q.nueva
               ? `<span data-nueva="${i}:${esc(q.nombre)}">${esc(q.nombre)} <span class="text-xs text-plata-600">(la agrego a tus personas · <button type="button" class="underline" data-no-persona>no es una persona</button>)</span></span>`
               : esc(q.nombre)).join(', ')}</p>` : ''}
             ${b.pregunta ? `<p class="mt-1 text-sm font-medium text-amber-700" data-pregunta>${esc(b.pregunta)}</p>` : ''}
@@ -525,7 +525,7 @@
               <div class="grid grid-cols-2 gap-2 mt-2"><button type="button" class="boton" data-dup="${i}:ya">Sí, ya estaba</button><button type="button" class="boton-claro" data-dup="${i}:otro">No, es otro gasto</button></div></div>` : ''}
             ${bloqueFinanzas(b, i, ctx)}
             ${b.pide_hora ? bloqueHora(b, i) : ''}
-            ${!b.tipo && bs.length === 1 ? `<div class="grid grid-cols-2 gap-2 mt-3" data-tipos="${i}">${[['contacto', '👤 Contacto'], ['tarea', '✅ Tarea'], ['pago', '💵 Pago'], ['cita', '📅 Cita'], ['dato', '📝 Dato']].map(([v, t]) => `<button type="button" class="boton-claro" data-elegir-tipo="${i}:${v}">${t}</button>`).join('')}</div>` : ''}
+            ${!b.tipo && bs.length === 1 ? `<div class="grid grid-cols-2 gap-2 mt-3" data-tipos="${i}">${[['contacto', 'Contacto'], ['tarea', 'Tarea'], ['pago', 'Pago'], ['cita', 'Cita'], ['dato', 'Dato']].map(([v, t]) => `<button type="button" class="boton-claro" data-elegir-tipo="${i}:${v}">${t}</button>`).join('')}</div>` : ''}
             ${(b.dudas || []).map((d) => `<p class="mt-1 text-xs text-gray-500">${esc(d)}</p>`).join('')}
             ${b.tipo === 'cumpleanos' ? `<label class="flex items-start gap-3 mt-3 text-sm cursor-pointer"><input type="checkbox" class="casilla" data-regalo="${i}" checked> <span>Reservar tiempo para buscar el regalo una semana antes</span></label>` : ''}
             ${b.origen === 'ia' ? '<p class="mt-1 text-[0.7rem] text-plata-600">Completado con IA de respaldo</p>' : ''}
@@ -745,7 +745,7 @@
   async function guardarFactura(g, caja, otro) {
     if (!caja) return;
     caja.innerHTML = '<p class="text-base text-gray-600 dark:text-gray-300">Guardando el gasto…</p>';
-    const b = { tipo: 'pago', titulo: g.titulo, monto: g.monto, fecha: g.fecha || null, estado: 'pagado', concepto: g.concepto, origen: 'ia', frase: '📷 Foto de factura', es_otro_gasto: !!otro };
+    const b = { tipo: 'pago', titulo: g.titulo, monto: g.monto, fecha: g.fecha || null, estado: 'pagado', concepto: g.concepto, origen: 'ia', frase: 'Foto de factura', es_otro_gasto: !!otro };
     try {
       const r = await post('/api/guardar', { borradores: [b], propuestos: [{ ...b }] });
       const id = r.guardados && r.guardados[0] && r.guardados[0].id;
@@ -764,7 +764,7 @@
   }
   function avisoGasto(g, id, caja, avisos) {
     const nombre = (g.conceptos.find(([k]) => k === g.concepto) || [0, g.concepto_nombre])[1];
-    caja.innerHTML = `<p class="font-semibold">✅ Guardé ${esc(g.monto_texto)} en ${esc(nombre)}.</p>
+    caja.innerHTML = `<p class="font-semibold">Guardé ${esc(g.monto_texto)} en ${esc(nombre)}.</p>
       ${(avisos || []).map((a) => `<p class="mt-1 text-sm text-amber-800">${esc(a)}</p>`).join('')}
       <div class="flex flex-wrap items-center gap-2 mt-3"><button type="button" class="boton-claro" data-deshacer>Deshacer</button>
       <label class="text-sm font-medium">Cambiar concepto <select class="p-2 text-base border border-plata-200 rounded-xl dark:bg-gray-800 dark:border-gray-700" data-cambiar>${g.conceptos.map(([k, n]) => `<option value="${esc(k)}"${k === g.concepto ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label></div>`;
@@ -773,7 +773,7 @@
       catch (err) { alerta(err.message); }
     };
     caja.querySelector('[data-cambiar]').onchange = async (e) => {
-      try { const j = await post('/api/gasto/concepto', { id, concepto: e.target.value }); g.concepto = e.target.value; avisoGasto(g, id, caja, []); caja.querySelector('p').textContent = `✅ Listo: quedó en ${j.nombre}.`; }
+      try { const j = await post('/api/gasto/concepto', { id, concepto: e.target.value }); g.concepto = e.target.value; avisoGasto(g, id, caja, []); caja.querySelector('p').textContent = `Listo: quedó en ${j.nombre}.`; }
       catch (err) { alerta(err.message); }
     };
   }
@@ -785,11 +785,11 @@
       <div class="flex flex-wrap gap-2 mt-3"><button type="button" class="boton" data-recordar>Recuérdame pagarla</button><button type="button" class="boton-claro" data-pagada>Ya la pagué</button></div>`;
     caja.querySelector('[data-pagada]').onclick = () => guardarFactura(g, caja);
     caja.querySelector('[data-recordar]').onclick = async () => {
-      const b = { tipo: 'pago', titulo: g.titulo, monto: g.monto, fecha: g.fecha_limite || null, fecha_limite: g.fecha_limite || null, aviso_antes: 1440, concepto: g.concepto, origen: 'ia', frase: '📷 Foto de factura por pagar', es_otro_gasto: true };
+      const b = { tipo: 'pago', titulo: g.titulo, monto: g.monto, fecha: g.fecha_limite || null, fecha_limite: g.fecha_limite || null, aviso_antes: 1440, concepto: g.concepto, origen: 'ia', frase: 'Foto de factura por pagar', es_otro_gasto: true };
       try {
         const r = await post('/api/guardar', { borradores: [b], propuestos: [{ ...b }] });
         const id = r.guardados && r.guardados[0] && r.guardados[0].id;
-        caja.innerHTML = `<p class="font-semibold">✅ Listo. Te lo recuerdo${g.limite_texto ? ' antes del ' + esc(g.limite_texto) : ' en Pagos (no vi la fecha límite)'}.</p>
+        caja.innerHTML = `<p class="font-semibold">Listo. Te lo recuerdo${g.limite_texto ? ' antes del ' + esc(g.limite_texto) : ' en Pagos (no vi la fecha límite)'}.</p>
           <div class="flex flex-wrap gap-2 mt-3"><button type="button" class="boton-claro" data-deshacer>Deshacer</button></div>`;
         caja.querySelector('[data-deshacer]').onclick = async () => { try { if (id) await post('/api/gasto/deshacer', { id }); preguntarCobro(g, caja); } catch (err) { alerta(err.message); } };
       } catch (err) { alerta(err.message); }
@@ -827,7 +827,7 @@
     $('optLugar').addEventListener('click', () => { menuFotoAbrir(false); pedirCaptura(); });
   }
   if (camLeer) {
-    camLeer.addEventListener('change', (e) => { const f = e.target.files && e.target.files[0]; if (f) { decirUsuario('📷 Léeme esto'); leerFoto(f); } });
+    camLeer.addEventListener('change', (e) => { const f = e.target.files && e.target.files[0]; if (f) { decirUsuario('Léeme esto'); leerFoto(f); } });
   }
 
   // El micrófono de la barra de abajo empieza a escuchar de una vez (sin pasar por el de arriba).
