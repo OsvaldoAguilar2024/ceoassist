@@ -8,7 +8,7 @@
 </div>
 {% include "app/_finanzas_tabs.html" %}
 <div class="rejilla-stats mb-4">
-  <div class="tarjeta marino-degradado text-white border-0"><p class="text-sm text-primary-100">Próximos 30 días</p><p class="mt-1 text-2xl font-bold font-marca">{{ total_mes|default:"$0" }}</p><p class="text-xs text-primary-100">{{ n_pend }} pendiente{{ n_pend|pluralize }}</p></div>
+  <div class="tarjeta panel-verde text-white border-0"><p class="text-sm text-primary-100">Próximos 30 días</p><p class="mt-1 text-2xl font-bold font-marca">{{ total_mes|default:"$0" }}</p><p class="text-xs text-primary-100">{{ n_pend }} pendiente{{ n_pend|pluralize }}</p></div>
   <div class="tarjeta"><p class="text-sm text-gray-500">Vencidos sin marcar</p><p class="mt-1 text-2xl font-bold font-marca {% if vencidos %}text-red-600{% endif %}">{{ vencidos|length }}</p><p class="text-xs text-gray-500">últimos 30 días</p></div>
 </div>
 

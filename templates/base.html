@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>{% block titulo %}{{ NOMBRE_APP }}{% endblock %} · {{ NOMBRE_APP }}</title>
   <meta name="description" content="MiAliada: Tu asistente inteligente. Tú me lo cuentas, yo lo recuerdo y te ayudo a organizarlo.">
-  <meta name="theme-color" content="#FFFFFF">
+  <meta name="theme-color" content="#FFF7E6">
   <link rel="icon" type="image/png" href="{% static 'marca/favicon.png' %}">
   <link rel="apple-touch-icon" href="{% static 'marca/apple-touch-icon.png' %}">
   <link rel="manifest" href="{{ PREFIJO }}/manifest.webmanifest">
@@ -72,8 +72,8 @@
       body.armazon { position: relative; inset: auto; height: 100vh; }
     }
     /* Lo que iOS pinta fuera de la página (esa franja, el rebote) toma el color de la barra de abajo, no el del fondo. */
-    html { background: #fff; }
-    html.dark { background: #0a1f19; }
+    html { background: #fff7e6; }
+    html.dark { background: #0f2516; }
     #hablar, #resultado { scroll-margin-top: 12px; }
     /* Cambio de pantalla suave (Safari 18.2+, Chrome): la página nueva entra sin el parpadeo blanco */
     @view-transition { navigation: auto; }
@@ -122,30 +122,30 @@
 
 <div id="cuerpoApp" class="flex overflow-hidden">
   <aside id="sidebar" class="fixed top-0 left-0 z-40 w-64 h-screen pt-[60px] transition-transform -translate-x-full lg:translate-x-0" aria-label="Menú">
-    <div class="h-full flex flex-col marino-degradado border-r border-primary-800">
+    <div class="h-full flex flex-col marino-degradado border-r border-plata-200 dark:border-gray-700">
       <div class="flex-1 px-3 pt-5 pb-4 overflow-y-auto">
-        <p class="px-2 mb-2 text-[0.7rem] font-semibold tracking-[0.2em] text-plata-400/80 uppercase">Tu asistente</p>
+        <p class="px-2 mb-2 text-[0.7rem] font-semibold tracking-[0.2em] text-plata-400 uppercase">Tu asistente</p>
         <ul class="space-y-1">
           {% with a=activo %}
-          <li><a href="{% url 'inicio' %}" class="flex items-center p-2.5 rounded-lg group {% if a == 'inicio' %}bg-white/10 text-white{% else %}text-plata-300 hover:bg-white/5 hover:text-white{% endif %}">{% include "_icono.html" with i="chispa" %}<span class="ml-3">Mi asistente</span></a></li>
-          <li><a href="{% url 'agenda' %}" class="flex items-center p-2.5 rounded-lg {% if a == 'agenda' %}bg-white/10 text-white{% else %}text-plata-300 hover:bg-white/5 hover:text-white{% endif %}">{% include "_icono.html" with i="calendario" %}<span class="ml-3">Mi tiempo</span></a></li>
-          <li><a href="{% url 'tareas' %}" class="flex items-center p-2.5 rounded-lg {% if a == 'tareas' %}bg-white/10 text-white{% else %}text-plata-300 hover:bg-white/5 hover:text-white{% endif %}">{% include "_icono.html" with i="check" %}<span class="ml-3">Pendientes</span></a></li>
-          <li><a href="{% url 'pagos' %}" class="flex items-center p-2.5 rounded-lg {% if a == 'pagos' %}bg-white/10 text-white{% else %}text-plata-300 hover:bg-white/5 hover:text-white{% endif %}">{% include "_icono.html" with i="billete" %}<span class="ml-3">Mis finanzas</span></a></li>
-          <li><a href="{% url 'viajes' %}" class="flex items-center p-2.5 rounded-lg {% if a == 'viajes' %}bg-white/10 text-white{% else %}text-plata-300 hover:bg-white/5 hover:text-white{% endif %}">{% include "_icono.html" with i="avion" %}<span class="ml-3">Mis viajes</span></a></li>
-          <li><a href="{% url 'cumpleanos' %}" class="flex items-center p-2.5 rounded-lg {% if a == 'cumpleanos' %}bg-white/10 text-white{% else %}text-plata-300 hover:bg-white/5 hover:text-white{% endif %}">{% include "_icono.html" with i="regalo" %}<span class="ml-3">Cumpleaños</span></a></li>
-          <li><a href="{% url 'bienestar' %}" class="flex items-center p-2.5 rounded-lg {% if a == 'bienestar' %}bg-white/10 text-white{% else %}text-plata-300 hover:bg-white/5 hover:text-white{% endif %}">{% include "_icono.html" with i="pastilla" %}<span class="ml-3">Mi bienestar</span></a></li>
-          <li><a href="{% url 'descubrimientos' %}" class="flex items-center p-2.5 rounded-lg {% if a == 'descubrimientos' %}bg-white/10 text-white{% else %}text-plata-300 hover:bg-white/5 hover:text-white{% endif %}">{% include "_icono.html" with i="estrella" %}<span class="ml-3">Mis descubrimientos</span></a></li>
-          <li><a href="{% url 'memoria' %}" class="flex items-center p-2.5 rounded-lg {% if a == 'memoria' %}bg-white/10 text-white{% else %}text-plata-300 hover:bg-white/5 hover:text-white{% endif %}">{% include "_icono.html" with i="memoria" %}<span class="ml-3">Mi memoria</span></a></li>
+          <li><a href="{% url 'inicio' %}" class="flex items-center p-2.5 rounded-lg group {% if a == 'inicio' %}bg-primary-600 text-white{% else %}text-plata-600 hover:bg-plata-100 hover:text-primary-950 dark:text-gray-300 dark:hover:bg-white/5{% endif %}">{% include "_icono.html" with i="chispa" %}<span class="ml-3">Mi asistente</span></a></li>
+          <li><a href="{% url 'agenda' %}" class="flex items-center p-2.5 rounded-lg {% if a == 'agenda' %}bg-primary-600 text-white{% else %}text-plata-600 hover:bg-plata-100 hover:text-primary-950 dark:text-gray-300 dark:hover:bg-white/5{% endif %}">{% include "_icono.html" with i="calendario" %}<span class="ml-3">Mi tiempo</span></a></li>
+          <li><a href="{% url 'tareas' %}" class="flex items-center p-2.5 rounded-lg {% if a == 'tareas' %}bg-primary-600 text-white{% else %}text-plata-600 hover:bg-plata-100 hover:text-primary-950 dark:text-gray-300 dark:hover:bg-white/5{% endif %}">{% include "_icono.html" with i="check" %}<span class="ml-3">Pendientes</span></a></li>
+          <li><a href="{% url 'pagos' %}" class="flex items-center p-2.5 rounded-lg {% if a == 'pagos' %}bg-primary-600 text-white{% else %}text-plata-600 hover:bg-plata-100 hover:text-primary-950 dark:text-gray-300 dark:hover:bg-white/5{% endif %}">{% include "_icono.html" with i="billete" %}<span class="ml-3">Mis finanzas</span></a></li>
+          <li><a href="{% url 'viajes' %}" class="flex items-center p-2.5 rounded-lg {% if a == 'viajes' %}bg-primary-600 text-white{% else %}text-plata-600 hover:bg-plata-100 hover:text-primary-950 dark:text-gray-300 dark:hover:bg-white/5{% endif %}">{% include "_icono.html" with i="avion" %}<span class="ml-3">Mis viajes</span></a></li>
+          <li><a href="{% url 'cumpleanos' %}" class="flex items-center p-2.5 rounded-lg {% if a == 'cumpleanos' %}bg-primary-600 text-white{% else %}text-plata-600 hover:bg-plata-100 hover:text-primary-950 dark:text-gray-300 dark:hover:bg-white/5{% endif %}">{% include "_icono.html" with i="regalo" %}<span class="ml-3">Cumpleaños</span></a></li>
+          <li><a href="{% url 'bienestar' %}" class="flex items-center p-2.5 rounded-lg {% if a == 'bienestar' %}bg-primary-600 text-white{% else %}text-plata-600 hover:bg-plata-100 hover:text-primary-950 dark:text-gray-300 dark:hover:bg-white/5{% endif %}">{% include "_icono.html" with i="pastilla" %}<span class="ml-3">Mi bienestar</span></a></li>
+          <li><a href="{% url 'descubrimientos' %}" class="flex items-center p-2.5 rounded-lg {% if a == 'descubrimientos' %}bg-primary-600 text-white{% else %}text-plata-600 hover:bg-plata-100 hover:text-primary-950 dark:text-gray-300 dark:hover:bg-white/5{% endif %}">{% include "_icono.html" with i="estrella" %}<span class="ml-3">Mis descubrimientos</span></a></li>
+          <li><a href="{% url 'memoria' %}" class="flex items-center p-2.5 rounded-lg {% if a == 'memoria' %}bg-primary-600 text-white{% else %}text-plata-600 hover:bg-plata-100 hover:text-primary-950 dark:text-gray-300 dark:hover:bg-white/5{% endif %}">{% include "_icono.html" with i="memoria" %}<span class="ml-3">Mi memoria</span></a></li>
           {% endwith %}
         </ul>
-        <div class="pt-4 mt-4 space-y-1 border-t border-white/10">
-          <a href="{% url 'ajustes' %}" class="flex items-center p-2.5 rounded-lg {% if activo == 'ajustes' %}bg-white/10 text-white{% else %}text-plata-300 hover:bg-white/5 hover:text-white{% endif %}">{% include "_icono.html" with i="ajustes" %}<span class="ml-3">Ajustes</span></a>
-          {% if user.is_staff %}<a href="{% url 'equipo' %}" class="flex items-center p-2.5 rounded-lg {% if activo == 'equipo' %}bg-white/10 text-white{% else %}text-plata-300 hover:bg-white/5 hover:text-white{% endif %}">{% include "_icono.html" with i="grafica" %}<span class="ml-3">Equipo</span></a>{% endif %}
+        <div class="pt-4 mt-4 space-y-1 border-t border-plata-200 dark:border-gray-700">
+          <a href="{% url 'ajustes' %}" class="flex items-center p-2.5 rounded-lg {% if activo == 'ajustes' %}bg-primary-600 text-white{% else %}text-plata-600 hover:bg-plata-100 hover:text-primary-950 dark:text-gray-300 dark:hover:bg-white/5{% endif %}">{% include "_icono.html" with i="ajustes" %}<span class="ml-3">Ajustes</span></a>
+          {% if user.is_staff %}<a href="{% url 'equipo' %}" class="flex items-center p-2.5 rounded-lg {% if activo == 'equipo' %}bg-primary-600 text-white{% else %}text-plata-600 hover:bg-plata-100 hover:text-primary-950 dark:text-gray-300 dark:hover:bg-white/5{% endif %}">{% include "_icono.html" with i="grafica" %}<span class="ml-3">Equipo</span></a>{% endif %}
         </div>
       </div>
-      <div class="p-4 m-3 rounded-xl bg-white/5 border border-white/10">
+      <div class="p-4 m-3 rounded-xl bg-plata-100 border border-plata-200 dark:bg-white/5 dark:border-gray-700">
         <p class="text-sm font-marca font-bold texto-plata">Tú eres la CEO.</p>
-        <p class="mt-1 text-xs text-plata-400">Yo lo recuerdo y te ayudo a organizarlo.</p>
+        <p class="mt-1 text-xs text-plata-600">Yo lo recuerdo y te ayudo a organizarlo.</p>
       </div>
     </div>
   </aside>
@@ -201,20 +201,32 @@
       </div>
     </div>
     {# Después de dictar: se confirma lo que se oyó ANTES de interpretarlo (no se manda nada a ninguna IA hasta el «Sí») #}
-    <div id="confirmaDictado" class="hidden" role="dialog" aria-modal="true" aria-labelledby="confirmaTitulo" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:60;overflow-y:auto;-webkit-overflow-scrolling:touch;background:rgba(5,42,32,.92);padding:calc(env(safe-area-inset-top,0px) + 56px) 16px calc(env(safe-area-inset-bottom,0px) + 24px)">
-      <div style="max-width:28rem;margin:0 auto;padding:28px 20px 24px;text-align:center;background:#fff;border-radius:28px;box-shadow:0 20px 50px rgba(0,0,0,.35)">
-        <h2 id="confirmaTitulo" style="font-size:32px;line-height:1.2;font-weight:800;color:#052a20;margin:0">¿Dijiste esto?</h2>
-        <p id="confirmaTexto" style="margin:20px 0 0;padding:18px;font-size:30px;line-height:1.25;font-weight:700;color:#083e2f;background:#edf6f2;border-radius:20px;word-break:break-word"></p>
-        <textarea id="confirmaEditar" rows="4" class="hidden" style="width:100%;margin:20px 0 0;box-sizing:border-box;padding:16px;font-size:26px;line-height:1.3;color:#052a20;background:#fff;border:2px solid #0b5d46;border-radius:20px" aria-label="Corrige lo que dijiste"></textarea>
+    <div id="confirmaDictado" class="hidden" role="dialog" aria-modal="true" aria-labelledby="confirmaTitulo" style="position:fixed;top:0;right:0;bottom:0;left:0;z-index:60;overflow-y:auto;-webkit-overflow-scrolling:touch;background:rgba(15,37,22,.92);padding:calc(env(safe-area-inset-top,0px) + 56px) 16px calc(env(safe-area-inset-bottom,0px) + 24px)">
+      <div style="max-width:28rem;margin:0 auto;padding:28px 20px 24px;text-align:center;background:#fffdf7;border-radius:28px;box-shadow:0 20px 50px rgba(0,0,0,.35)">
+        <h2 id="confirmaTitulo" style="font-size:32px;line-height:1.2;font-weight:800;color:#0f2516;margin:0">¿Dijiste esto?</h2>
+        <p id="confirmaTexto" style="margin:20px 0 0;padding:18px;font-size:30px;line-height:1.25;font-weight:700;color:#25402c;background:#eef4ef;border-radius:20px;word-break:break-word"></p>
+        <textarea id="confirmaEditar" rows="4" class="hidden" style="width:100%;margin:20px 0 0;box-sizing:border-box;padding:16px;font-size:26px;line-height:1.3;color:#0f2516;background:#fff;border:2px solid #386043;border-radius:20px" aria-label="Corrige lo que dijiste"></textarea>
         <div style="display:flex;flex-direction:column;gap:14px;margin-top:24px">
-          <button type="button" id="confirmaSi" style="display:block;width:100%;min-height:72px;padding:16px;font-size:26px;font-weight:800;color:#fff;background:#0b5d46;border:0;border-radius:999px">Sí, es eso</button>
-          <button type="button" id="confirmaNo" style="display:block;width:100%;min-height:72px;padding:16px;font-size:24px;font-weight:700;color:#083e2f;background:#fff;border:2px solid #0b5d46;border-radius:999px">No, repetir</button>
-          <button type="button" id="confirmaCorregir" style="display:block;width:100%;min-height:72px;padding:16px;font-size:24px;font-weight:700;color:#374151;background:#fff;border:2px solid #e6dcc6;border-radius:999px">Corregir</button>
+          <button type="button" id="confirmaSi" style="display:block;width:100%;min-height:72px;padding:16px;font-size:26px;font-weight:800;color:#fff;background:#386043;border:0;border-radius:999px">Sí, es eso</button>
+          <button type="button" id="confirmaNo" style="display:block;width:100%;min-height:72px;padding:16px;font-size:24px;font-weight:700;color:#25402c;background:#fff;border:2px solid #386043;border-radius:999px">No, repetir</button>
+          <button type="button" id="confirmaCorregir" style="display:block;width:100%;min-height:72px;padding:16px;font-size:24px;font-weight:700;color:#4c6151;background:#fff;border:2px solid #e9dfca;border-radius:999px">Corregir</button>
         </div>
       </div>
     </div>
     <input type="file" id="camLeer" accept="image/*" capture="environment" class="hidden">
     <input type="file" id="capLugar" accept="image/*" class="hidden">
+</div>
+{# Menú inferior flotante (solo celular): píldora verde en el destino activo. Va dentro del armazón, no fixed, para no tapar contenido ni la barra de chat con letra grande. #}
+<div id="menuFlotante" class="lg:hidden">
+  <nav aria-label="Secciones">
+    {% with a=activo %}
+    <a href="{% url 'inicio' %}" {% if a == 'inicio' %}class="activo" aria-current="page"{% endif %}>{% include "_icono.html" with i="chispa" c="w-6 h-6" %}<span class="etq-nav">Asistente</span></a>
+    <a href="{% url 'agenda' %}" {% if a == 'agenda' %}class="activo" aria-current="page"{% endif %}>{% include "_icono.html" with i="calendario" c="w-6 h-6" %}<span class="etq-nav">Tiempo</span></a>
+    <a href="{% url 'tareas' %}" {% if a == 'tareas' %}class="activo" aria-current="page"{% endif %}>{% include "_icono.html" with i="check" c="w-6 h-6" %}<span class="etq-nav">Pendientes</span></a>
+    <a href="{% url 'pagos' %}" {% if a == 'pagos' %}class="activo" aria-current="page"{% endif %}>{% include "_icono.html" with i="billete" c="w-6 h-6" %}<span class="etq-nav">Finanzas</span></a>
+    <button type="button" data-drawer-target="sidebar" data-drawer-toggle="sidebar" aria-controls="sidebar" {% if a != 'inicio' and a != 'agenda' and a != 'tareas' and a != 'pagos' %}class="activo"{% endif %}>{% include "_icono.html" with i="menu" c="w-6 h-6" %}<span class="etq-nav">Más</span></button>
+    {% endwith %}
+  </nav>
 </div>
 {% endblock %}
 {% endblock %}
