@@ -71,7 +71,7 @@
 
   function alerta(texto) {
     const d = document.createElement('div');
-    d.className = 'fixed z-50 bottom-20 lg:bottom-6 left-1/2 -translate-x-1/2 px-4 py-3 text-sm text-white rounded-lg shadow-lg bg-primary-900';
+    d.className = 'fixed z-50 bottom-20 lg:bottom-6 left-1/2 -translate-x-1/2 px-4 py-3 text-sm text-white rounded-lg shadow-lg bg-primary-600';
     d.textContent = texto; document.body.appendChild(d); setTimeout(() => d.remove(), 4200);
   }
   window.ceoAlerta = alerta;
@@ -276,7 +276,7 @@
       try {
         const j = await post('/api/editar', { id: c.id, ocurrencia: c.ocurrencia, cambio: r.cambio, nueva_fecha: r.nueva_fecha, nueva_hora: r.nueva_hora,
           todas: b.hasAttribute('data-todas'), frase_id: r.frase_id });
-        mostrar(`<div class="p-5 flex items-center gap-3"><span class="flex items-center justify-center w-8 h-8 rounded-full bg-primary-900 text-white"><svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><path d="M5 13l4 4L19 7"/></svg></span><p class="font-medium">${esc(j.respuesta)}</p></div>`);
+        mostrar(`<div class="p-5 flex items-center gap-3"><span class="flex items-center justify-center w-8 h-8 rounded-full bg-primary-600 text-white"><svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><path d="M5 13l4 4L19 7"/></svg></span><p class="font-medium">${esc(j.respuesta)}</p></div>`);
         campo.value = '';
         await Promise.all([decir(j.respuesta), new Promise((ok) => setTimeout(ok, 1500))]);
         location.reload();
@@ -474,7 +474,7 @@
       try {
         const idElegida = sel ? (sel.value ? +sel.value : null) : r.lista.id;
         const j = await post('/api/lista', { lista_id: idElegida, nombre: idElegida ? r.lista.nombre : r.nuevo, items: r.items, frase_id: r.frase_id });
-        mostrar(`<div class="p-5 flex items-center gap-3"><span class="flex items-center justify-center w-8 h-8 rounded-full bg-primary-900 text-white"><svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><path d="M5 13l4 4L19 7"/></svg></span><p class="font-medium">${esc(j.respuesta)}</p></div>`);
+        mostrar(`<div class="p-5 flex items-center gap-3"><span class="flex items-center justify-center w-8 h-8 rounded-full bg-primary-600 text-white"><svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><path d="M5 13l4 4L19 7"/></svg></span><p class="font-medium">${esc(j.respuesta)}</p></div>`);
         campo.value = '';
         await Promise.all([decir(j.respuesta), new Promise((ok) => setTimeout(ok, 1500))]);
         location.reload();
@@ -499,7 +499,7 @@
       si.disabled = true;
       try {
         const j = await post('/api/viaje', { ...r.viaje, sugeridas: resultado.querySelector('[data-viaje-lista]').value, frase_id: r.frase_id });
-        mostrar(`<div class="p-5 flex items-center gap-3"><span class="flex items-center justify-center w-8 h-8 rounded-full bg-primary-900 text-white"><svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><path d="M5 13l4 4L19 7"/></svg></span><p class="font-medium">${esc(j.respuesta)}</p></div>`);
+        mostrar(`<div class="p-5 flex items-center gap-3"><span class="flex items-center justify-center w-8 h-8 rounded-full bg-primary-600 text-white"><svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><path d="M5 13l4 4L19 7"/></svg></span><p class="font-medium">${esc(j.respuesta)}</p></div>`);
         campo.value = '';
         await Promise.all([decir(j.respuesta), new Promise((ok) => setTimeout(ok, 1200))]);
         location.href = j.url;
@@ -636,7 +636,7 @@
     if (sinFecha) { alerta('Para repetir hace falta la primera fecha.'); boton.disabled = false; boton.textContent = 'Sí, hazlo'; return; }
     try {
       await post('/api/guardar', { borradores, propuestos: propuestosGuardar, autorizo_salud: !!($('autorizoSalud') && $('autorizoSalud').checked) });
-      mostrar(`<div class="p-5 flex items-center gap-3"><span class="flex items-center justify-center w-8 h-8 rounded-full bg-primary-900 text-white"><svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><path d="M5 13l4 4L19 7"/></svg></span><p class="font-medium">Listo, quedó guardado. Yo te aviso.</p></div>`);
+      mostrar(`<div class="p-5 flex items-center gap-3"><span class="flex items-center justify-center w-8 h-8 rounded-full bg-primary-600 text-white"><svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><path d="M5 13l4 4L19 7"/></svg></span><p class="font-medium">Listo, quedó guardado. Yo te aviso.</p></div>`);
       campo.value = '';
       // Recargar solo cuando termine de hablar, para no cortar la frase ni mover la pantalla a mitad.
       await Promise.all([decir('Listo. Yo te aviso.'), new Promise((r) => setTimeout(r, 1500))]);

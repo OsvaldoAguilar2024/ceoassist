@@ -1,5 +1,5 @@
 /* MiAliada: Tailwind 4 + Flowbite (misma base de themesberg/flowbite-admin-dashboard). Tema "Fresca" con la marca MiAliada:
-   verde #0B5D46, dorado #F4B400 (solo acento), crema #FFF7E6, terracota #E07A5F, esquinas muy redondeadas. */
+   verde #386043, dorado #F4B400 (acento), crema #FFF7E6, arena #E9DFCA (bordes), esquinas muy redondeadas. */
 @import "tailwindcss";
 @plugin "flowbite/plugin";
 
@@ -10,35 +10,50 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-    /* Verde MiAliada #0B5D46 */
-    --color-primary-50: #edf6f2;
-    --color-primary-100: #d4e9e0;
-    --color-primary-200: #a9d3c1;
-    --color-primary-300: #78b8a0;
-    --color-primary-400: #3f9677;
-    --color-primary-500: #167a5d;
-    --color-primary-600: #0b5d46;
-    --color-primary-700: #094d3a;
-    --color-primary-800: #083e2f;
-    --color-primary-900: #0b5d46;
-    --color-primary-950: #052a20;
+    /* Verde cálido MiAliada #386043 (menú, botones) */
+    --color-primary-50: #eef4ef;
+    --color-primary-100: #dde9df;
+    --color-primary-200: #bcd3c1;
+    --color-primary-300: #8fb599;
+    --color-primary-400: #549065;
+    --color-primary-500: #4a7154;
+    --color-primary-600: #386043;
+    --color-primary-700: #2e4f37;
+    --color-primary-800: #25402c;
+    --color-primary-900: #17301f;
+    --color-primary-950: #0f2516;
 
-    /* "plata" ahora son los neutros crema/beige de MiAliada */
+    /* "plata" = neutros crema de MiAliada: 50 crema #FFF7E6, 100 crema intenso #F8EED7, 200 arena #E9DFCA, 500-600 verde grisáceo #4C6151 */
     --color-plata-50: #fff7e6;
-    --color-plata-100: #f5ebd9;
-    --color-plata-200: #e6dcc6;
-    --color-plata-300: #d3c8b0;
-    --color-plata-400: #a39b88;
-    --color-plata-500: #6f685a;
-    --color-plata-600: #5a5446;
+    --color-plata-100: #f8eed7;
+    --color-plata-200: #e9dfca;
+    --color-plata-300: #e9dfca;
+    --color-plata-400: #7d9183;
+    --color-plata-500: #4c6151;
+    --color-plata-600: #4c6151;
 
-    --color-salvia: #a8c4a2;
+    /* Blanco cálido para tarjetas (bg-white y text-white) */
+    --color-white: #fffdf7;
+    /* Grises de Tailwind -> verdes grisáceos y arena (bordes 1px muy sutiles) */
+    --color-gray-50: #fffdf7;
+    --color-gray-100: #f8eed7;
+    --color-gray-200: #e9dfca;
+    --color-gray-300: #e9dfca;
+    --color-gray-400: #7d9183;
+    --color-gray-500: #4c6151;
+    --color-gray-600: #4c6151;
+    --color-gray-700: #25402c;
+    --color-gray-800: #17301f;
+    --color-gray-900: #0f2516;
+
+    --color-salvia: #549065;
     --color-terracota: #e07a5f;
     --color-coral: #e07a5f;
     --color-azul-suave: #4f90a6;
     --color-lavanda: #b8a7d9;
-    /* Dorado: solo acento (líneas, brillos, bordes), nunca texto sobre crema */
+    /* Dorado #F4B400: acento (micrófono, detalles); dorado suave #F5D389 para gráficas */
     --color-dorado: #f4b400;
+    --color-dorado-suave: #f5d389;
 
     --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
     --font-marca: 'Poppins', 'Montserrat', 'Inter', ui-sans-serif, system-ui, sans-serif;
@@ -50,13 +65,15 @@
 }
 
 @layer components {
-    .tarjeta { @apply p-4 bg-white border border-plata-200/70 rounded-3xl shadow-sm sm:p-6 dark:border-gray-700 dark:bg-gray-800; }
+    .tarjeta { @apply p-4 bg-white border border-plata-200 rounded-3xl sm:p-6 dark:border-gray-700 dark:bg-gray-800; }
     .boton { @apply inline-flex items-center justify-center gap-2 text-white bg-primary-600 hover:bg-primary-700 focus:ring-4 focus:ring-primary-200 font-semibold rounded-full text-sm px-5 py-2.5 focus:outline-none cursor-pointer disabled:opacity-60; }
     .boton-claro { @apply inline-flex items-center justify-center gap-2 text-primary-950 bg-white border border-plata-300 hover:bg-plata-100 focus:ring-4 focus:ring-plata-200 font-semibold rounded-full text-sm px-4 py-2 cursor-pointer dark:bg-gray-800 dark:text-white dark:border-gray-600 dark:hover:bg-gray-700; }
     .boton-peligro { @apply inline-flex items-center justify-center gap-2 text-white bg-red-700 hover:bg-red-800 focus:ring-4 focus:ring-red-300 font-semibold rounded-full text-sm px-4 py-2 cursor-pointer; }
     .etiqueta { @apply inline-flex items-center text-xs font-medium px-2.5 py-0.5 rounded-full; }
-    .plata-degradado { background: linear-gradient(135deg, #3f9677 0%, #0b5d46 100%); color: #fff; }
-    .marino-degradado { background: linear-gradient(160deg, #167a5d 0%, #0b5d46 55%, #073d2f 100%); }
+    .plata-degradado { background: #f8eed7; color: #0f2516; }
+    .marino-degradado { background: #fffdf7; }
+    .panel-verde { background: #386043; }
+    .dark .marino-degradado { background: var(--color-gray-800); }
     .texto-plata { color: inherit; }
 }
 
@@ -67,53 +84,54 @@
 
 /* ---------- Fresca: inicio conversacional ---------- */
 .fresca-hero { background: transparent; }
-.chip { display: inline-flex; flex: none; align-items: center; padding: .55rem 1rem; border-radius: 9999px; background: #fff; border: 1px solid rgba(168, 196, 162, .6);
-    font-size: .9rem; font-weight: 500; color: #1f2d28; white-space: nowrap; box-shadow: 0 1px 2px rgba(11, 93, 70, .06); cursor: pointer; }
-.chip:active { background: #d4e9e0; }
+.chip { display: inline-flex; flex: none; align-items: center; padding: .55rem 1rem; border-radius: 9999px; background: #fffdf7; border: 1px solid #e9dfca;
+    font-size: .9rem; font-weight: 500; color: #0f2516; white-space: nowrap; cursor: pointer; }
+.chip:active { background: #dde9df; }
 .cinta { display: flex; gap: .5rem; overflow-x: auto; scrollbar-width: none; margin: .75rem -1rem 0; padding: .25rem 1rem; }
 .cinta::-webkit-scrollbar { display: none; }
-.boton-tarea { display: flex; align-items: center; gap: .6rem; padding: .7rem; min-height: 4.6rem; min-width: 0; border-radius: 1.5rem; background: #fff; border: 1px solid rgba(168, 196, 162, .6);
-    box-shadow: 0 1px 3px rgba(11, 93, 70, .07); text-align: left; transition: transform .12s; }
+.boton-tarea { display: flex; align-items: center; gap: .6rem; padding: .7rem; min-height: 4.6rem; min-width: 0; border-radius: 1.5rem; background: #fffdf7; border: 1px solid #e9dfca;
+    text-align: left; transition: transform .12s; }
 .boton-tarea:active { transform: scale(.97); }
 .boton-tarea .ic { display: flex; flex: none; align-items: center; justify-content: center; width: 2.6rem; height: 2.6rem; border-radius: .9rem; }
 .boton-tarea > span:last-child { min-width: 0; }
-.boton-tarea b { display: block; font-size: .85rem; line-height: 1.15; font-weight: 700; color: #1f2d28; }
-.boton-tarea small { display: block; margin-top: .15rem; font-size: .75rem; line-height: 1.2; color: #5b6b64; }
-.t-verde .ic { background: #d4e9e0; color: #0b5d46; } .t-coral .ic { background: #fbe3db; color: #c4573b; }
+.boton-tarea b { display: block; font-size: .85rem; line-height: 1.15; font-weight: 700; color: #0f2516; }
+.boton-tarea small { display: block; margin-top: .15rem; font-size: .75rem; line-height: 1.2; color: #4c6151; }
+.t-verde .ic { background: #dde9df; color: #386043; } .t-coral .ic { background: #fbe3db; color: #c4573b; }
 .t-ambar .ic { background: #fdf0c2; color: #8a6500; } .t-verdeclaro .ic { background: #e3eede; color: #4a774a; }
 .t-violeta .ic { background: #ebe5f6; color: #6b56a8; } .t-azul .ic { background: #d9e8ee; color: #2f6f86; }
-.caja-chat { display: flex; align-items: center; gap: .5rem; padding: .4rem .4rem .4rem 1.1rem; border-radius: 9999px; background: #fff; border: 1px solid rgba(168, 196, 162, .8);
-    box-shadow: 0 4px 16px rgba(11, 93, 70, .1); }
-.caja-chat:focus-within { border-color: #0b5d46; }
+.caja-chat { display: flex; align-items: center; gap: .5rem; padding: .4rem .4rem .4rem 1.1rem; border-radius: 9999px; background: #fffdf7; border: 1px solid #e9dfca;
+    box-shadow: 0 2px 8px rgba(56, 96, 67, .06); }
+.caja-chat:focus-within { border-color: #386043; }
 .mic-grande { display: flex; align-items: center; justify-content: center; width: 3.1rem; height: 3.1rem; flex: none; border-radius: 9999px; color: #fff; cursor: pointer;
-    background: #0b5d46; box-shadow: 0 4px 12px rgba(11, 93, 70, .35); transition: transform .15s; }
+    background: #f4b400; color: #0f2516; box-shadow: none; transition: transform .15s; }
 .mic-grande:active { transform: scale(.94); }
-.mic-grande.animate-pulse { background: #e07a5f; }
-.btn-camara { display: flex; align-items: center; justify-content: center; width: 2.6rem; height: 2.6rem; flex: none; border-radius: 9999px; background: #f5ebd9; color: #083e2f; cursor: pointer; }
+.mic-grande.animate-pulse { background: #e07a5f; color: #fff; }
+.btn-camara { display: flex; align-items: center; justify-content: center; width: 2.6rem; height: 2.6rem; flex: none; border-radius: 9999px; background: #f8eed7; color: #25402c; cursor: pointer; }
 /* Respuesta de la asistente: tarjeta blanca a la izquierda, como un mensaje */
-#resultado > div { background: #fff; border: 1px solid rgba(168, 196, 162, .7) !important; border-radius: 1.5rem; border-top-left-radius: .5rem; box-shadow: 0 1px 3px rgba(11, 93, 70, .07); max-width: 100%; }
+#resultado > div { background: #fffdf7; border: 1px solid #e9dfca !important; border-radius: 1.5rem; border-top-left-radius: .5rem; max-width: 100%; }
 .dark #resultado > div { background: rgba(255, 255, 255, .06); }
 .chip { padding: .45rem .85rem; font-size: .82rem; }
 
 /* ---------- Modo oscuro (opcional, con el botón de la luna): verde azulado muy oscuro ---------- */
 .dark {
-    --color-gray-950: #050f0c;
-    --color-gray-900: #0a1f19;
-    --color-gray-800: #0f2d24;
-    --color-gray-700: #1d443a;
-    --color-gray-600: #2b5b4e;
-    --color-gray-500: #7d9c78;
-    --color-gray-400: #b6cdbd;
-    --color-gray-300: #dbe9de;
+    --color-gray-950: #08150d;
+    --color-gray-900: #0f2516;
+    --color-gray-800: #17301f;
+    --color-gray-700: #25402c;
+    --color-gray-600: #386043;
+    --color-gray-500: #8fb599;
+    --color-gray-400: #b9cbbd;
+    --color-gray-300: #e9dfca;
+    --color-white: #fffdf7;
 }
-.dark .tarjeta, .dark .boton-tarea { background: rgba(255, 255, 255, .05); border-color: rgba(168, 196, 162, .2); box-shadow: none; }
+.dark .tarjeta, .dark .boton-tarea { background: rgba(255, 255, 255, .05); border-color: rgba(233, 223, 202, .2); box-shadow: none; }
 .dark .boton-tarea b { color: #fff; } .dark .boton-tarea small { color: #b6cdbd; }
-.dark .chip { background: rgba(255, 255, 255, .06); color: #f5ebd9; border-color: rgba(168, 196, 162, .25); }
-.dark .caja-chat { background: rgba(255, 255, 255, .06); border-color: rgba(168, 196, 162, .3); }
-.dark #barraSuperior, .dark #barraInferior { background: rgba(10, 31, 25, .95); border-color: rgba(168, 196, 162, .16); }
-.dark .btn-camara { background: rgba(255, 255, 255, .1); color: #f5ebd9; }
-.dark .boton { background: #167a5d; }
-.dark .text-primary-800 { color: #a9d3c1; } .dark .bg-primary-50 { background-color: rgba(255, 255, 255, .08); }
+.dark .chip { background: rgba(255, 255, 255, .06); color: #f8eed7; border-color: rgba(233, 223, 202, .25); }
+.dark .caja-chat { background: rgba(255, 255, 255, .06); border-color: rgba(233, 223, 202, .3); }
+.dark #barraSuperior, .dark #barraInferior { background: rgba(23, 48, 31, .97); border-color: rgba(233, 223, 202, .16); }
+.dark .btn-camara { background: rgba(255, 255, 255, .1); color: #f8eed7; }
+.dark .boton { background: #4a7154; }
+.dark .text-primary-800 { color: #bcd3c1; } .dark .bg-primary-50 { background-color: rgba(255, 255, 255, .08); }
 
 /* ---------- Letra grande (Tamaño de texto del iPhone) ----------
    La página toma el tamaño de texto del sistema (Dynamic Type) y todo se mide en rem, así que crece parejo.
@@ -158,41 +176,41 @@ html.dark .aliada-boton .flecha { box-shadow: 0 0 0 2px var(--color-gray-800); }
 /* Pantallas secundarias: la cabecera es la misma de siempre (MiAliada) y el título de la pantalla va grande debajo. */
 .rejilla-stats { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr)); }
 .rejilla-stats > * { min-width: 0; }
-.texto-plata { color: #fff; }
+.texto-plata { color: #0f2516; } .dark .texto-plata { color: #fffdf7; }
 html.texto-grande #main-content li.flex { flex-wrap: wrap; }
 html.texto-grande #main-content li > .flex-1 { min-width: 9rem; }
 
 /* Casillas de los formularios: verde azulado de Fresca, grandes para el dedo (en iPhone salían azules y diminutas) */
-.casilla { color: #0b5d46; -webkit-appearance: none; appearance: none; flex: none; width: 1.6rem; height: 1.6rem; margin: 0; border: 2px solid #7d9c78; border-radius: .5rem; background: #fff; display: inline-grid; place-content: center; cursor: pointer; }
-.casilla:checked { background-color: #0b5d46; border-color: #0b5d46; }
-.casilla:focus-visible { outline: 3px solid rgba(11, 93, 70, .35); outline-offset: 2px; }
+.casilla { color: #386043; -webkit-appearance: none; appearance: none; flex: none; width: 1.6rem; height: 1.6rem; margin: 0; border: 2px solid #7d9183; border-radius: .5rem; background: #fffdf7; display: inline-grid; place-content: center; cursor: pointer; }
+.casilla:checked { background-color: #386043; border-color: #386043; }
+.casilla:focus-visible { outline: 3px solid rgba(56, 96, 67, .35); outline-offset: 2px; }
 .fila-casilla { display: flex; align-items: center; gap: .75rem; min-height: 3rem; padding: .35rem .75rem; border-radius: .9rem; cursor: pointer; font-size: 1rem; font-weight: 500; }
 .lista-casillas { display: flex; flex-direction: column; gap: .35rem; }
-.lista-casillas .fila-casilla { border: 1px solid rgba(168, 196, 162, .9); background: #fffbf2; }
-.lista-casillas .fila-casilla:has(:checked) { border-color: #0b5d46; background: #e6efe2; }
+.lista-casillas .fila-casilla { border: 1px solid #e9dfca; background: #fffdf7; }
+.lista-casillas .fila-casilla:has(:checked) { border-color: #386043; background: #eef4ef; }
 .dark .casilla { background: transparent; border-color: #b6cdbd; }
-.dark .lista-casillas .fila-casilla { background: rgba(255, 255, 255, .05); border-color: rgba(168, 196, 162, .3); }
-.dark .lista-casillas .fila-casilla:has(:checked) { background: rgba(11, 93, 70, .3); }
+.dark .lista-casillas .fila-casilla { background: rgba(255, 255, 255, .05); border-color: rgba(233, 223, 202, .3); }
+.dark .lista-casillas .fila-casilla:has(:checked) { background: rgba(56, 96, 67, .3); }
 /* Casillas: gana a la regla azul de los formularios de Flowbite */
-.casilla:checked, input[type="checkbox"].casilla:checked { background-color: #0b5d46 !important; border-color: #0b5d46 !important; }
+.casilla:checked, input[type="checkbox"].casilla:checked { background-color: #386043 !important; border-color: #386043 !important; }
 .casilla:focus, input[type="checkbox"].casilla:focus { box-shadow: none !important; outline: none; }
-.casilla:focus-visible { outline: 3px solid rgba(11, 93, 70, .35) !important; outline-offset: 2px; }
+.casilla:focus-visible { outline: 3px solid rgba(56, 96, 67, .35) !important; outline-offset: 2px; }
 .fila-casilla:not(.lista-casillas .fila-casilla) { padding-left: 0; }
 .casilla:checked { background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 16 12'%3e%3cpath stroke='white' stroke-linecap='round' stroke-linejoin='round' stroke-width='3' d='M1 5.917 5.724 10.5 15 1.5'/%3e%3c/svg%3e"); background-position: 50%; background-repeat: no-repeat; background-size: 65% 65%; }
 
 /* Botón "Léeme esto" sobre la caja de texto + menú de 2 opciones (la cámara sola no se entendía) */
-.chip-foto { display: inline-flex; align-items: center; gap: .5rem; min-height: 2.75rem; padding: .35rem .9rem .35rem .75rem; border-radius: 9999px; background: #f5ebd9; color: #083e2f; font-weight: 700; font-size: .95rem; cursor: pointer; border: 1px solid rgba(11, 93, 70, .25); }
-.chip-foto small { font-weight: 600; font-size: .7rem; padding: .1rem .45rem; border-radius: 9999px; background: #fff; color: #0b5d46; }
+.chip-foto { display: inline-flex; align-items: center; gap: .5rem; min-height: 2.75rem; padding: .35rem .9rem .35rem .75rem; border-radius: 9999px; background: #f8eed7; color: #25402c; font-weight: 700; font-size: .95rem; cursor: pointer; border: 1px solid rgba(56, 96, 67, .25); }
+.chip-foto small { font-weight: 600; font-size: .7rem; padding: .1rem .45rem; border-radius: 9999px; background: #fffdf7; color: #386043; }
 .chip-foto:active { transform: scale(.97); }
-.menu-foto { position: absolute; left: 0; bottom: calc(100% + .4rem); z-index: 40; width: min(22rem, calc(100vw - 1.5rem)); display: flex; flex-direction: column; gap: .35rem; padding: .5rem; border-radius: 1.25rem; background: #fff; border: 1px solid rgba(168, 196, 162, .9); box-shadow: 0 10px 30px rgba(11, 93, 70, .22); }
+.menu-foto { position: absolute; left: 0; bottom: calc(100% + .4rem); z-index: 40; width: min(22rem, calc(100vw - 1.5rem)); display: flex; flex-direction: column; gap: .35rem; padding: .5rem; border-radius: 1.25rem; background: #fffdf7; border: 1px solid #e9dfca; box-shadow: 0 10px 30px rgba(56, 96, 67, .22); }
 .menu-foto.hidden { display: none; }
-.menu-foto button { display: block; width: 100%; text-align: left; padding: .75rem .9rem; border-radius: .9rem; background: #fffbf2; min-height: 3.25rem; }
-.menu-foto button:active, .menu-foto button:hover { background: #e6efe2; }
-.menu-foto b { display: block; font-size: 1rem; line-height: 1.2; color: #1f2d28; }
-.menu-foto small { display: block; margin-top: .2rem; font-size: .8rem; line-height: 1.25; color: #5b6b64; }
+.menu-foto button { display: block; width: 100%; text-align: left; padding: .75rem .9rem; border-radius: .9rem; background: #fffdf7; min-height: 3.25rem; }
+.menu-foto button:active, .menu-foto button:hover { background: #eef4ef; }
+.menu-foto b { display: block; font-size: 1rem; line-height: 1.2; color: #0f2516; }
+.menu-foto small { display: block; margin-top: .2rem; font-size: .8rem; line-height: 1.25; color: #4c6151; }
 html.texto-enorme .chip-foto small { display: none; }
-.dark .chip-foto { background: rgba(255, 255, 255, .1); color: #f5ebd9; }
-.dark .menu-foto { background: #0f2d24; border-color: rgba(168, 196, 162, .3); }
+.dark .chip-foto { background: rgba(255, 255, 255, .1); color: #f8eed7; }
+.dark .menu-foto { background: #0f2d24; border-color: rgba(233, 223, 202, .3); }
 .dark .menu-foto button { background: rgba(255, 255, 255, .06); }
 .dark .menu-foto b { color: #fff; }
 
@@ -202,25 +220,47 @@ html.texto-enorme .chip-foto small { display: none; }
 
 /* Marca MiAliada: títulos en Poppins SemiBold (gana a font-extrabold de las plantillas) */
 h1, h2, h3, .font-marca, .titular, .titulo-barra { font-weight: 600 !important; }
-/* Dorado solo como acento: filo bajo la barra de arriba y anillo del micrófono */
-#barraSuperior { border-bottom: 2px solid rgba(244, 180, 0, .55); }
-.mic-grande { box-shadow: 0 0 0 3px rgba(244, 180, 0, .55), 0 4px 12px rgba(11, 93, 70, .35); }
+/* Dorado como acento: el micrófono */
+
 
 /* ---------- Mis finanzas: pestañas, barras y bolsillos ---------- */
-.pestanas { display: flex; gap: .4rem; padding: .3rem; margin-bottom: 1rem; border-radius: 9999px; background: #fff; border: 1px solid rgba(168, 196, 162, .6); }
+.pestanas { display: flex; gap: .4rem; padding: .3rem; margin-bottom: 1rem; border-radius: 9999px; background: #fffdf7; border: 1px solid #e9dfca; }
 .pestana { flex: 1 1 0; min-width: 0; display: flex; align-items: center; justify-content: center; min-height: 2.9rem; padding: .35rem .25rem; border-radius: 9999px;
-    font-size: .9rem; font-weight: 600; letter-spacing: -.01em; color: #1f2d28; text-align: center; }
-.pestana[aria-current="page"] { background: #0b5d46; color: #fff; }
-.barra { height: .8rem; border-radius: 9999px; background: #e6dcc6; overflow: hidden; }
-.barra > i { display: block; height: 100%; border-radius: 9999px; background: #167a5d; }
+    font-size: .9rem; font-weight: 600; letter-spacing: -.01em; color: #0f2516; text-align: center; }
+.pestana[aria-current="page"] { background: #386043; color: #fff; }
+.barra { height: .8rem; border-radius: 9999px; background: #e9dfca; overflow: hidden; }
+.barra > i { display: block; height: 100%; border-radius: 9999px; background: #4a7154; }
 .barra.alerta > i { background: #f4b400; }
 .barra.agotado > i { background: #e07a5f; }
-.campo-grande { display: block; width: 100%; min-height: 3rem; padding: .6rem .9rem; font-size: 1rem; border: 1px solid #d3c8b0; border-radius: 1rem; background: #fff; color: #1f2d28; }
-.chip-concepto { display: inline-flex; max-width: 100%; min-height: 2rem; padding: .15rem 1.6rem .15rem .7rem; font-size: .8rem; font-weight: 600; border-radius: 9999px; background-color: #d4e9e0;
-    color: #083e2f; border: 0; }
+.campo-grande { display: block; width: 100%; min-height: 3rem; padding: .6rem .9rem; font-size: 1rem; border: 1px solid #e9dfca; border-radius: 1rem; background: #fffdf7; color: #0f2516; }
+.chip-concepto { display: inline-flex; max-width: 100%; min-height: 2rem; padding: .15rem 1.6rem .15rem .7rem; font-size: .8rem; font-weight: 600; border-radius: 9999px; background-color: #dde9df;
+    color: #25402c; border: 0; }
 .aviso-bolsillo { padding: .75rem 1rem; border-radius: 1rem; font-size: .95rem; font-weight: 600; }
 .aviso-bolsillo.alerta { background: #fdf0c8; color: #6b4e00; }
 .aviso-bolsillo.agotado { background: #f9ddd5; color: #8a2f18; }
 html.dark .pestanas, html.dark .campo-grande { background: #1f2937; border-color: #374151; color: #fff; }
 html.dark .pestana { color: #e5e7eb; }
-html.dark .pestana[aria-current="page"] { background: #167a5d; }
+html.dark .pestana[aria-current="page"] { background: #4a7154; }
+
+/* ---------- Menú inferior flotante (celular) ----------
+   Píldora crema con borde arena de 1px; el destino activo es una píldora verde con su nombre. Está dentro del armazón
+   (flex, no fixed), así con letra grande nunca tapa contenido ni la barra de chat. */
+#menuFlotante { flex: none; padding: .35rem .75rem calc(.5rem + max(0px, calc(env(safe-area-inset-bottom, 0px) - 16px))); background: #fff7e6; position: relative; z-index: 30; }
+#menuFlotante nav { display: flex; align-items: center; justify-content: space-between; gap: .15rem; max-width: 26rem; margin: 0 auto; padding: .3rem; border-radius: 9999px; background: #fffdf7; border: 1px solid #e9dfca; box-shadow: 0 6px 20px rgba(15, 37, 22, .10); }
+#menuFlotante nav > * { display: flex; flex: 1 1 0; min-width: 0; flex-direction: column; align-items: center; justify-content: center; gap: .1rem; min-height: min(3.4rem, 56px); padding: .35rem 0; border-radius: 9999px; color: #4c6151; cursor: pointer; text-align: center; background: none; border: 0; }
+#menuFlotante nav > .activo { flex: 1.3 1 0; background: #386043; color: #fffdf7; }
+#menuFlotante .etq-nav { font-size: .68rem; line-height: 1.1; font-weight: 600; letter-spacing: -.01em; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#menuFlotante svg { width: min(1.5rem, 7vw); height: min(1.5rem, 7vw); flex: none; }
+/* Letra grande: solo el destino activo lleva nombre; con letra enorme, solo íconos (el nombre sale en el título de la pantalla) */
+html.texto-grande #menuFlotante nav > :not(.activo) .etq-nav { display: none; }
+html.texto-enorme #menuFlotante .etq-nav { display: none; }
+html.texto-enorme #menuFlotante { padding-top: .2rem; }
+html.texto-enorme #menuFlotante nav > * { min-height: 44px; padding: .25rem 0; }
+html.texto-enorme #menuFlotante svg { width: 22px; height: 22px; }
+.dark #menuFlotante { background: #0f2516; }
+.dark #menuFlotante nav { background: #17301f; border-color: rgba(233, 223, 202, .18); box-shadow: none; }
+.dark #menuFlotante nav > * { color: #b9cbbd; } .dark #menuFlotante nav > .activo { background: #4a7154; color: #fffdf7; }
+
+/* Tarjetas y recuadros: solo el borde arena de 1px, sin sombra */
+.shadow-sm { box-shadow: none; }
+#main-content .shadow { box-shadow: none; }

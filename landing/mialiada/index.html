@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>MiAliada · Tu día a día, todo más fácil</title>
 <meta name="description" content="Ideas, gastos, citas, pendientes y todo eso que no quieres olvidar. Cuéntale a MiAliada mientras vives tu día: ella lo registra, lo organiza y te ayuda a tenerlo siempre a mano.">
-<meta name="theme-color" content="#29463D">
+<meta name="theme-color" content="#386043">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="icon" href="img/favicon.png">
 <meta property="og:title" content="MiAliada · Tu día a día, todo más fácil">
 <meta property="og:description" content="Cuéntale a MiAliada mientras vives tu día. Ella lo registra, lo organiza y te ayuda a tenerlo siempre a mano.">
 <meta property="og:image" content="img/ali.webp">
 <style>
-:root{--verde:#29463D;--salvia:#A8BBA9;--crema:#F5F0E7;--terracota:#D9A18C;--mostaza:#D9B85F;--blanco:#FFFDF9;--tinta:#1E322B}
+:root{--verde:#386043;--verde-medio:#4A7154;--salvia:#F8EED7;--arena:#E9DFCA;--crema:#FFF7E6;--terracota:#F5D389;--mostaza:#F4B400;--blanco:#FFFDF7;--tinta:#0F2516;--gris:#4C6151}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
 body{margin:0;font:1.125rem/1.65 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--tinta);background:var(--crema)}
@@ -35,10 +35,10 @@ footer{padding-bottom:calc(1.6rem + env(safe-area-inset-bottom))}
 .marca{display:flex;align-items:center;gap:.6rem;color:var(--crema);font:700 1.4rem Georgia,serif;text-decoration:none}
 .marca img{width:2.5rem;height:2.5rem;border-radius:50%}
 .btn{display:inline-block;min-height:3rem;padding:.8rem 1.6rem;border-radius:999px;font-weight:700;text-decoration:none;font-size:1.1rem;text-align:center;border:2px solid transparent}
-.btn-m{background:var(--mostaza);color:var(--verde)}
-.btn-m:hover{background:#E4C76F}
+.btn-m{background:var(--mostaza);color:var(--tinta)}
+.btn-m:hover{background:#F5D389}
 .btn-v{background:var(--verde);color:var(--crema)}
-.btn-v:hover{background:#1F362F}
+.btn-v:hover{background:#2E4F37}
 .btn-o{border-color:var(--crema);color:var(--crema)}
 .hero{background:var(--verde);color:var(--crema);padding:2.5rem 0 4rem}
 .hero h1{color:var(--crema)}
@@ -50,7 +50,7 @@ footer{padding-bottom:calc(1.6rem + env(safe-area-inset-bottom))}
 .que{background:var(--blanco)}
 .que .grande{font-size:1.3rem}
 .pasos{display:grid;gap:1.2rem;padding:0;margin:2rem 0 0;list-style:none;counter-reset:p}
-.pasos li{background:var(--blanco);border-radius:1.2rem;padding:1.4rem;border:2px solid var(--salvia);counter-increment:p}
+.pasos li{background:var(--blanco);border-radius:1.2rem;padding:1.4rem;border:1px solid var(--arena);counter-increment:p}
 .pasos li::before{content:counter(p);display:grid;place-items:center;width:2.8rem;height:2.8rem;border-radius:50%;background:var(--verde);color:var(--crema);font:700 1.4rem Georgia,serif;margin-bottom:.8rem}
 .funciones{background:var(--salvia)}
 .grid{display:grid;gap:1rem;margin-top:1.5rem}
@@ -71,11 +71,11 @@ footer{padding-bottom:calc(1.6rem + env(safe-area-inset-bottom))}
 .galeria{background:var(--blanco)}
 .tel-fila{display:flex;gap:1.5rem;overflow-x:auto;scroll-snap-type:x mandatory;padding:1rem .25rem 1.5rem;margin:1rem -1.25rem 0;padding-left:1.25rem;padding-right:1.25rem}
 .tel{flex:0 0 15rem;scroll-snap-align:center;margin:0}
-.tel img{display:block;width:100%;height:auto;border:8px solid var(--verde);border-radius:2rem;background:var(--verde);box-shadow:0 10px 24px rgba(41,70,61,.25)}
+.tel img{display:block;width:100%;height:auto;border:8px solid var(--verde);border-radius:2rem;background:var(--verde);box-shadow:0 10px 24px rgba(15,37,22,.18)}
 .tel figcaption{text-align:center;margin-top:.8rem;font-weight:700;color:var(--verde)}
 @media(min-width:60rem){.tel-fila{overflow:visible;justify-content:center}.tel{flex:1 1 0;max-width:16rem}}
-.aviso{font-size:.95rem;color:#4A5E56;text-align:center;margin:0}
-footer{background:#1F362F;color:var(--crema);padding:1.6rem 0;font-size:1rem}
+.aviso{font-size:.95rem;color:var(--gris);text-align:center;margin:0}
+footer{background:#0F2516;color:var(--crema);padding:1.6rem 0;font-size:1rem}
 footer a{color:var(--mostaza)}
 @media(min-width:48rem){
   body{font-size:1.2rem}

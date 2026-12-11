@@ -13,8 +13,8 @@
 <div id="lugarBorrador" class="hidden mb-4 overflow-hidden bg-white border border-plata-200 rounded-xl shadow-sm dark:bg-gray-800 dark:border-gray-700"></div>
 <p class="mb-4 text-sm text-gray-500">¿Viste un restaurante o un plan en Instagram? Toma captura de pantalla y súbela con <b>Desde una captura</b>: saco el nombre, la dirección y el link, y si quieres te lo recuerdo.</p>
 <div class="flex flex-wrap items-center gap-2 mb-4">
-  <a href="?" class="etiqueta py-1.5 px-3 {% if not cat %}bg-primary-900 text-white{% else %}bg-white border border-plata-300{% endif %}">Todos</a>
-  {% for v, t in categorias %}<a href="?c={{ v }}" class="etiqueta py-1.5 px-3 {% if cat == v %}bg-primary-900 text-white{% else %}bg-white border border-plata-300 dark:bg-gray-800{% endif %}">{{ t }}</a>{% endfor %}
+  <a href="?" class="etiqueta py-1.5 px-3 {% if not cat %}bg-primary-600 text-white{% else %}bg-white border border-plata-300{% endif %}">Todos</a>
+  {% for v, t in categorias %}<a href="?c={{ v }}" class="etiqueta py-1.5 px-3 {% if cat == v %}bg-primary-600 text-white{% else %}bg-white border border-plata-300 dark:bg-gray-800{% endif %}">{{ t }}</a>{% endfor %}
   <form class="ml-auto"><input name="q" value="{{ q }}" placeholder="Buscar…" class="bg-white border border-plata-300 text-sm rounded-lg p-2 dark:bg-gray-800 dark:border-gray-600"></form>
 </div>
 {% if enlaces %}

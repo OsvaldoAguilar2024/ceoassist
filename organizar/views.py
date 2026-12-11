@@ -411,7 +411,7 @@ def equipo(request):
 def manifiesto(request):
     p = settings.PREFIJO
     datos = {'name': 'MiAliada · Tu asistente inteligente', 'short_name': 'MiAliada', 'description': 'Tu asistente inteligente. Tú me lo cuentas, yo lo recuerdo y te ayudo a organizarlo.',
-             'start_url': f'{p}/', 'scope': f'{p}/', 'display': 'standalone', 'background_color': '#FFF7E6', 'theme_color': '#FFFFFF', 'lang': 'es-CO',
+             'start_url': f'{p}/', 'scope': f'{p}/', 'display': 'standalone', 'background_color': '#FFF7E6', 'theme_color': '#FFF7E6', 'lang': 'es-CO',
              'icons': [{'src': f'{p}/static/marca/icono-192.png', 'sizes': '192x192', 'type': 'image/png'},
                        {'src': f'{p}/static/marca/icono-512.png', 'sizes': '512x512', 'type': 'image/png'},
                        {'src': f'{p}/static/marca/icono-maskable-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'maskable'}]}
