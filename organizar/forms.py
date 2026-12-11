@@ -52,7 +52,7 @@ class MontoField(forms.DecimalField):
 
 class RegistroForm(Estilo, forms.ModelForm):
     estado = forms.ChoiceField(label='Estado (solo pagos)', choices=[('por_pagar', 'Por pagar (te aviso)'), ('pagado', 'Ya lo pagué')], required=False,
-                               help_text='«Ya lo pagué» guarda el gasto con la fecha de hoy y lo descuenta del bolsillo.')
+                               help_text='«Ya lo pagué» guarda el gasto con la fecha de hoy y lo descuenta del fondo.')
     monto = MontoField(label='Monto', required=False, max_digits=14, decimal_places=2,
                        widget=forms.TextInput(attrs={'inputmode': 'decimal', 'autocomplete': 'off', 'placeholder': 'Ej. 500.000'}))
     field_order = ['tipo', 'estado', 'titulo', 'fecha', 'hora', 'repeticion', 'aviso_antes', 'avisar', 'monto', 'concepto', 'bolsillo', 'fecha_limite', 'nota']
@@ -73,7 +73,7 @@ class RegistroForm(Estilo, forms.ModelForm):
         self.pagado = False
         self.fields['bolsillo'].queryset = Bolsillo.objects.filter(usuario=usuario, archivado=False) if usuario else Bolsillo.objects.none()
         self.fields['bolsillo'].empty_label = 'Ninguno'
-        self.fields['bolsillo'].label = 'Bolsillo (solo pagos)'
+        self.fields['bolsillo'].label = 'Fondo (solo pagos)'
         self.fields['monto'].moneda = getattr(usuario, 'moneda', None)
         r = self.instance
         self.initial.setdefault('estado', 'pagado' if (r and r.pk and r.tipo == 'pago' and r.hecho_en and not r.repeticion) else 'por_pagar')
@@ -201,7 +201,7 @@ ZONAS = [('America/Bogota', 'Colombia (Bogotá)'), ('America/Mexico_City', 'Méx
 
 class PerfilForm(Estilo, forms.ModelForm):
     zona_horaria = forms.ChoiceField(label='País y zona horaria', choices=ZONAS, help_text='De aquí salen la hora de tus avisos y las noticias de tu país.')
-    moneda = forms.ChoiceField(label='Moneda', choices=MONEDAS, help_text='En esta moneda se escriben tus pagos, bolsillos y listas.')
+    moneda = forms.ChoiceField(label='Moneda', choices=MONEDAS, help_text='En esta moneda se escriben tus pagos, fondos y listas.')
 
     class Meta:
         model = get_user_model()
@@ -222,7 +222,7 @@ class BolsilloForm(Estilo, forms.ModelForm):
     def clean_nombre(self):
         n = self.cleaned_data['nombre'].strip()
         if self.usuario and Bolsillo.objects.filter(usuario=self.usuario, nombre__iexact=n).exclude(pk=self.instance.pk).exists():
-            raise forms.ValidationError('Ya tienes un bolsillo con ese nombre.')
+            raise forms.ValidationError('Ya tienes un fondo con ese nombre.')
         return n
 
     def clean_presupuesto(self):
@@ -236,7 +236,7 @@ class ListaForm(Estilo, forms.ModelForm):
     class Meta:
         model = Lista
         fields = ['nombre', 'bolsillo']
-        labels = {'nombre': 'Nombre de la lista (Mercado, Regalos de Navidad…)', 'bolsillo': 'Sale de este bolsillo (opcional)'}
+        labels = {'nombre': 'Nombre de la lista (Mercado, Regalos de Navidad…)', 'bolsillo': 'Sale de este fondo (opcional)'}
 
     def __init__(self, *a, usuario=None, **k):
         super().__init__(*a, **k)

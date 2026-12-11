@@ -3,7 +3,7 @@
 {% block ejemplos %}Pagar la tarjeta el 25 por 1 millón|Pagar el arriendo el 5 de cada mes|Pagar la luz el 12 por 80 mil|Pagar el agua mañana{% endblock %}
 {% block contenido %}
 <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
-  <div><h1 class="text-2xl font-extrabold text-primary-900 dark:text-white">Mis finanzas</h1><p class="text-sm text-gray-500">Pagos, bolsillos y listas de compras.</p></div>
+  <div><h1 class="text-2xl font-extrabold text-primary-900 dark:text-white">Mis finanzas</h1><p class="text-sm text-gray-500">Pagos, fondos y listas de compras.</p></div>
   {% url 'pagos' as aqui %}{% include "_agregar.html" with texto="Nuevo pago" tipo="pago" volver=aqui %}
 </div>
 {% include "app/_finanzas_tabs.html" %}

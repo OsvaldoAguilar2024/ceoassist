@@ -1,5 +1,5 @@
-"""Listas de compras y bolsillos por voz, sin IA: "agrega leche a la lista del mercado", "¿qué hay en la lista del mercado?",
-"¿cómo voy en el bolsillo de regalos?". Agregar siempre se confirma antes de guardar."""
+"""Listas de compras y fondos por voz, sin IA: "agrega leche a la lista del mercado", "¿qué hay en la lista del mercado?",
+"¿cómo voy en el fondo de regalos?". Agregar siempre se confirma antes de guardar."""
 import re
 
 from .normalizar import normalizar, sin_tildes
@@ -164,7 +164,7 @@ def dictado_de_lista(usuario, frase, t):
 
 
 def detectar(usuario, frase):
-    """Devuelve la respuesta de 'lista' (para confirmar), de consulta, o None si la frase no trata de listas ni bolsillos."""
+    """Devuelve la respuesta de 'lista' (para confirmar), de consulta, o None si la frase no trata de listas ni fondos."""
     t = normalizar(frase)[0]
     off = len(t) - len(t.lstrip())  # un "¿" del inicio queda como espacio: se corta de las dos (mismo largo)
     t, frase = t[off:].rstrip(), frase[off:]
@@ -216,7 +216,7 @@ def detectar(usuario, frase):
         if not pend:
             return {'accion': 'consultar', 'respuesta': f'La lista {l.nombre} no tiene nada pendiente.', 'items': []}
         return {'accion': 'consultar', 'respuesta': f'En {l.nombre} falta: ' + ', '.join((f'{i.nombre} ({i.cantidad})' if i.cantidad else i.nombre) for i in pend[:15]) + '.', 'items': []}
-    # Estado de un bolsillo: "¿cuánto llevo gastado en regalos?", "¿cómo voy en el bolsillo de cenas?"
+    # Estado de un fondo: "¿cuánto llevo gastado en regalos?", "¿cómo voy en el fondo de cenas?"
     if BOLSILLO_ESTADO.search(t):
         for b in sorted(usuario.bolsillos.filter(archivado=False), key=lambda b: -len(b.nombre)):
             if re.search(r'\b' + re.escape(sin_tildes(b.nombre)) + r'\b', t):

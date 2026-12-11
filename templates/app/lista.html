@@ -4,7 +4,7 @@
 {% block contenido %}
 <div class="mb-3"><a href="{% url 'listas' %}" class="text-sm font-semibold text-primary-700 dark:text-primary-300">‹ Mis listas</a></div>
 <h1 class="mb-1 text-2xl font-extrabold text-primary-900 dark:text-white">{{ l.nombre }}</h1>
-<p class="mb-3 text-sm text-gray-500">{{ n }} producto{{ n|pluralize:",s" }} · total {{ total }} · comprado {{ total_comprado }}{% if l.bolsillo %} · sale del bolsillo <a class="underline" href="{% url 'bolsillo' l.bolsillo.pk %}">{{ l.bolsillo.nombre }}</a>{% endif %}</p>
+<p class="mb-3 text-sm text-gray-500">{{ n }} producto{{ n|pluralize:",s" }} · total {{ total }} · comprado {{ total_comprado }}{% if l.bolsillo %} · sale del fondo <a class="underline" href="{% url 'bolsillo' l.bolsillo.pk %}">{{ l.bolsillo.nombre }}</a>{% endif %}</p>
 
 <section class="tarjeta">
   {% if pendientes %}<h2 class="mb-1 text-lg font-bold">Por comprar</h2>
@@ -27,7 +27,7 @@
 
 <form method="post" action="{% url 'lista_editar' l.pk %}" class="mt-4 tarjeta space-y-3">{% csrf_token %}
   <input type="hidden" name="accion" value="guardar">
-  <h2 class="text-lg font-bold">Nombre y bolsillo</h2>
+  <h2 class="text-lg font-bold">Nombre y fondo</h2>
   {% for f in form_lista %}<div><label for="{{ f.id_for_label }}" class="block mb-1.5 text-sm font-medium">{{ f.label }}</label>{{ f }}</div>{% endfor %}
   <button class="boton boton-guardar">Guardar</button>
 </form>

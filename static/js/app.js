@@ -48,7 +48,7 @@
     if (!b) return;
     e.preventDefault();
     if (b.dataset.pago !== undefined && !b.dataset.deshacer) {
-      // "Ya pagué": se confirma el monto real antes de marcarlo (descuenta del bolsillo con ese valor)
+      // "Ya pagué": se confirma el monto real antes de marcarlo (descuenta del fondo con ese valor)
       const li = b.closest('li'); if (li.querySelector('[data-pagar-panel]')) return;
       const panel = document.createElement('div');
       panel.className = 'w-full mt-2 basis-full'; panel.dataset.pagarPanel = '1';
@@ -416,19 +416,19 @@
     } catch (err) { b.disabled = false; alerta(err.message); }
   });
 
-  // Mis finanzas: a cada pago se le ve y se le puede cambiar con un toque el concepto del gasto y el bolsillo,
+  // Mis finanzas: a cada pago se le ve y se le puede cambiar con un toque el concepto del gasto y el fondo,
   // y si ya se pagó ("Ya lo pagué") o hay que recordarlo ("Recordarme pagarlo")
   function bloqueFinanzas(b, i, ctx) {
     if (b.tipo !== 'pago') return '';
     const conceptos = (ctx.conceptos || []).map((c) => [c.clave, c.nombre]);
-    const bolsillos = [['', 'Ninguno (no sale de un bolsillo)']].concat((ctx.bolsillos || []).map((x) => [x.id, x.nombre]));
+    const bolsillos = [['', 'Ninguno (no sale de un fondo)']].concat((ctx.bolsillos || []).map((x) => [x.id, x.nombre]));
     const pagado = b.estado === 'pagado';
     const boton = (v, t) => `<button type="button" class="${(v === 'pagado') === pagado ? 'boton' : 'boton-claro'}" data-estado-pago="${i}:${v}" aria-pressed="${(v === 'pagado') === pagado}">${t}</button>`;
     return `<div class="grid grid-cols-1 gap-2 mt-3 sm:grid-cols-2" data-finanzas="${i}">
       <div class="grid grid-cols-2 gap-2 sm:col-span-2" data-estado="${i}">${boton('pagado', 'Ya lo pagué')}${boton('por_pagar', 'Recordarme pagarlo')}</div>
       <label class="text-xs sm:col-span-2 ${pagado ? 'hidden' : ''}" data-dia-pago>¿Para qué día es el pago?<input type="date" class="${C} mt-1" data-fecha-pago value="${pagado ? '' : esc(b.fecha || '')}"></label>
       <label class="text-xs">Concepto del gasto${b.concepto_dudoso ? ' (no estoy segura, elígelo)' : ''}<select class="${C} mt-1" data-concepto>${opciones(conceptos, b.concepto)}</select></label>
-      ${(ctx.bolsillos || []).length ? `<label class="text-sm font-medium sm:col-span-2">¿De qué bolsillo sale el dinero?<select class="${C} mt-1" data-bolsillo>${opciones(bolsillos, b.bolsillo || '')}</select></label>` : ''}
+      ${(ctx.bolsillos || []).length ? `<label class="text-sm font-medium sm:col-span-2">¿De qué fondo sale el dinero?<select class="${C} mt-1" data-bolsillo>${opciones(bolsillos, b.bolsillo || '')}</select></label>` : ''}
     </div>`;
   }
 
