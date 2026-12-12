@@ -17,26 +17,27 @@
     <p class="text-sm font-medium text-plata-600 dark:text-gray-400">{{ hoy_texto }}</p>
     <h1 class="mt-1 titular leading-[1.15] sm:text-4xl font-extrabold text-gray-900 dark:text-white">{{ saludo }}.<br>¿En qué te ayudo?</h1>
 
-    <a href="{% url 'agenda' %}" class="flex items-center gap-3 p-3 mt-3 bg-white border border-plata-200/70 rounded-3xl shadow-sm dark:bg-gray-800 dark:border-gray-700">
-      <span class="flex items-center justify-center w-12 h-12 rounded-2xl shrink-0 bg-primary-100 text-primary-700">{% include "_icono.html" with i="reloj" c="w-6 h-6" %}</span>
+    <a href="{% url 'agenda' %}" class="hoy-card">
+      <span class="ic">{% include "_icono.html" with i="reloj" c="w-6 h-6" %}</span>
       <span class="min-w-0 flex-1">
-        <b class="block text-base leading-tight">{% if pendientes_hoy %}Hoy tienes {{ pendientes_hoy }} pendiente{{ pendientes_hoy|pluralize }}{% else %}Hoy no tienes pendientes{% endif %}</b>
-        <span class="block text-sm text-plata-600 dark:text-gray-400 sub-pend">Cuéntame qué necesitas organizar.</span>
+        <b class="block leading-tight">{% if pendientes_hoy %}Hoy tienes {{ pendientes_hoy }} pendiente{{ pendientes_hoy|pluralize }}{% else %}Hoy no tienes pendientes{% endif %}</b>
+        <span class="block text-sm sub-pend">Cuéntame qué necesitas organizar.</span>
       </span>
     </a>
 
-    <div class="cinta" id="ejemplos">
-      {% for e in ejemplos|slice:":5" %}<button type="button" class="chip" data-ejemplo="{{ e }}">{{ e }}</button>{% endfor %}
-    </div>
-
     <div class="rejilla-tareas mt-3">
-      <a href="{% url 'agenda' %}" class="boton-tarea t-verde"><span class="ic">{% include "_icono.html" with i="calendario" c="w-6 h-6" %}</span><span><b>Mi tiempo</b><small>Agenda y citas{% if n_semana %} · {{ n_semana }} esta semana{% endif %}</small></span></a>
+      <a href="{% url 'agenda' %}" class="boton-tarea t-verde"><span class="ic">{% include "_icono.html" with i="calendario" c="w-6 h-6" %}</span><span><b>Mi tiempo</b><small>{% if n_semana %}{{ n_semana }} cita{{ n_semana|pluralize }} esta semana{% else %}Agenda y citas{% endif %}</small></span></a>
       <a href="{% url 'tareas' %}" class="boton-tarea t-ambar"><span class="ic">{% include "_icono.html" with i="check" c="w-6 h-6" %}</span><span><b>Pendientes</b><small>{{ pendientes_hoy }} para hoy</small></span></a>
       <a href="{% url 'pagos' %}" class="boton-tarea t-verdeclaro"><span class="ic">{% include "_icono.html" with i="billete" c="w-6 h-6" %}</span><span><b>Mis finanzas</b><small>{{ total_pagos|default:"$0" }} en 30 días</small></span></a>
-      <a href="{% url 'viajes' %}" class="boton-tarea t-azul"><span class="ic">{% include "_icono.html" with i="avion" c="w-6 h-6" %}</span><span><b>Mis viajes</b><small>{% if n_viajes %}{{ n_viajes }} próximo{{ n_viajes|pluralize }}{% else %}Destino, fechas y papeles{% endif %}</small></span></a>
+      <a href="{% url 'viajes' %}" class="boton-tarea t-azul"><span class="ic">{% include "_icono.html" with i="avion" c="w-6 h-6" %}</span><span><b>Mis viajes</b><small>{% if n_viajes %}{{ n_viajes }} próximo{{ n_viajes|pluralize }}{% else %}Destino y fechas{% endif %}</small></span></a>
       <a href="{% url 'bienestar' %}" class="boton-tarea t-coral"><span class="ic">{% include "_icono.html" with i="pastilla" c="w-6 h-6" %}</span><span><b>Medicamentos</b><small>Mis tomas</small></span></a>
-      <a href="{% url 'descubrimientos' %}" class="boton-tarea t-violeta"><span class="ic">{% include "_icono.html" with i="estrella" c="w-6 h-6" %}</span><span><b>Descubrir</b><small>Restaurantes y planes</small></span></a>
+      <a href="{% url 'descubrimientos' %}" class="boton-tarea t-violeta"><span class="ic">{% include "_icono.html" with i="estrella" c="w-6 h-6" %}</span><span><b>Descubrir</b><small>Lugares y planes</small></span></a>
       <a href="{% url 'memoria' %}" class="boton-tarea t-azul"><span class="ic">{% include "_icono.html" with i="memoria" c="w-6 h-6" %}</span><span><b>¿Dónde dejé…?</b><small>Mi memoria</small></span></a>
+    </div>
+
+    <p class="etq-seccion">Prueba diciendo</p>
+    <div class="lista-prueba" id="ejemplos">
+      {% for e in ejemplos|slice:":3" %}<button type="button" class="chip" data-ejemplo="{{ e }}">“{{ e }}”</button>{% endfor %}
     </div>
     <p class="mt-2 px-1 text-xs text-plata-600 dark:text-gray-400">Restaurantes cerca de ti: próximamente.</p>
 

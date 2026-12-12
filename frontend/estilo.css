@@ -461,3 +461,52 @@ a[class*="text-red-"] { text-decoration: underline; text-underline-offset: 2px; 
 /* Campos de formulario: blanco cálido de la paleta (Flowbite trae blanco puro) */
 input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea { background-color: #fffdf7; }
 .dark input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), .dark select, .dark textarea { background-color: rgba(255, 253, 247, .06); }
+
+/* =====================================================================================================
+   Calm FinTech (12 dic 2026): estructura nueva con la paleta vigente (verde, dorado, crema; nada de colores nuevos).
+   Cabecera limpia, tarjetas con ícono arriba, "Hoy" destacado, pestañas en píldora, números tabulares.
+   ===================================================================================================== */
+body { font-variant-numeric: tabular-nums; }
+.monto, #main-content .font-marca, #main-content b, #main-content td { font-variant-numeric: tabular-nums; }
+
+/* Cabecera: logo y avatar, sin línea ni hamburguesa repetida (el celular tiene "Más" abajo) */
+#barraSuperior { background: #fff7e6; border-bottom: 0; }
+body:has(#menuFlotante) #hamburguesa { display: none; }
+.avatar { background: #386043; color: #fff7e6; }
+.dark #barraSuperior { background: #0f2516; }
+.dark .avatar { background: #4a7154; }
+
+/* Inicio: "Hoy" como tarjeta principal */
+.hoy-card { display: flex; align-items: center; gap: .9rem; margin-top: 1rem; padding: 1rem; border-radius: 1.5rem; background: #386043; color: #fff7e6; border: 1px solid #386043; }
+.hoy-card .ic { display: flex; flex: none; align-items: center; justify-content: center; width: 3rem; height: 3rem; border-radius: 1rem; background: #4a7154; color: #fff7e6; }
+.hoy-card b { font-size: 1.05rem; font-weight: 700; color: #fffdf7; overflow-wrap: anywhere; }
+.hoy-card .sub-pend { margin-top: .15rem; color: #f8eed7; }
+.hoy-card:active { transform: scale(.99); }
+
+/* Tarjetas de tarea: ícono arriba y texto a todo el ancho (no se cortan palabras) */
+.boton-tarea { flex-direction: column; align-items: flex-start; gap: .7rem; padding: .9rem; min-height: 0; }
+.boton-tarea b { font-size: .95rem; }
+.boton-tarea small { font-size: .8rem; }
+.boton-tarea b, .boton-tarea small { hyphens: manual; overflow-wrap: break-word; word-break: normal; }
+.boton-tarea > span:last-child { width: 100%; }
+
+/* "Prueba diciendo": lista vertical, nada se corta ni se desliza */
+.etq-seccion { margin: 1.25rem .25rem .5rem; font-size: .75rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #4c6151; }
+.lista-prueba { display: flex; flex-direction: column; gap: .5rem; }
+.lista-prueba .chip { width: 100%; max-width: none; padding: .75rem 1rem; border-radius: 1rem; font-size: .9rem; font-weight: 500; white-space: normal; text-align: left; }
+.dark .etq-seccion { color: #e9dfca; }
+
+/* Captura (texto, cámara, micrófono) separada del menú flotante */
+#barraEscribir { background: #fff7e6; padding-bottom: .35rem; }
+#barraEscribir .chip-foto { margin-bottom: .1rem; }
+.caja-chat { padding: .35rem .35rem .35rem 1.15rem; box-shadow: none; }
+.dark #barraEscribir { background: #0f2516; }
+
+/* Pestañas Pagos / Fondos / Listas: píldora suave; la activa sube a tarjeta */
+.pestanas { gap: .25rem; padding: .25rem; background: #f8eed7; border: 1px solid #e9dfca; }
+.pestana { color: #4c6151; border: 1px solid transparent; }
+.pestana[aria-current="page"] { background: #fffdf7; color: #386043; border-color: #e9dfca; }
+html.dark .pestanas { background: rgba(255, 253, 247, .06); }
+html.dark .pestana[aria-current="page"] { background: #386043; color: #fffdf7; border-color: transparent; }
+/* El logo de la izquierda ya lleva al inicio: se quita el botón repetido de la derecha */
+#barraSuperior .aliada-boton { display: none; }
