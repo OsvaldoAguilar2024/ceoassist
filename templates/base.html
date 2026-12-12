@@ -216,6 +216,7 @@
     <input type="file" id="camLeer" accept="image/*" capture="environment" class="hidden">
     <input type="file" id="capLugar" accept="image/*" class="hidden">
 </div>
+{% endblock %}
 {# Menú inferior flotante (solo celular): píldora verde en el destino activo. Va dentro del armazón, no fixed, para no tapar contenido ni la barra de chat con letra grande. #}
 <div id="menuFlotante" class="lg:hidden">
   <nav aria-label="Secciones">
@@ -228,7 +229,6 @@
     {% endwith %}
   </nav>
 </div>
-{% endblock %}
 {% endblock %}
 
 {# Hoja inferior «Más» (celular). Va dentro del armazón con position:absolute (no fixed): en la app instalada del iPhone lo fixed se recorta. #}
