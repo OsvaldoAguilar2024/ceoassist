@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block titulo %}Empezar de cero{% endblock %}
+{% block barrainferior %}{% endblock %}
+{% block contenido %}
+<div class="max-w-lg tarjeta">
+  <h1 class="text-xl font-bold">Empezar de cero</h1>
+  {% if paso == 1 %}
+  <p class="mt-2 text-base">Vas a borrar todo lo que has guardado en MiAliada. <b>Esto no se puede deshacer.</b></p>
+  {% if datos %}
+  <p class="mt-3 text-sm font-semibold">Se borrará:</p>
+  <ul class="mt-1 text-base">{% for nombre, n in datos %}<li>• {{ n }} {{ nombre }}</li>{% endfor %}</ul>
+  {% else %}
+  <p class="mt-3 text-sm">Todavía no tienes nada guardado, así que no hay nada que borrar.</p>
+  {% endif %}
+  <p class="mt-3 text-sm font-semibold">Se queda igual:</p>
+  <p class="text-base">Tu cuenta, tu correo y contraseña, y tus ajustes (moneda, zona horaria, cómo te digo y los avisos del celular).</p>
+  <p class="mt-3 text-sm text-gray-500">Si quieres, antes <a class="underline" href="{% url 'exportar' %}">descarga una copia de tus datos</a>.</p>
+  <form method="post" class="flex flex-wrap gap-2 mt-4">{% csrf_token %}<input type="hidden" name="paso" value="1">
+    <button class="boton-peligro">Sí, quiero continuar</button> <a href="{% url 'ajustes' %}" class="boton">No, volver a Ajustes</a>
+  </form>
+  {% else %}
+  <p class="mt-2 text-base">Último paso. Para estar seguros de que eres tú y no fue un toque por error, escribe la palabra y tu contraseña.</p>
+  {% if error %}<p class="p-3 mt-3 text-sm font-semibold rounded-xl bg-dorado-suave" role="alert">{{ error }}</p>{% endif %}
+  <form method="post" class="mt-4 space-y-3">{% csrf_token %}<input type="hidden" name="paso" value="2">
+    <label class="block text-base">Escribe <b>BORRAR</b><input name="confirmo" class="mt-1 bg-gray-50 border border-gray-300 text-base rounded-lg block w-full p-2.5" autocomplete="off" autocapitalize="characters"></label>
+    <label class="block text-base">Tu contraseña<input type="password" name="clave" class="mt-1 bg-gray-50 border border-gray-300 text-base rounded-lg block w-full p-2.5" autocomplete="current-password"></label>
+    <div class="flex flex-wrap gap-2"><button class="boton-peligro">Borrar todos mis datos</button> <a href="{% url 'ajustes' %}" class="boton">Cancelar</a></div>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

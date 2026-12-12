@@ -57,6 +57,7 @@ app = [
     path('ajustes/calendarios/<int:pk>/sincronizar', views_calendarios.sincronizar, name='calendario_sincronizar'),
     path('ajustes/calendarios/<int:pk>/quitar', views_calendarios.quitar, name='calendario_quitar'),
     path('ajustes/exportar', views.exportar, name='exportar'),
+    path('ajustes/empezar-de-cero', views.empezar_de_cero, name='empezar_de_cero'),
     path('ajustes/borrar-cuenta', views.borrar_cuenta, name='borrar_cuenta'),
     path('equipo/', views.equipo, name='equipo'),
     path('privacidad/', views.privacidad, name='privacidad'),
