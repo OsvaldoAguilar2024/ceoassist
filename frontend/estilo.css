@@ -531,3 +531,27 @@ label { font-weight: 600; color: #0f2516; }
 .boton, .boton-claro, .boton-peligro { min-height: 2.9rem; }
 /* Acceso (entrar, crear cuenta, privacidad) */
 body.simple, body:not(.armazon) { background: #fff7e6; }
+
+/* =====================================================================================================
+   Modo oscuro: contraste de texto (12 dic 2026). Mínimo 4.5:1 sobre el verde #0f2516 con solo la paleta.
+   Antes los textos secundarios (plata/gris/verde grisáceo #4c6151) quedaban en ~2.4:1 y el texto de ejemplo en ~1.7:1.
+   Las clases que ya traen su variante dark: no se tocan.
+   ===================================================================================================== */
+.dark {
+    --color-plata-400: #e9dfca;
+    --color-plata-500: #e9dfca;
+    --color-plata-600: #e9dfca;
+    color-scheme: dark;
+}
+.dark ::placeholder { color: #e9dfca; opacity: .85; }
+.dark [class*="text-gray-"]:not([class*="dark:text-"]):not([class*="bg-"]):not(.plata-degradado),
+.dark [class*="text-plata-"]:not([class*="dark:text-"]):not([class*="bg-"]):not(.plata-degradado),
+.dark [class*="text-primary-8"]:not([class*="dark:text-"]):not([class*="bg-"]):not(.plata-degradado),
+.dark [class*="text-primary-9"]:not([class*="dark:text-"]):not([class*="bg-"]):not(.plata-degradado) { color: #f8eed7; }
+/* Enlaces y acentos verdes: en oscuro van en dorado suave (el verde medio no alcanza contraste sobre el fondo) */
+.dark [class*="text-primary-3"], .dark [class*="text-primary-4"], .dark [class*="text-primary-5"], .dark [class*="text-primary-7"] { color: #f5d389; }
+.dark .text-primary-900\/80 { color: #e9dfca; }
+.dark .etq-seccion, .dark .texto-suave { color: #e9dfca; }
+/* Insignias claras (bg-primary-100/200, degradado plata): en oscuro, fondo translúcido con letra crema */
+.dark [class*="bg-primary-100"], .dark [class*="bg-primary-200"] { background-color: rgba(255, 253, 247, .12); color: #f8eed7; }
+.dark .plata-degradado { color: #0f2516; }
