@@ -531,3 +531,46 @@ label { font-weight: 600; color: #0f2516; }
 .boton, .boton-claro, .boton-peligro { min-height: 2.9rem; }
 /* Acceso (entrar, crear cuenta, privacidad) */
 body.simple, body:not(.armazon) { background: #fff7e6; }
+
+/* ===== Hoja inferior «Más» (celular) ===== */
+/* Absoluta dentro del armazón (body es fixed en Safari y de 100vh en la app instalada): nada de fixed/dvh, que el iPhone recorta. */
+.hoja-mas { position: absolute; inset: 0; z-index: 70; overflow: hidden; pointer-events: none; }
+body:not(.armazon) .hoja-mas { position: fixed; }
+.hoja-mas[hidden] { display: none; }
+.hoja-mas.abierta { pointer-events: auto; }
+.hoja-fondo { position: absolute; inset: 0; background: rgba(15, 37, 22, .45); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); opacity: 0; transition: opacity .25s ease; }
+.hoja-mas.abierta .hoja-fondo { opacity: 1; }
+.hoja-panel { position: absolute; left: 0; right: 0; bottom: 0; max-width: 32rem; margin: 0 auto; max-height: 88%; display: flex; flex-direction: column; background: #fff7e6; border: 1px solid #e9dfca; border-bottom: 0; border-radius: 24px 24px 0 0; transform: translateY(100%); transition: transform .28s cubic-bezier(.2, .8, .2, 1); outline: 0; touch-action: pan-y; }
+.hoja-mas.abierta .hoja-panel { transform: translateY(0); }
+@media (prefers-reduced-motion: reduce) { .hoja-panel, .hoja-fondo { transition: none; } }
+.hoja-asa { display: flex; justify-content: center; padding: .7rem 0 .2rem; flex: none; }
+.hoja-asa span { width: 2.5rem; height: .3rem; border-radius: 9999px; background: #4c6151; opacity: .45; }
+.hoja-cab { display: flex; align-items: center; justify-content: space-between; padding: .1rem 1rem .4rem 1.25rem; flex: none; }
+.hoja-cab h2 { margin: 0; font-size: 1.1rem; font-weight: 700; color: #0f2516; }
+.hoja-x { display: inline-flex; align-items: center; justify-content: center; width: 2.75rem; height: 2.75rem; border-radius: 9999px; color: #4c6151; background: transparent; border: 0; cursor: pointer; }
+.hoja-x:hover { background: #f8eed7; }
+.hoja-cuerpo { overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: .25rem 1rem calc(1rem + max(0px, calc(env(safe-area-inset-bottom, 0px) - 16px))); }
+.hoja-grilla { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.5rem), 1fr)); gap: .6rem; }
+.hoja-item { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .4rem; min-height: 5.25rem; padding: .8rem .4rem; text-align: center; font-size: .85rem; font-weight: 600; line-height: 1.2; color: #0f2516; background: #fffdf7; border: 1px solid #e9dfca; border-radius: 1.1rem; text-decoration: none; }
+.hoja-item svg { color: #386043; flex: none; }
+.hoja-item.activo { background: #386043; border-color: #386043; color: #fffdf7; }
+.hoja-item.activo svg { color: #fffdf7; }
+.hoja-item:focus-visible, .hoja-x:focus-visible { outline: 3px solid #f4b400; outline-offset: 2px; }
+.hoja-lista { display: flex; flex-direction: column; gap: .5rem; margin-top: .8rem; padding-top: .8rem; border-top: 1px solid #e9dfca; }
+.hoja-lista .hoja-item { flex-direction: row; justify-content: flex-start; gap: .75rem; min-height: 3.25rem; padding: .6rem 1rem; text-align: left; font-size: 1rem; }
+.hoja-frase { margin-top: .9rem; padding: .9rem 1rem; border-radius: 1.1rem; background: #f8eed7; border: 1px solid #e9dfca; color: #4c6151; font-size: .9rem; line-height: 1.35; }
+.hoja-frase b { color: #0f2516; }
+/* Letra grande: una o dos columnas; enorme: una */
+html.texto-grande .hoja-grilla { grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); }
+html.texto-enorme .hoja-grilla { grid-template-columns: 1fr; }
+html.texto-enorme .hoja-item { flex-direction: row; justify-content: flex-start; gap: .75rem; text-align: left; min-height: 3.5rem; }
+/* Modo oscuro (contraste AA: textos #fffdf7/#e9dfca sobre #0f2516/#17301f) */
+.dark .hoja-panel { background: #0f2516; border-color: rgba(233, 223, 202, .22); }
+.dark .hoja-cab h2 { color: #fffdf7; }
+.dark .hoja-asa span { background: #e9dfca; }
+.dark .hoja-x { color: #e9dfca; } .dark .hoja-x:hover { background: rgba(255, 253, 247, .08); }
+.dark .hoja-item { background: #17301f; border-color: rgba(233, 223, 202, .22); color: #fffdf7; }
+.dark .hoja-item svg { color: #f5d389; }
+.dark .hoja-item.activo { background: #4a7154; border-color: #4a7154; color: #fffdf7; } .dark .hoja-item.activo svg { color: #fffdf7; }
+.dark .hoja-lista { border-top-color: rgba(233, 223, 202, .22); }
+.dark .hoja-frase { background: #17301f; border-color: rgba(233, 223, 202, .22); color: #e9dfca; } .dark .hoja-frase b { color: #fffdf7; }

@@ -1,27 +1,68 @@
 // CEO Assistant: la pantalla de "Mi asistente". Voz (copiada de voz.js de AcompañApp), borrador "Esto entendí",
 // marcar hecho y activar avisos (Web Push).
 'use strict';
-// Menú lateral, menú de la cuenta y ventanas (antes con flowbite.min.js, 136 KB; ahora estas pocas líneas).
+// Menú de la cuenta y ventanas (antes con flowbite.min.js, 136 KB; ahora estas pocas líneas).
 (function () {
   const fondo = document.createElement('div');
   fondo.className = 'fixed inset-0 z-30 hidden bg-gray-900/50 lg:hidden';
   document.body.appendChild(fondo);
-  const cajon = (abrir) => {
-    const s = document.getElementById('sidebar'); if (!s) return;
-    s.classList.toggle('-translate-x-full', !abrir); fondo.classList.toggle('hidden', !abrir);
-  };
   const cerrarVentanas = () => document.querySelectorAll('[data-modal-hide]').forEach((b) => { const m = document.getElementById(b.dataset.modalHide); if (m && !m.classList.contains('hidden')) b.click(); });
-  fondo.addEventListener('click', () => { cajon(false); cerrarVentanas(); });
+  fondo.addEventListener('click', () => { cerrarVentanas(); });
   document.addEventListener('click', (e) => {
-    const t = e.target.closest('[data-drawer-toggle]');
-    if (t) { const s = document.getElementById(t.dataset.drawerToggle); cajon(s && s.classList.contains('-translate-x-full')); return; }
     const d = e.target.closest('[data-dropdown-toggle]');
     document.querySelectorAll('[data-desplegado]').forEach((m) => { if (!d || m.id !== d.dataset.dropdownToggle) { m.classList.add('hidden'); m.removeAttribute('data-desplegado'); } });
     if (d) { const m = document.getElementById(d.dataset.dropdownToggle); if (m) { const ver = m.classList.toggle('hidden'); if (!ver) m.setAttribute('data-desplegado', ''); else m.removeAttribute('data-desplegado'); } return; }
     const v = e.target.closest('[data-modal-toggle],[data-modal-hide]');
     if (v) { const m = document.getElementById(v.dataset.modalToggle || v.dataset.modalHide); if (m) { const abrir = !!v.dataset.modalToggle && m.classList.contains('hidden'); m.classList.toggle('hidden', !abrir); m.classList.toggle('flex', abrir); fondo.classList.toggle('hidden', !abrir); fondo.classList.remove('lg:hidden'); if (!abrir) fondo.classList.add('lg:hidden'); } }
   });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { cajon(false); cerrarVentanas(); } });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { cerrarVentanas(); } });
+})();
+// Hoja inferior «Más» (celular): sube desde abajo sobre un fondo oscuro. Se cierra con el fondo, Escape, la X o deslizando hacia abajo.
+(function () {
+  const hoja = document.getElementById('hojaMas'); if (!hoja) return;
+  const panel = hoja.querySelector('.hoja-panel');
+  const quieto = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let abre = null, cerrando = 0;
+  const foco = () => Array.from(panel.querySelectorAll('a[href],button:not([disabled])')).filter((x) => x.offsetParent !== null);
+  const marcar = (v) => document.querySelectorAll('[data-hoja-abrir]').forEach((b) => b.setAttribute('aria-expanded', v ? 'true' : 'false'));
+  function abrir(origen) {
+    if (!hoja.hidden && hoja.classList.contains('abierta')) return;
+    clearTimeout(cerrando); abre = origen || document.activeElement;
+    hoja.hidden = false; panel.style.transform = ''; hoja.style.setProperty('--arrastre', '0');
+    void hoja.offsetHeight; hoja.classList.add('abierta'); marcar(true);
+    const a = panel.querySelector('.activo') || panel.querySelector('a'); (a || panel).focus({ preventScroll: true });
+  }
+  function cerrar(devolver) {
+    if (hoja.hidden) return;
+    hoja.classList.remove('abierta'); panel.style.transform = ''; marcar(false);
+    cerrando = setTimeout(() => { hoja.hidden = true; }, quieto ? 0 : 280);
+    if (devolver !== false && abre && abre.focus) abre.focus({ preventScroll: true });
+  }
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-hoja-abrir]'); if (b) { e.preventDefault(); abrir(b); return; }
+    if (e.target.closest('[data-hoja-cerrar]')) cerrar(); else if (e.target.closest('.hoja-item')) cerrar(false);
+  });
+  document.addEventListener('keydown', (e) => {
+    if (hoja.hidden) return;
+    if (e.key === 'Escape') { e.stopPropagation(); cerrar(); return; }
+    if (e.key !== 'Tab') return;
+    const f = foco(); if (!f.length) return;
+    const i = f.indexOf(document.activeElement);
+    if (e.shiftKey && (i <= 0)) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && (i === f.length - 1 || i < 0)) { e.preventDefault(); f[0].focus(); }
+  }, true);
+  // Deslizar hacia abajo: desde el asa/cabecera siempre; desde el contenido solo si ya está arriba del todo.
+  let y0 = null, dy = 0, desde = null;
+  panel.addEventListener('touchstart', (e) => { desde = e.target.closest('.hoja-asa,.hoja-cab') ? 'asa' : 'cuerpo'; y0 = e.touches[0].clientY; dy = 0; panel.style.transition = 'none'; }, { passive: true });
+  panel.addEventListener('touchmove', (e) => {
+    if (y0 === null) return; dy = e.touches[0].clientY - y0;
+    const cuerpo = panel.querySelector('.hoja-cuerpo');
+    if (dy <= 0 || (desde === 'cuerpo' && cuerpo.scrollTop > 0)) { dy = 0; panel.style.transform = ''; return; }
+    panel.style.transform = 'translateY(' + dy + 'px)'; if (e.cancelable) e.preventDefault();
+  }, { passive: false });
+  const soltar = () => { if (y0 === null) return; panel.style.transition = ''; const fin = dy > Math.min(120, panel.offsetHeight / 3); y0 = null; if (fin) cerrar(); else panel.style.transform = ''; dy = 0; };
+  panel.addEventListener('touchend', soltar); panel.addEventListener('touchcancel', soltar);
+  // Si la pantalla pasa a escritorio con la hoja abierta, se cierra.
+  if (window.matchMedia) matchMedia('(min-width: 1024px)').addEventListener('change', (m) => { if (m.matches) { hoja.hidden = true; hoja.classList.remove('abierta'); marcar(false); } });
 })();
 (function () {
   const P = (window.CEO && window.CEO.prefijo) || '';
