@@ -7,6 +7,7 @@ from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required
+from django.db import transaction
 from django.db.models import Count, Q, Sum
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -17,7 +18,7 @@ from asistente.textos import MESES, fecha_texto, pesos
 
 from .agenda import agrupar_repetidos, como_json, hoy_y_proximos, ocurrencias, pendientes_sin_fecha, rango_dias
 from .forms import ContactoForm, ContactoRapidoForm, CosaForm, EnlaceForm, PerfilForm, RegistroForm, RegistroUsuarioForm
-from .models import Contacto, Correccion, Cosa, Enlace, Registro, zona
+from .models import Bolsillo, Calendario, Contacto, Correccion, Cosa, Enlace, Frase, Lista, ReglaConcepto, Registro, Viaje, zona
 
 EJEMPLOS = ['Recuérdame pagar la tarjeta el 25 por 1 millón', 'Reunión con el equipo el próximo lunes a las 9 am',
             'El cumpleaños de mi mamá es el 15 de febrero', '¿Qué tengo hoy?', 'Llamar a mi hermano el viernes',
@@ -364,6 +365,59 @@ def exportar(request):
     r = HttpResponse(json.dumps(datos, default=str, ensure_ascii=False, indent=2), content_type='application/json; charset=utf-8')
     r['Content-Disposition'] = 'attachment; filename="ceo-assistant-mis-datos.json"'
     return r
+
+
+def _cuenta_datos(u):
+    """Cuántas cosas guardó la persona, para decirle claro qué se va a borrar."""
+    return [(n, c) for n, c in [
+        ('tareas, citas, pagos, medicamentos y datos', u.registros.count()),
+        ('personas en Mi memoria', u.contactos.count()),
+        ('Bolsillos', u.bolsillos.count()),
+        ('listas', u.listas.count()),
+        ('viajes', u.viajes.count()),
+        ('calendarios conectados', u.calendarios.count()),
+        ('hallazgos guardados', u.enlaces.count()),
+        ('cosas "¿dónde dejé…?"', u.cosas.count()),
+    ] if c]
+
+
+def borrar_datos_de(u):
+    """Borra lo que la persona guardó y deja su cuenta, su inicio de sesión y sus ajustes básicos (moneda, zona horaria,
+    trato, avisos del celular, autorizaciones). Solo toca a ese usuario. No borra el registro de consumo de IA (LlamadaIA):
+    sirve para el tope diario y así "empezar de cero" no sirve para saltárselo."""
+    with transaction.atomic():
+        Registro.objects.filter(usuario=u).delete()      # también sus avisos
+        Lista.objects.filter(usuario=u).delete()         # también sus productos
+        Bolsillo.objects.filter(usuario=u).delete()
+        Viaje.objects.filter(usuario=u).delete()
+        Calendario.objects.filter(usuario=u).delete()
+        Contacto.objects.filter(usuario=u).delete()
+        Enlace.objects.filter(usuario=u).delete()
+        Cosa.objects.filter(usuario=u).delete()
+        ReglaConcepto.objects.filter(usuario=u).delete()
+        Frase.objects.filter(usuario=u).delete()
+        Correccion.objects.filter(usuario=u).delete()
+
+
+@login_required
+def empezar_de_cero(request):
+    """Dos pasos: 1) explicar qué se borra; 2) escribir BORRAR y la contraseña. Solo por POST y con CSRF."""
+    u = request.user
+    contexto = {'activo': 'ajustes', 'datos': _cuenta_datos(u), 'paso': 1}
+    if request.method == 'POST':
+        if request.POST.get('paso') == '1':
+            contexto['paso'] = 2
+        elif request.POST.get('paso') == '2':
+            contexto['paso'] = 2
+            if request.POST.get('confirmo', '').strip() != 'BORRAR':
+                contexto['error'] = 'Escribe la palabra BORRAR, en mayúsculas, tal cual.'
+            elif not u.check_password(request.POST.get('clave', '')):
+                contexto['error'] = 'La contraseña no es correcta.'
+            else:
+                borrar_datos_de(u)
+                messages.success(request, 'Listo, empezamos de cero. Tu cuenta sigue igual y todo lo que habías guardado se borró.')
+                return redirect('inicio')
+    return render(request, 'app/empezar_de_cero.html', contexto)
 
 
 @login_required
