@@ -180,7 +180,7 @@ def descubrimientos(request):
             messages.info(request, f'Lo guardé, pero {og["sitio"]} no deja ver el contenido sin iniciar sesión. Para tener el nombre y la dirección, '
                                    'toma una captura de pantalla y súbela con "Desde una captura".')
         else:
-            messages.success(request, 'Guardado en tus descubrimientos.')
+            messages.success(request, 'Guardado en tus hallazgos.')
         return redirect('descubrimientos')
     cat = request.GET.get('c', '')
     enlaces = u.enlaces.all()

@@ -1,9 +1,9 @@
 {% extends "base.html" %}
-{% block titulo %}Mis guardados{% endblock %}
+{% block titulo %}Mis hallazgos{% endblock %}
 {% block placeholder %}Pega un enlace…{% endblock %}
 {% block contenido %}
 <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-  <div><h1 class="text-2xl font-extrabold text-primary-900 dark:text-white">Mis guardados</h1><p class="text-sm text-gray-500">Restaurantes, lugares, viajes, Reels y enlaces para revisar con calma.</p></div>
+  <div><h1 class="text-2xl font-extrabold text-primary-900 dark:text-white">Mis hallazgos</h1><p class="text-sm text-gray-500">Restaurantes, lugares, viajes, Reels y enlaces para revisar con calma.</p></div>
   <div class="flex flex-wrap gap-2">
     <button type="button" class="boton" data-captura-lugar>{% include "_icono.html" with i="camara" c="w-4 h-4" %} Desde una captura</button>
     {% include "_agregar.html" with texto="Pegar enlace" atributos='data-modal-target="nuevoEnlace" data-modal-toggle="nuevoEnlace"' %}
