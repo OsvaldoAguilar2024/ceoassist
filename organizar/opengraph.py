@@ -1,4 +1,4 @@
-"""Mis descubrimientos: título, descripción, imagen y sitio de un enlace, leídos de OpenGraph (sin IA)."""
+"""Mis hallazgos: título, descripción, imagen y sitio de un enlace, leídos de OpenGraph (sin IA)."""
 import html
 import ipaddress
 import re
