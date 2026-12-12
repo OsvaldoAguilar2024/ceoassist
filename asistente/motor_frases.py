@@ -43,7 +43,7 @@ PISTA_FECHA = re.compile(r'\b(quincena|semana|mes|antes de|despues de|proxim\w*|
 
 # Nombre de una pantalla pegado al inicio ("Personas, ¿cuándo es mi próxima cita?"): no es parte de lo que se pide
 ETIQUETA_PANTALLA = re.compile(r'^\s*(?:mi |mis |el |la )?(?:personas|pendientes|tareas|pagos|citas|agenda|cumplea[ñn]os|bienestar|medicamentos|medicinas|'
-                               r'descubrimientos|memoria|inicio|asistente|ajustes|contactos)\s*[,:;\-–—]\s*(?=\S)', re.I)
+                               r'descubrimientos|hallazgos|memoria|inicio|asistente|ajustes|contactos)\s*[,:;\-–—]\s*(?=\S)', re.I)
 
 
 def quitar_etiqueta(frase):

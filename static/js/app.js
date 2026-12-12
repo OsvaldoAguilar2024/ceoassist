@@ -205,7 +205,7 @@
       const datos = Object.fromEntries(new FormData(e.target).entries());
       try {
         const r = await post('/api/lugar/guardar', datos);
-        pintarLugar(`<div class="p-5"><p class="font-medium">Listo, guardé ${esc(r.titulo)} en tus descubrimientos${r.registro ? ' y te lo recuerdo ese día' : ''}.</p><a class="inline-block mt-3 boton-claro" href="${P}/descubrimientos/">Ver descubrimientos</a></div>`);
+        pintarLugar(`<div class="p-5"><p class="font-medium">Listo, guardé ${esc(r.titulo)} en tus hallazgos${r.registro ? ' y te lo recuerdo ese día' : ''}.</p><a class="inline-block mt-3 boton-claro" href="${P}/descubrimientos/">Ver hallazgos</a></div>`);
       } catch (err) { alerta(err.message); }
     };
   }
@@ -390,7 +390,7 @@
     resultado.querySelector('[data-cerrar]').onclick = () => { resultado.classList.add('hidden'); campo.value = ''; };
   }
 
-  const TIPOS = [['cita', 'Cita'], ['tarea', 'Tarea'], ['pago', 'Pago'], ['cumpleanos', 'Cumpleaños'], ['medicamento', 'Medicamento'], ['dato', 'Dato para recordar'], ['enlace', 'Descubrimiento (enlace)'], ['contacto', 'Contacto rápido']];
+  const TIPOS = [['cita', 'Cita'], ['tarea', 'Tarea'], ['pago', 'Pago'], ['cumpleanos', 'Cumpleaños'], ['medicamento', 'Medicamento'], ['dato', 'Dato para recordar'], ['enlace', 'Hallazgo (enlace)'], ['contacto', 'Contacto rápido']];
   const REPETIR = [['', 'No se repite'], ['FREQ=DAILY', 'Todos los días'], ['FREQ=WEEKLY', 'Cada semana'], ['FREQ=WEEKLY;INTERVAL=2', 'Cada quince días'], ['FREQ=MONTHLY', 'Cada mes'], ['FREQ=YEARLY', 'Cada año']];
   const AVISOS = [[0, 'A la hora'], [15, '15 min antes'], [30, '30 min antes'], [60, '1 hora antes'], [120, '2 horas antes'], [1440, '1 día antes'], [2880, '2 días antes'], [10080, '1 semana antes']];
   const ETIQUETA = { cita: 'bg-primary-100 text-primary-800', pago: 'bg-amber-100 text-amber-800', cumpleanos: 'bg-pink-100 text-pink-800', medicamento: 'bg-emerald-100 text-emerald-800', tarea: 'bg-plata-200 text-gray-800', dato: 'bg-plata-200 text-gray-800', enlace: 'bg-primary-100 text-primary-800', contacto: 'bg-amber-100 text-amber-900' };

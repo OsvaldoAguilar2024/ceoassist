@@ -256,7 +256,7 @@ def _enlaces(usuario, t, ahora):
         desde = ahora - timedelta(days=14 if 'pasada' in t else 7)
     elif re.search(r'\b(mes pasado|este mes)\b', t):
         desde = ahora - timedelta(days=31 if 'este' in t else 62)
-    palabras = [w for w in _palabras(t) if w not in ('enlaces', 'enlace', 'descubrimientos', 'descubrimiento', 'guarde', 'guardado', 'guardados', 'semana', 'pasada', 'mes', 'ultima', 'links', 'link', 'sobre')]
+    palabras = [w for w in _palabras(t) if w not in ('enlaces', 'enlace', 'descubrimientos', 'descubrimiento', 'hallazgos', 'hallazgo', 'guarde', 'guardado', 'guardados', 'semana', 'pasada', 'mes', 'ultima', 'links', 'link', 'sobre')]
     if desde:
         from django.utils import timezone as tz
         qs = qs.filter(creado__gte=desde if tz.is_aware(desde) else tz.make_aware(desde))
@@ -346,7 +346,7 @@ def responder(usuario, frase, ahora):
             return {'accion': 'consultar', 'respuesta': datos[0].titulo + (f'. {datos[0].nota}' if datos[0].nota else '.'), 'items': []}
         return {'accion': 'consultar', 'respuesta': f'No tengo guardado dónde está eso. Cuando lo guardes, dime por ejemplo "las llaves del carro están en el cajón".', 'items': []}
 
-    if re.search(r'\b(enlaces?|descubrimientos?|links?)\b', t):
+    if re.search(r'\b(enlaces?|descubrimientos?|hallazgos?|links?)\b', t):
         return _enlaces(usuario, t, ahora)
 
     # «¿Cuánto gasté ayer en restaurantes?»: gastos ya hechos, sumados en código y en lista (no las citas de la agenda)
