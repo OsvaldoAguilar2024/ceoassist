@@ -88,7 +88,7 @@
   <div class="px-3 py-2.5 lg:px-5 lg:pl-3">
     <div class="flex items-center justify-between">
       <div class="flex items-center justify-start min-w-0">
-        <button id="hamburguesa" data-drawer-target="sidebar" data-drawer-toggle="sidebar" aria-controls="sidebar" type="button" class="p-2 text-gray-600 rounded-lg cursor-pointer lg:hidden hover:bg-plata-100 focus:ring-2 focus:ring-plata-200 dark:text-gray-400 dark:hover:bg-gray-700">
+        <button id="hamburguesa" data-hoja-abrir aria-haspopup="dialog" aria-controls="hojaMas" aria-expanded="false" type="button" class="p-2 text-gray-600 rounded-lg cursor-pointer lg:hidden hover:bg-plata-100 focus:ring-2 focus:ring-plata-200 dark:text-gray-400 dark:hover:bg-gray-700">
           <span class="sr-only">Abrir menú</span>{% include "_icono.html" with i="menu" c="w-6 h-6" %}
         </button>
         {% block marca %}<a href="{% url 'inicio' %}" class="flex items-center min-w-0 ml-2">
@@ -121,7 +121,7 @@
 </nav>
 
 <div id="cuerpoApp" class="flex overflow-hidden">
-  <aside id="sidebar" class="fixed top-0 left-0 z-40 w-64 h-screen pt-[60px] transition-transform -translate-x-full lg:translate-x-0" aria-label="Menú">
+  <aside id="sidebar" class="fixed top-0 left-0 z-40 w-64 h-screen pt-[60px] max-lg:hidden" aria-label="Menú">
     <div class="h-full flex flex-col marino-degradado border-r border-plata-200 dark:border-gray-700">
       <div class="flex-1 px-3 pt-5 pb-4 overflow-y-auto">
         <p class="px-2 mb-2 text-[0.7rem] font-semibold tracking-[0.2em] text-plata-400 uppercase">Tu asistente</p>
@@ -224,12 +224,40 @@
     <a href="{% url 'agenda' %}" {% if a == 'agenda' %}class="activo" aria-current="page"{% endif %}>{% include "_icono.html" with i="calendario" c="w-6 h-6" %}<span class="etq-nav">Tiempo</span></a>
     <a href="{% url 'tareas' %}" {% if a == 'tareas' %}class="activo" aria-current="page"{% endif %}>{% include "_icono.html" with i="check" c="w-6 h-6" %}<span class="etq-nav">Pendientes</span></a>
     <a href="{% url 'pagos' %}" {% if a == 'pagos' %}class="activo" aria-current="page"{% endif %}>{% include "_icono.html" with i="billete" c="w-6 h-6" %}<span class="etq-nav">Finanzas</span></a>
-    <button type="button" data-drawer-target="sidebar" data-drawer-toggle="sidebar" aria-controls="sidebar" {% if a != 'inicio' and a != 'agenda' and a != 'tareas' and a != 'pagos' %}class="activo"{% endif %}>{% include "_icono.html" with i="menu" c="w-6 h-6" %}<span class="etq-nav">Más</span></button>
+    <button type="button" data-hoja-abrir aria-haspopup="dialog" aria-controls="hojaMas" aria-expanded="false" {% if a != 'inicio' and a != 'agenda' and a != 'tareas' and a != 'pagos' %}class="activo"{% endif %}>{% include "_icono.html" with i="menu" c="w-6 h-6" %}<span class="etq-nav">Más</span></button>
     {% endwith %}
   </nav>
 </div>
 {% endblock %}
 {% endblock %}
+
+{# Hoja inferior «Más» (celular). Va dentro del armazón con position:absolute (no fixed): en la app instalada del iPhone lo fixed se recorta. #}
+<div id="hojaMas" class="hoja-mas lg:hidden" hidden>
+  <div class="hoja-fondo" data-hoja-cerrar></div>
+  <div class="hoja-panel" role="dialog" aria-modal="true" aria-labelledby="hojaTitulo" tabindex="-1">
+    <div class="hoja-asa" aria-hidden="true"><span></span></div>
+    <div class="hoja-cab">
+      <h2 id="hojaTitulo">Más</h2>
+      <button type="button" class="hoja-x" data-hoja-cerrar aria-label="Cerrar">{% include "_icono.html" with i="cerrar" c="w-5 h-5" %}</button>
+    </div>
+    <div class="hoja-cuerpo">
+      {% with a=activo %}
+      <nav aria-label="Tu vida y contexto" class="hoja-grilla">
+        <a href="{% url 'viajes' %}" class="hoja-item{% if a == 'viajes' %} activo{% endif %}"{% if a == 'viajes' %} aria-current="page"{% endif %}>{% include "_icono.html" with i="avion" c="w-6 h-6" %}<span>Mis viajes</span></a>
+        <a href="{% url 'cumpleanos' %}" class="hoja-item{% if a == 'cumpleanos' %} activo{% endif %}"{% if a == 'cumpleanos' %} aria-current="page"{% endif %}>{% include "_icono.html" with i="regalo" c="w-6 h-6" %}<span>Cumpleaños</span></a>
+        <a href="{% url 'bienestar' %}" class="hoja-item{% if a == 'bienestar' %} activo{% endif %}"{% if a == 'bienestar' %} aria-current="page"{% endif %}>{% include "_icono.html" with i="pastilla" c="w-6 h-6" %}<span>Mi bienestar</span></a>
+        <a href="{% url 'descubrimientos' %}" class="hoja-item{% if a == 'descubrimientos' %} activo{% endif %}"{% if a == 'descubrimientos' %} aria-current="page"{% endif %}>{% include "_icono.html" with i="estrella" c="w-6 h-6" %}<span>Mis descubrimientos</span></a>
+        <a href="{% url 'memoria' %}" class="hoja-item{% if a == 'memoria' %} activo{% endif %}"{% if a == 'memoria' %} aria-current="page"{% endif %}>{% include "_icono.html" with i="memoria" c="w-6 h-6" %}<span>Mi memoria</span></a>
+      </nav>
+      <nav aria-label="Cuenta" class="hoja-lista">
+        <a href="{% url 'ajustes' %}" class="hoja-item{% if a == 'ajustes' %} activo{% endif %}"{% if a == 'ajustes' %} aria-current="page"{% endif %}>{% include "_icono.html" with i="ajustes" c="w-6 h-6" %}<span>Ajustes</span></a>
+        {% if user.is_staff %}<a href="{% url 'equipo' %}" class="hoja-item{% if a == 'equipo' %} activo{% endif %}"{% if a == 'equipo' %} aria-current="page"{% endif %}>{% include "_icono.html" with i="grafica" c="w-6 h-6" %}<span>Equipo</span></a>{% endif %}
+      </nav>
+      {% endwith %}
+      <div class="hoja-frase"><b>Tú eres la CEO.</b> Yo lo recuerdo y te ayudo a organizarlo.</div>
+    </div>
+  </div>
+</div>
 <script src="{% static 'js/app.js' %}?v={{ VERSION }}"></script>
 {% block scripts %}{% endblock %}
 </body>
