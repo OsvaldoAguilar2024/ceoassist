@@ -187,7 +187,7 @@ class Aviso(models.Model):
 
 
 class Enlace(models.Model):
-    """Mis descubrimientos: restaurantes, Reels, viajes, eventos. Título, imagen y sitio se leen de OpenGraph."""
+    """Mis guardados: restaurantes, Reels, viajes, eventos. Título, imagen y sitio se leen de OpenGraph."""
     CATEGORIAS = [('restaurante', 'Restaurante'), ('viaje', 'Viaje o lugar'), ('evento', 'Evento'), ('video', 'Video o Reel'),
                   ('compra', 'Compra'), ('leer', 'Para leer'), ('otro', 'Otro')]
     usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='enlaces')
