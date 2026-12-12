@@ -494,3 +494,21 @@ class RepetidosEnUnaLinea(TestCase):
         Registro.objects.filter(pk=self.med.pk).update(tipo='tarea', titulo='Tomar agua')
         html = self.c.get('/ceoassist/tareas/').content.decode()
         self.assertEqual(html.count('Tomar agua'), 1)
+
+
+class MenuInferiorEnTodasTests(TestCase):
+    """Ajustes, Equipo y formularios llevan el menú flotante inferior (sin la barra de chat)."""
+
+    def setUp(self):
+        self.u = Usuario.objects.create_user('m@x.co', 'x12345678zz', is_staff=True)
+        self.c = Client(HTTP_HOST='localhost')
+        self.c.force_login(self.u)
+
+    def test_menu_sin_barra_de_chat(self):
+        for url in ['/ceoassist/ajustes', '/ceoassist/equipo', '/ceoassist/registro/nuevo']:
+            r = self.c.get(url, follow=True)
+            html = r.content.decode()
+            self.assertEqual(r.status_code, 200, url)
+            self.assertIn('id="menuFlotante"', html, url)
+            self.assertIn('id="hojaMas"', html, url)
+            self.assertNotIn('id="barraEscribir"', html, url)
