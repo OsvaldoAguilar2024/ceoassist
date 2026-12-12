@@ -510,3 +510,24 @@ html.dark .pestanas { background: rgba(255, 253, 247, .06); }
 html.dark .pestana[aria-current="page"] { background: #386043; color: #fffdf7; border-color: transparent; }
 /* El logo de la izquierda ya lleva al inicio: se quita el botón repetido de la derecha */
 #barraSuperior .aliada-boton { display: none; }
+
+/* Estados de pago (solo paleta, siempre con texto): Pagado = verde suave, Pendiente = dorado suave, Vencido = dorado fuerte con borde */
+.etiqueta { padding: .2rem .65rem; font-weight: 600; }
+.est-pagado { background: #e9dfca; color: #386043; }
+.est-pendiente { background: #f8eed7; color: #0f2516; border: 1px solid #f5d389; }
+.est-vencido { background: #f5d389; color: #0f2516; border: 1px solid #f4b400; }
+.aviso-vencido { display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin-bottom: 1rem; padding: .8rem 1rem; border-radius: 1rem; background: #f5d389; border: 1px solid #f4b400; color: #0f2516; font-weight: 600; }
+.aviso-vencido b { text-decoration: underline; text-underline-offset: 2px; flex: none; }
+/* Listas y filas de finanzas: separadores finos, montos a la derecha */
+.barra { height: .6rem; }
+.tarjeta { border-radius: 1.5rem; }
+
+/* Formularios (todas las pantallas): campos redondeados, borde arena 1px, fáciles de tocar */
+input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]), select, textarea {
+    border: 1px solid #e9dfca; border-radius: 1rem; min-height: 3rem; padding: .65rem .9rem; font-size: 1rem; color: #0f2516; box-shadow: none; }
+input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):focus, select:focus, textarea:focus { border-color: #386043; outline: 0; box-shadow: 0 0 0 3px rgba(56, 96, 67, .18); }
+label { font-weight: 600; color: #0f2516; }
+.dark label { color: #f8eed7; }
+.boton, .boton-claro, .boton-peligro { min-height: 2.9rem; }
+/* Acceso (entrar, crear cuenta, privacidad) */
+body.simple, body:not(.armazon) { background: #fff7e6; }

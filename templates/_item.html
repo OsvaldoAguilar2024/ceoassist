@@ -18,8 +18,9 @@
       <select name="concepto" class="chip-concepto" aria-label="Concepto del gasto: toca para cambiarlo" onchange="this.form.submit()">{% for k, n in conceptos %}<option value="{{ k }}" {% if k == x.concepto %}selected{% endif %}>{{ n }}</option>{% endfor %}</select></form>{% endif %}
   </div>
   <div class="text-right shrink-0">
-    {% if x.monto_texto %}<p class="text-sm font-semibold text-primary-900 dark:text-white">{{ x.monto_texto }}</p>{% endif %}
-    <span class="etiqueta {% if x.tipo == 'pago' %}bg-amber-100 text-amber-800{% elif x.tipo == 'cita' %}bg-primary-100 text-primary-800{% elif x.tipo == 'cumpleanos' %}bg-pink-100 text-pink-800{% elif x.tipo == 'medicamento' %}bg-emerald-100 text-emerald-800{% else %}bg-plata-200 text-gray-700{% endif %}">{% if x.tipo == 'pago' %}{% if x.hecho %}Pagado{% else %}Por pagar{% endif %}{% else %}{{ x.tipo_nombre }}{% endif %}</span>
-    {% if x.vencido %}<p class="mt-1 text-[0.7rem] font-medium text-red-600">Vencido</p>{% endif %}
+    {% if x.monto_texto %}<p class="monto text-sm font-bold text-primary-900 dark:text-white">{{ x.monto_texto }}</p>{% endif %}
+    {% if x.tipo == 'pago' %}<span class="etiqueta {% if x.hecho %}est-pagado{% elif x.vencido %}est-vencido{% else %}est-pendiente{% endif %}">{% if x.hecho %}Pagado{% elif x.vencido %}Vencido{% else %}Pendiente{% endif %}</span>
+    {% else %}<span class="etiqueta {% if x.tipo == 'cita' %}bg-primary-100 text-primary-800{% elif x.tipo == 'cumpleanos' %}bg-pink-100 text-pink-800{% elif x.tipo == 'medicamento' %}bg-emerald-100 text-emerald-800{% else %}bg-plata-200 text-gray-700{% endif %}">{{ x.tipo_nombre }}</span>
+    {% if x.vencido %}<p class="mt-1 text-[0.7rem] font-medium text-red-600">Vencido</p>{% endif %}{% endif %}
   </div>
 </li>
