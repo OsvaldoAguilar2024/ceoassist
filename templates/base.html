@@ -153,8 +153,8 @@
   <div id="main-content" class="relative w-full lg:ml-64">
     <main class="px-4 pt-5 pb-10 lg:pb-8 mx-auto max-w-7xl">
       {% if messages %}
-      <div class="mb-4 space-y-2">{% for m in messages %}
-        <div class="flex items-center p-4 text-sm rounded-lg {% if m.tags == 'error' %}text-red-800 bg-dorado-suave border border-dorado dark:bg-gray-800 dark:text-red-400{% else %}text-primary-900 bg-primary-50 dark:bg-gray-800 dark:text-primary-200{% endif %}" role="alert">{{ m }}</div>
+      <div class="mb-4 space-y-2">{% for m in messages %}{% if 'deshacer' in m.tags %}<span hidden data-aviso-deshacer="{{ m }}" data-url="{{ PREFIJO }}/api/registro/restaurar"></span>{% else %}
+        <div class="flex items-center p-4 text-sm rounded-lg {% if m.tags == 'error' %}text-red-800 bg-dorado-suave border border-dorado dark:bg-gray-800 dark:text-red-400{% else %}text-primary-900 bg-primary-50 dark:bg-gray-800 dark:text-primary-200{% endif %}" role="alert">{{ m }}</div>{% endif %}
       {% endfor %}</div>
       {% endif %}
       {# Chat: burbuja tuya + respuesta de la asistente, en cualquier pantalla que tenga la caja de abajo #}
@@ -165,6 +165,10 @@
       <div id="vistaInicio">{% block contenido %}{% endblock %}</div>
     </main>
   </div>
+  {# Botón flotante «+» (solo celular): crea lo propio de cada pantalla; el mismo destino que el botón verde de su encabezado. #}
+  {% block fab %}{% if activo == 'tareas' %}{% include "_fab.html" with tipo="tarea" etiqueta="Nueva tarea" %}{% elif activo == 'agenda' %}{% include "_fab.html" with tipo="cita" etiqueta="Nueva cita" %}{% elif activo == 'pagos' %}{% include "_fab.html" with tipo="pago" etiqueta="Nuevo pago" %}{% elif activo == 'bienestar' %}{% include "_fab.html" with tipo="medicamento" etiqueta="Nuevo medicamento" %}{% elif activo == 'cumpleanos' %}{% include "_fab.html" with tipo="cumpleanos" etiqueta="Nuevo cumpleaños" %}{% endif %}{% endblock %}
+  {# Aviso breve con «Deshacer»: lo llena app.js (ceoAviso). aria-live para que el lector de pantalla lo anuncie. #}
+  <div id="avisoSnack" role="status" aria-live="polite"></div>
 </div>
 
 {# Barra inferior en el celular #}

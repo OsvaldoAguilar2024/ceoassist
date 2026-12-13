@@ -22,7 +22,7 @@
     </div>
     {% include "_guardar.html" with extra="pt-2" cancelar=request.GET.volver|default:"javascript:history.back()" %}
   </form>
-  {% if borrar %}<form method="post" action="{{ borrar }}" class="mt-4" onsubmit="return confirm('¿Borrar? No se puede deshacer.')">{% csrf_token %}<button class="text-sm text-red-600 hover:underline">Borrar</button></form>{% endif %}
+  {% if borrar %}<form method="post" action="{{ borrar }}" class="mt-4" {% if not registro %}onsubmit="return confirm('¿Borrar? No se puede deshacer.')"{% endif %}>{% csrf_token %}<button class="text-sm text-red-600 hover:underline">Borrar</button></form>{% endif %}
 </div>
 {% if form.estado %}
 <script>

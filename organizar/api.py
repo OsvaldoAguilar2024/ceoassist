@@ -425,3 +425,44 @@ def guardar_lugar(request):
                                     todo_el_dia=True, aviso_antes=0, nota=f'{direccion} {ciudad}\n{url}'.strip()[:2000], origen='manual')
         respuesta['registro'] = r.id
     return JsonResponse(respuesta)
+
+
+# Campos de un Registro que se devuelven al «Deshacer» un borrado (no hay papelera: se guarda una copia en la sesión).
+_COPIA = ['tipo', 'titulo', 'nota', 'inicio', 'todo_el_dia', 'hora_aproximada', 'repeticion', 'aviso_antes', 'avisar', 'fecha_limite',
+          'monto', 'concepto', 'bolsillo_id', 'viaje_id', 'hecho_en', 'frase_original', 'origen']
+
+
+def instantanea(r):
+    """Copia de un registro, en JSON, para poder devolverlo."""
+    datos = {}
+    for k in _COPIA:
+        v = getattr(r, k)
+        datos[k] = v.isoformat() if hasattr(v, 'isoformat') else (str(v) if isinstance(v, Decimal) else v)
+    datos['personas'] = list(r.personas.values_list('pk', flat=True))
+    datos['avisos_hechos'] = [[a.ocurrencia.isoformat(), a.hecho.isoformat()] for a in r.avisos.exclude(hecho=None)]
+    return datos
+
+
+@login_required
+@require_POST
+def registro_restaurar(request):
+    """«Deshacer» de «Borrado»: vuelve a crear lo último que borró la persona (una sola vez)."""
+    d = request.session.pop('ultimo_borrado', None)
+    if not d:
+        return JsonResponse({'error': 'Ya no se puede deshacer'}, status=404)
+    campos = {k: d[k] for k in _COPIA if k in d}
+    for k in ('inicio', 'hecho_en'):
+        campos[k] = datetime.fromisoformat(campos[k]) if campos.get(k) else None
+    campos['fecha_limite'] = date.fromisoformat(campos['fecha_limite']) if campos.get('fecha_limite') else None
+    campos['monto'] = Decimal(campos['monto']) if campos.get('monto') else None
+    if campos.get('bolsillo_id') and not Bolsillo.objects.filter(pk=campos['bolsillo_id'], usuario=request.user).exists():
+        campos['bolsillo_id'] = None
+    if campos.get('viaje_id'):
+        from .models import Viaje
+        if not Viaje.objects.filter(pk=campos['viaje_id'], usuario=request.user).exists():
+            campos['viaje_id'] = None
+    r = Registro.objects.create(usuario=request.user, **campos)
+    r.personas.set(Contacto.objects.filter(usuario=request.user, pk__in=d.get('personas', [])))
+    for oc, h in d.get('avisos_hechos', []):
+        Aviso.objects.create(registro=r, ocurrencia=datetime.fromisoformat(oc), hecho=datetime.fromisoformat(h))
+    return JsonResponse({'ok': True, 'id': r.pk})

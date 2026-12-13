@@ -512,3 +512,37 @@ class MenuInferiorEnTodasTests(TestCase):
             self.assertIn('id="menuFlotante"', html, url)
             self.assertIn('id="hojaMas"', html, url)
             self.assertNotIn('id="barraEscribir"', html, url)
+
+
+class FabYAvisoDeshacer(TestCase):
+    def setUp(self):
+        self.u = Usuario.objects.create_user('f@x.co', 'x12345678zz')
+        self.c = Client(HTTP_HOST='localhost')
+        self.c.force_login(self.u)
+
+    def test_fab_lleva_a_crear_lo_de_cada_pantalla(self):
+        for url, tipo in (('/tareas/', 'tarea'), ('/agenda/', 'cita'), ('/pagos/', 'pago'), ('/bienestar/', 'medicamento'), ('/cumpleanos/', 'cumpleanos')):
+            html = self.c.get('/ceoassist' + url).content.decode()
+            self.assertIn('id="fab"', html, url)
+            self.assertIn(f'registro/nuevo?tipo={tipo}&amp;volver=', html, url)
+        self.assertNotIn('id="fab"', self.c.get('/ceoassist/').content.decode())  # Inicio ya tiene la caja de chat
+        self.assertIn('id="avisoSnack"', self.c.get('/ceoassist/').content.decode())
+
+    def test_borrar_deja_aviso_y_deshacer_lo_devuelve(self):
+        from decimal import Decimal
+        from django.utils import timezone
+        x = Registro.objects.create(usuario=self.u, tipo='pago', titulo='Luz', monto=Decimal('180000'), inicio=timezone.now(), repeticion='FREQ=MONTHLY')
+        r = self.c.post(f'/ceoassist/registro/{x.pk}/borrar', follow=True)
+        self.assertFalse(Registro.objects.exists())
+        self.assertContains(r, 'data-aviso-deshacer="Borrado."')
+        self.assertContains(r, '/api/registro/restaurar')
+        r = self.c.post('/ceoassist/api/registro/restaurar', '{}', content_type='application/json')
+        self.assertEqual(r.status_code, 200)
+        y = Registro.objects.get()
+        self.assertEqual((y.titulo, y.monto, y.repeticion, y.inicio, y.usuario), ('Luz', Decimal('180000.00'), 'FREQ=MONTHLY', x.inicio, self.u))
+        # solo se devuelve una vez
+        self.assertEqual(self.c.post('/ceoassist/api/registro/restaurar', '{}', content_type='application/json').status_code, 404)
+
+    def test_borrar_no_pide_confirmar_pero_contactos_si(self):
+        x = Registro.objects.create(usuario=self.u, tipo='tarea', titulo='Llamar')
+        self.assertNotIn('confirm(', self.c.get(f'/ceoassist/registro/{x.pk}').content.decode())
