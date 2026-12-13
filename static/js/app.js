@@ -99,14 +99,18 @@
       panel.querySelector('[data-pagar-no]').onclick = () => panel.remove();
       panel.querySelector('[data-pagar-si]').onclick = async (ev) => {
         ev.target.disabled = true;
-        try { await post('/api/hecho', { id: +b.dataset.hecho, ocurrencia: b.dataset.ocurrencia || '', monto: panel.querySelector('[data-pagar-monto]').value || null }); location.reload(); }
+        try { await post('/api/hecho', { id: +b.dataset.hecho, ocurrencia: b.dataset.ocurrencia || '', monto: panel.querySelector('[data-pagar-monto]').value || null }); avisoDespues('Marcado como pagado', { id: +b.dataset.hecho, ocurrencia: b.dataset.ocurrencia || '' }); location.reload(); }
         catch (err) { ev.target.disabled = false; alerta(err.message); }
       };
       panel.querySelector('[data-pagar-monto]').focus();
       return;
     }
     b.disabled = true;
-    try { await post('/api/hecho', { id: +b.dataset.hecho, ocurrencia: b.dataset.ocurrencia || '', deshacer: !!b.dataset.deshacer }); location.reload(); }
+    try {
+      await post('/api/hecho', { id: +b.dataset.hecho, ocurrencia: b.dataset.ocurrencia || '', deshacer: !!b.dataset.deshacer });
+      avisoDespues(b.dataset.deshacer ? 'Lo desmarqué' : 'Hecho ✓', b.dataset.deshacer ? null : { id: +b.dataset.hecho, ocurrencia: b.dataset.ocurrencia || '' });
+      location.reload();
+    }
     catch (err) { b.disabled = false; alerta(err.message); }
   });
 
@@ -116,6 +120,40 @@
     d.textContent = texto; document.body.appendChild(d); setTimeout(() => d.remove(), 4200);
   }
   window.ceoAlerta = alerta;
+
+  // ---------- Aviso breve con «Deshacer» (snackbar) ----------
+  // ceoAviso('Listo', { deshacer: async () => {...} }) lo muestra ~6 s abajo y se va solo. Va dentro de #avisoSnack (absolute, no fixed).
+  let avisoT = null;
+  function ceoAviso(texto, o) {
+    o = o || {};
+    const caja = $('avisoSnack');
+    if (!caja) { alerta(texto); return; }
+    clearTimeout(avisoT);
+    caja.textContent = '';
+    const el = document.createElement('div'); el.className = 'snack';
+    const t = document.createElement('span'); t.textContent = texto; el.appendChild(t);
+    const cerrar = () => { clearTimeout(avisoT); caja.textContent = ''; document.body.classList.remove('con-aviso'); };
+    if (o.deshacer) {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Deshacer';
+      b.onclick = async () => { b.disabled = true; try { await o.deshacer(); } catch (err) { b.disabled = false; alerta(err.message); return; } cerrar(); };
+      el.appendChild(b);
+    }
+    caja.appendChild(el); document.body.classList.add('con-aviso');
+    avisoT = setTimeout(cerrar, o.ms || 7000);
+  }
+  window.ceoAviso = ceoAviso;
+  // Para las acciones que recargan la página: el aviso se guarda y sale al cargar la siguiente.
+  function avisoDespues(texto, deshacer) { try { sessionStorage.setItem('aviso', JSON.stringify({ texto, deshacer, t: Date.now() })); } catch (_) {} }
+  async function deshacerHecho(d) { await post('/api/hecho', Object.assign({ deshacer: true }, d)); location.reload(); }
+  (function avisoPendiente() {
+    if ($('fab')) document.body.classList.add('con-fab');
+    let a = null;
+    try { a = JSON.parse(sessionStorage.getItem('aviso') || 'null'); sessionStorage.removeItem('aviso'); } catch (_) {}
+    if (a && Date.now() - a.t < 20000) ceoAviso(a.texto, a.deshacer ? { deshacer: () => deshacerHecho(a.deshacer) } : {});
+    // Borrar un pendiente o gasto: el servidor deja «Borrado» con «Deshacer» (lo guarda para devolverlo).
+    const del = document.querySelector('[data-aviso-deshacer]');
+    if (del) ceoAviso(del.dataset.avisoDeshacer, { deshacer: async () => { await post('/api/registro/restaurar', {}); location.reload(); } });
+  })();
 
   // ---------- Service worker y avisos ----------
   if ('serviceWorker' in navigator) navigator.serviceWorker.register(P + '/sw.js', { scope: P + '/' }).catch(() => {});

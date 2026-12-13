@@ -1,0 +1,2 @@
+{% comment %} Botón flotante de crear. Uso: {% include "_fab.html" with tipo="tarea" etiqueta="Nueva tarea" %}. Lleva a lo mismo que el botón verde del encabezado. {% endcomment %}
+<a id="fab" class="fab lg:hidden" href="{% url 'registro_nuevo' %}?tipo={{ tipo|urlencode }}&amp;volver={{ request.get_full_path|urlencode }}" aria-label="{{ etiqueta }}">{% include "_icono.html" with i="mas" c="w-7 h-7" %}</a>

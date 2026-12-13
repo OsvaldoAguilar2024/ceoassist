@@ -70,6 +70,7 @@ app = [
     path('api/guardar', api.guardar),
     path('api/hecho', api.hecho),
     path('api/gasto/deshacer', api.gasto_deshacer),
+    path('api/registro/restaurar', api.registro_restaurar),
     path('api/gasto/concepto', api.gasto_concepto),
     path('api/editar', api.editar),
     path('api/lista', api.lista),

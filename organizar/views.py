@@ -312,8 +312,10 @@ def registro_borrar(request, pk):
     if r.es_importado:
         messages.error(request, 'Esa cita viene de tu calendario; si la borras aquí volvería a aparecer. Bórrala en tu calendario.')
         return redirect('agenda')
+    from .api import instantanea
+    request.session['ultimo_borrado'] = instantanea(r)  # para el «Deshacer» del aviso
     r.delete()
-    messages.success(request, 'Borrado.')
+    messages.success(request, 'Borrado.', extra_tags='deshacer')
     return redirect('inicio')
 
 
