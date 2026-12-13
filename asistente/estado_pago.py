@@ -10,15 +10,23 @@ PAGADO, POR_PAGAR, AMBIGUO = 'pagado', 'por_pagar', 'ambiguo'
 PASADO = re.compile(r'\b(gaste|gastamos|gastaron|gastado|pague|page|pagamos|pagaron|compre|compramos|me compre|me costo|nos costo|me cobraron|nos cobraron|'
                     r'me salio en|se me fueron|desembolse|abone|consigne)\b')
 # Verbos o frases de futuro: todavía hay que pagarlo
-FUTURO = re.compile(r'\b(recuerdame|recordarme|recuerda|acuerdame|avisame|tengo que|tenemos que|debo|hay que|toca|me toca|voy a|vamos a|necesito|vence|vencen|se vence|'
+FUTURO = re.compile(r'\b(recuerdame|recordarme|recordar|recuerda|acuerdame|avisame|tengo que|tenemos que|debo|hay que|toca|me toca|voy a|vamos a|necesito|vence|vencen|se vence|'
                     r'fecha limite|a mas tardar|no se me olvide|que no se me pase|programa\w*|agenda\w*)\b')
 # "Pagar la luz", "abonar a la tarjeta": orden o intención sin tiempo pasado
 INFINITIVO = re.compile(r'^(?:\w+ )?(?:pagar|pagarle|abonar|abonarle|consignar|consignarle|transferir|transferirle|girar|girarle|liquidar|cancelar)\b')
 
 
+# "landing page", "web page": en inglés, no es "pagué" mal dictado
+PAGINA_INGLES = re.compile(r'\b(landing|web|home|front|main|first|next|sales|product|facebook|fan|about|contact|login|thank you|website|site) page\b')
+
+
+def _sin_ingles(t):
+    return PAGINA_INGLES.sub(lambda m: m.group(1) + ' pagina', t)
+
+
 def inferir(frase_normal, tiene_fecha=False, repite=False):
     """frase_normal = la frase sin tildes ni mayúsculas. Devuelve 'pagado', 'por_pagar' o 'ambiguo'."""
-    t = ' '.join((frase_normal or '').split())
+    t = _sin_ingles(' '.join((frase_normal or '').split()))
     if repite or FUTURO.search(t):
         return POR_PAGAR
     if PASADO.search(t):
@@ -30,7 +38,7 @@ def inferir(frase_normal, tiene_fecha=False, repite=False):
 
 def es_gasto_hecho(t, tiene_fecha=False, tiene_monto=False):
     """¿La frase cuenta un gasto que ya pasó o nombra un gasto suelto ("restaurante 120000")? Para clasificarla como pago."""
-    t = ' '.join((t or '').split())
+    t = _sin_ingles(' '.join((t or '').split()))
     if FUTURO.search(t):
         return False
     if re.search(r'\b(pague|page|pagamos|pagaron)\b', t) or (PASADO.search(t) and tiene_monto):
