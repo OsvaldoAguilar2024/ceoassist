@@ -214,25 +214,36 @@ class Listas(Base):
         self.assertIn('Leche', r['respuesta'])
         self.assertNotIn('Pan', r['respuesta'])
 
-    def test_pantallas_marcar_y_valor_con_bolsillo(self):
+    def test_pantallas_marcar_con_bolsillo(self):
         b = Bolsillo.objects.create(usuario=self.u, nombre='Navidad', presupuesto=100000)
         r = self.c.post('/ceoassist/finanzas/listas/', {'nombre': 'Regalos de Navidad', 'bolsillo': b.pk})
         l = Lista.objects.get()
         self.assertEqual(r.status_code, 302)
-        self.c.post(f'/ceoassist/finanzas/listas/{l.pk}', {'nombre': 'Bufanda', 'cantidad': '1', 'valor': '85000'})
+        self.c.post(f'/ceoassist/finanzas/listas/{l.pk}', {'nombre': 'Bufanda', 'cantidad': '1'})
         i = ItemLista.objects.get()
         self.assertContains(self.c.get(f'/ceoassist/finanzas/listas/{l.pk}'), 'Bufanda')
         self.c.post(f'/ceoassist/finanzas/items/{i.pk}', {'accion': 'alternar'})
         i.refresh_from_db()
         self.assertTrue(i.comprado)
-        b.refresh_from_db()
-        self.assertEqual((b.gastado, b.aviso_80), (85000, True))
-        self.c.post(f'/ceoassist/finanzas/items/{i.pk}', {'accion': 'valor', 'valor': '90.000'})
-        i.refresh_from_db()
-        self.assertEqual(i.valor, 90000)
         self.assertContains(self.c.get('/ceoassist/finanzas/listas/'), 'Regalos de Navidad')
         self.c.post(f'/ceoassist/finanzas/items/{i.pk}', {'accion': 'borrar'})
         self.assertEqual(ItemLista.objects.count(), 0)
+
+    def test_valor_de_productos_no_se_ve_pero_se_conserva(self):
+        b = Bolsillo.objects.create(usuario=self.u, nombre='Navidad', presupuesto=100000)
+        l = Lista.objects.create(usuario=self.u, nombre='Regalos', bolsillo=b)
+        i = ItemLista.objects.create(lista=l, nombre='Bufanda', valor=85123, comprado=True)
+        for url in (f'/ceoassist/finanzas/listas/{l.pk}', '/ceoassist/finanzas/listas/'):
+            r = self.c.get(url)
+            self.assertNotContains(r, '85.123')
+            self.assertNotContains(r, '85123')
+            self.assertNotContains(r, 'Valor')
+        # el formulario ya no pide valor y la acción 'valor' no cambia nada
+        self.c.post(f'/ceoassist/finanzas/listas/{l.pk}', {'nombre': 'Gorro', 'cantidad': '1', 'valor': '5000'})
+        self.assertIsNone(ItemLista.objects.get(nombre='Gorro').valor)
+        self.c.post(f'/ceoassist/finanzas/items/{i.pk}', {'accion': 'valor', 'valor': '1'})
+        i.refresh_from_db()
+        self.assertEqual(i.valor, 85123)
 
 
 class Moneda(Base):

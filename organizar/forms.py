@@ -248,8 +248,7 @@ class ListaForm(Estilo, forms.ModelForm):
 class ItemForm(Estilo, forms.ModelForm):
     class Meta:
         model = ItemLista
-        fields = ['nombre', 'cantidad', 'valor']
-        widgets = {'valor': forms.NumberInput(attrs={'min': 0, 'step': 'any', 'inputmode': 'decimal'})}
+        fields = ['nombre', 'cantidad']  # el valor se conserva en la base pero no se muestra ni se pide
 
 
 class ViajeForm(Estilo, forms.ModelForm):

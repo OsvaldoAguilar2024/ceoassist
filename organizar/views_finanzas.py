@@ -107,7 +107,7 @@ def bolsillo(request, pk):
     movimientos = []
     for r in b.registros.order_by('-hecho_en', '-creado'):
         movimientos.append({'r': r, 'hecho': bool(r.hecho_en), 'monto': formato(r.monto, u.moneda) if r.monto else '', 'concepto': cpt.nombre(finanzas.concepto_de(r, rg))})
-    compras = [{'i': i, 'lista': i.lista, 'valor': formato(i.valor, u.moneda)} for i in ItemLista.objects.filter(lista__bolsillo=b, comprado=True).select_related('lista')]
+    compras = [{'i': i, 'lista': i.lista} for i in ItemLista.objects.filter(lista__bolsillo=b, comprado=True).select_related('lista')]
     return render(request, 'app/bolsillo.html', _ctx(request, 'bolsillos', t=t, b=b, form=form, movimientos=movimientos, compras=compras,
                                                      listas=b.listas.all(), hoy=_hoy(u).isoformat()))
 
@@ -167,7 +167,7 @@ def listas(request):
     ls = []
     for l in u.listas.select_related('bolsillo').prefetch_related('items'):
         items = list(l.items.all())
-        ls.append({'l': l, 'n': len(items), 'hechos': sum(1 for i in items if i.comprado), 'total': formato(l.total, u.moneda) if l.total else ''})
+        ls.append({'l': l, 'n': len(items), 'hechos': sum(1 for i in items if i.comprado)})
     return render(request, 'app/listas.html', _ctx(request, 'listas', listas=ls, form=form))
 
 
@@ -182,9 +182,8 @@ def lista(request, pk):
         i.save()
         return redirect(reverse('lista', args=[l.pk]) + '#nuevo')
     items = list(l.items.all())
-    m = u.moneda
     return render(request, 'app/lista.html', _ctx(request, 'listas', l=l, form=form, pendientes=[i for i in items if not i.comprado], comprados=[i for i in items if i.comprado],
-                                                  total=formato(l.total, m), total_comprado=formato(l.total_comprado, m), n=len(items),
+                                                  n=len(items),
                                                   form_lista=ListaForm(instance=l, usuario=u), bolsillos=u.bolsillos.filter(archivado=False)))
 
 
@@ -211,16 +210,13 @@ def lista_editar(request, pk):
 @login_required
 @require_POST
 def item_accion(request, pk):
-    """Marcar comprado, anotar el valor o quitar un ítem."""
+    """Marcar comprado, quitar un ítem."""
     i = get_object_or_404(ItemLista, pk=pk, lista__usuario=request.user)
     a = request.POST.get('accion')
     bolsillo = i.lista.bolsillo
     if a == 'alternar':
         i.comprado = not i.comprado
         i.save(update_fields=['comprado'])
-    elif a == 'valor':
-        i.valor = _num(request.POST.get('valor'))
-        i.save(update_fields=['valor'])
     elif a == 'borrar':
         i.delete()
     if bolsillo:
