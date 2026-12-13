@@ -442,10 +442,16 @@ def entender(usuario, frase, ahora=None):
     """Punto de entrada: devuelve {'accion': 'crear', 'borradores': [...]} o {'accion': 'consultar', ...}."""
     from organizar.models import zona
     tz = zona(usuario)
+    ahora_original = ahora
     ahora = timezone.localtime(ahora or timezone.now(), tz).replace(tzinfo=None, second=0, microsecond=0)
     frase = quitar_etiqueta((frase or '').strip()[:600]).strip()
     if not frase:
         return {'accion': 'no_entendido', 'respuesta': 'No escuché nada. Intenta de nuevo.'}
+    # Respuesta corta a "¿Quieres saber lo de mañana o lo atrasado?": "lo de mañana", "lo atrasado", "sí, mañana"…
+    corta = re.match(r'^(?:si|claro|ok|dale|bueno|y|pues|dime|cuentame|cuentamelo|quiero saber|me cuentas)?[\s,.]*(?:lo |las |los )?(?:de )?(manana|pasado manana|atrasad[oa]s?|vencid[oa]s?)[\s.!]*$',
+                     ' '.join(normalizar(frase)[0].split()))
+    if corta and '?' not in frase.replace('¿', ''):
+        return entender(usuario, 'qué tengo ' + ('atrasado' if corta.group(1)[0] in 'av' else corta.group(1).replace('manana', 'mañana')), ahora_original)
     # Cambiar algo que ya está guardado ("cancela…", "pasa … al jueves", "ya pagué…"): siempre se confirma
     # "¿Ya pagué el recibo de la luz?" (con o sin signos) es una pregunta: se contesta, no se marca nada como hecho
     if re.match(r'^\W*ya (pague|pago|llame|hice|compre|envie|recogi|tome|renove|entregue|mande)\b', ' '.join(normalizar(frase)[0].split())) and \
