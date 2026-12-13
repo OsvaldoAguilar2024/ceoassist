@@ -70,6 +70,41 @@ def _unir(frases):
     return t[:-1] if t.endswith('.') else t
 
 
+def _grupos_atrasados(xs):
+    """Lo atrasado agrupado: un medicamento o pago que se repite sale UNA vez ("sin marcar desde el 7 de diciembre"), no una por día."""
+    grupos, orden = {}, []
+    for x in xs:
+        clave = x['registro'].id if x['registro'].repeticion else ('uno', x['id'], x['ocurrencia'])
+        if clave not in grupos:
+            grupos[clave] = []
+            orden.append(clave)
+        grupos[clave].append(x)
+    return [grupos[c] for c in orden]
+
+
+def _desde(x):
+    d = x['fecha_texto']
+    return d if d.startswith('el ') or d in ('hoy', 'ayer') else 'el ' + d
+
+
+def _frase_grupo(g):
+    x = g[0]
+    if len(g) == 1:
+        extra = f" ({x['monto_texto']})" if x['monto_texto'] else ''
+        return f"{x['titulo']}{extra}, {x['fecha_texto']}"
+    return f"{x['titulo']} ({len(g)} días sin marcar, desde {_desde(x)})"
+
+
+def _una_linea_atrasados(xs, ids_hoy=()):
+    """"Tienes atrasado: Medicamentos para la noche (7 días sin marcar, desde el lunes 7 de diciembre)." o, si son varias cosas, solo cuántas."""
+    gs = _grupos_atrasados(xs)
+    if len(gs) == 1 and gs[0][0]['id'] in ids_hoy:  # lo mismo que ya se dijo para hoy: no repetir el título
+        return f"De eso mismo tienes {len(gs[0])} día{'s' if len(gs[0]) > 1 else ''} atrasado{'s' if len(gs[0]) > 1 else ''}, desde {_desde(gs[0][0])}."
+    if len(gs) <= 2:
+        return 'Tienes atrasado: ' + _unir([_frase_grupo(g) for g in gs]) + '.'
+    return f'Tienes {len(gs)} cosas atrasadas, la más antigua desde {_desde(min(xs, key=lambda x: x["cuando"]))}.'
+
+
 AGENDA = re.compile(r'\b(hueco|huecos|libre|disponible|disponibilidad|espacio|actividades|actividad|recordatorios|recordatorio|planes|proxim[oa]|siguiente|que sigue|suma|sumar|pago|pagos|pagar|pague|pagado|debo|deuda|deudas|vence|vencen|vencido|vencidos|vencida|vencidas|vencimiento|vencimientos|cuentas|facturas|cuotas|'
                     r'que tengo|tengo algo|tengo alguna|tengo algun\w*|tengo (?:citas|pagos|reuniones|eventos|compromisos|tareas|cosas|pendientes)|tengo nada|que hay|hay algo|hay alguna|hay algun\w*|que me toca|me toca|mi agenda|mi dia|mis citas|'
                     r'como tengo|resumen|pendientes?|me falta|me faltan|que falta|falta por|por hacer|atrasad\w+|citas|reuniones|compromisos|eventos|agendado|'
@@ -159,23 +194,28 @@ def _agenda(usuario, t, normal, ahora):
             return {'accion': 'consultar', 'respuesta': f'No tienes {nombre or "cosas"} vencidos. ¡Estás al día!', 'items': []}
         total = sum(x['monto'] or 0 for x in xs)
         cola = f' En total son {pesos(total, usuario.moneda)}.' if total and solo_pagos else ''
-        return {'accion': 'consultar', 'respuesta': f'Tienes {len(xs)} vencido{"s" if len(xs) > 1 else ""}: ' + _unir(_lista(xs)) + '.' + cola, 'items': [como_json(x) for x in xs[:8]]}
+        gs = _grupos_atrasados(xs)
+        return {'accion': 'consultar', 'respuesta': f'Tienes {len(gs)} vencido{"s" if len(gs) > 1 else ""}: ' + _unir([_frase_grupo(g) for g in gs[:8]]) + '.' + cola,
+                'items': [como_json(g[0]) for g in gs[:8]]}
 
     if faltan:
-        # Lo que me falta por hacer: lo atrasado, lo de hoy y lo que no tiene fecha
+        # "¿Qué tengo pendiente?": primero lo de hoy, corto. Lo atrasado va en una sola línea y lo demás se ofrece como pregunta.
         atras = atrasados(tipos)
         de_hoy = ocurrencias(usuario, *rango_dias(usuario, hoy, 1), tipos=tipos or None, incluir_hechos=False)
         sin = list(usuario.registros.filter(inicio__isnull=True, hecho_en__isnull=True).exclude(tipo__in=['dato', 'enlace'])[:6])
         partes = []
-        if atras:
-            partes.append('Atrasado: ' + _unir(_lista(atras)) + '.')
         if de_hoy:
-            partes.append('Para hoy: ' + _unir(_lista(de_hoy)) + '.')
+            partes.append('Para hoy: ' + _unir(_lista(de_hoy, 5)) + ('' if len(de_hoy) <= 5 else f' y {len(de_hoy) - 5} más') + '.')
         if sin:
-            partes.append('Pendientes sin fecha: ' + _unir([r.titulo for r in sin]) + '.')
+            partes.append('Sin fecha: ' + _unir([r.titulo for r in sin[:3]]) + ('' if len(sin) <= 3 else f' y {len(sin) - 3} más') + '.')
+        if atras:
+            partes.append(_una_linea_atrasados(atras, {x['id'] for x in de_hoy}))
         if not partes:
             return {'accion': 'consultar', 'respuesta': 'No te falta nada por ahora. ¡Estás al día!', 'items': []}
-        return {'accion': 'consultar', 'respuesta': ' '.join(partes), 'items': [como_json(x) for x in (atras + de_hoy)[:10]]}
+        if not de_hoy:
+            partes.insert(0, 'Para hoy no tienes nada.')
+        partes.append('¿Quieres saber lo de mañana' + (' o lo atrasado' if atras else '') + '?')
+        return {'accion': 'consultar', 'respuesta': ' '.join(partes), 'items': [como_json(x) for x in de_hoy[:6]]}
 
     # ¿De qué días hablas?
     if re.search(r'\bsemana\b', t):
