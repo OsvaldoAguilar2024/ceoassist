@@ -7,7 +7,7 @@ from django.views.generic import RedirectView
 from django.views.static import serve as servir
 from django.http import HttpResponse
 
-from organizar import api, views, views_calendarios, views_finanzas as fin, views_viajes as via
+from organizar import api, views, views_calendarios, views_finanzas as fin, views_mercado as merc, views_viajes as via
 from motor import leer
 
 admin.site.site_header = 'MiAliada · equipo'
@@ -26,6 +26,11 @@ app = [
     # Rutas viejas (antes «bolsillos»): avisos al celular y enlaces ya enviados
     path('finanzas/bolsillos/', RedirectView.as_view(pattern_name='bolsillos', permanent=True)),
     path('finanzas/bolsillos/<int:pk>', RedirectView.as_view(pattern_name='bolsillo', permanent=True)),
+    path('mercado/', merc.mercado, name='mercado'),
+    path('mercado/menu/', merc.menu, name='mercado_menu'),
+    path('mercado/lista/', merc.lista_mercado, name='mercado_lista'),
+    path('mercado/lista/agregar', merc.agregar, name='mercado_agregar'),
+    path('mercado/lista/guardar', merc.guardar_proxima, name='mercado_guardar'),
     path('finanzas/listas/', fin.listas, name='listas'),
     path('finanzas/listas/<int:pk>', fin.lista, name='lista'),
     path('finanzas/listas/<int:pk>/editar', fin.lista_editar, name='lista_editar'),

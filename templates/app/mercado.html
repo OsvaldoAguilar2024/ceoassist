@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block titulo %}Mercado{% endblock %}
+{% block ejemplos %}Agrega leche a la lista del mercado|El lunes almuerzo pollo con arroz{% endblock %}
+{% block contenido %}
+{% url 'inicio' as atras %}{% include "_volver.html" with href=atras|add:"?mas=1" texto="Más" %}
+<h1 class="mb-1 text-2xl font-extrabold text-primary-900 dark:text-white">Mercado</h1>
+<p class="mb-4 text-sm text-gray-600 dark:text-gray-300">Planea las comidas de la semana y haz la compra sin olvidar nada.</p>
+<div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+  <a href="{% url 'mercado_menu' %}" class="flex items-center gap-4 tarjeta">
+    <span class="flex items-center justify-center flex-none w-12 h-12 rounded-2xl bg-primary-50 text-primary-700">{% include "_icono.html" with i="tabla" c="w-6 h-6" %}</span>
+    <span class="min-w-0"><span class="block text-lg font-bold">Menú semanal</span><span class="block text-sm text-gray-600 dark:text-gray-300">Qué se come cada día. Lo dictas y se llena solo.</span></span>
+  </a>
+  <a href="{% url 'mercado_lista' %}" class="flex items-center gap-4 tarjeta">
+    <span class="flex items-center justify-center flex-none w-12 h-12 rounded-2xl bg-primary-50 text-primary-700">{% include "_icono.html" with i="carrito" c="w-6 h-6" %}</span>
+    <span class="min-w-0"><span class="block text-lg font-bold">Lista de mercado</span><span class="block text-sm text-gray-600 dark:text-gray-300">Lo que hay que comprar. {% if n_pend %}{{ n_pend }} producto{{ n_pend|pluralize:",s" }} pendiente{{ n_pend|pluralize:",s" }}.{% else %}Nada pendiente por ahora.{% endif %}</span></span>
+  </a>
+</div>
+<p class="mt-4 text-sm text-gray-500">Mercado también aparece al abrir Listas, como la primera lista. Regalos, útiles y mantenimiento siguen igual.</p>
+{% endblock %}

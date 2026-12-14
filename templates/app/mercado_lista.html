@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block titulo %}Lista de mercado{% endblock %}
+{% block ejemplos %}Agrega leche a la lista del mercado|Agrega arroz y huevos a la lista del mercado{% endblock %}
+{% block contenido %}
+{% url 'mercado' as atras %}{% include "_volver.html" with href=atras texto="Mercado" %}
+<h1 class="mb-1 text-2xl font-extrabold text-primary-900 dark:text-white">Lista de mercado</h1>
+<p class="mb-3 text-sm text-gray-500">{{ pendientes|length }} producto{{ pendientes|length|pluralize:",s" }} por comprar · semana del {{ semana }}</p>
+
+<section class="tarjeta">
+  {% if pendientes %}
+  <ol class="divide-y divide-plata-200 dark:divide-gray-700">{% for i in pendientes %}
+    <li id="i{{ i.pk }}" class="flex items-center gap-3 py-3">
+      <span class="w-6 text-sm font-semibold text-right text-gray-500">{{ forloop.counter }}</span>
+      <form method="post" action="{% url 'item_accion' i.pk %}">{% csrf_token %}<input type="hidden" name="accion" value="alternar">
+        <button class="flex items-center justify-center w-9 h-9 rounded-lg border-2 border-plata-400" aria-label="Marcar {{ i.nombre }} como comprado"></button></form>
+      <div class="flex-1 min-w-0"><p class="text-base font-semibold">{{ i.nombre }}</p>{% if i.cantidad %}<p class="text-xs text-gray-500">{{ i.cantidad }}</p>{% endif %}</div>
+      {% if editar %}<form method="post" action="{% url 'item_accion' i.pk %}">{% csrf_token %}<input type="hidden" name="accion" value="borrar"><input type="hidden" name="editar" value="1"><button class="px-3 text-2xl text-red-600" aria-label="Quitar {{ i.nombre }}">×</button></form>{% endif %}
+    </li>{% endfor %}</ol>
+  {% elif comprados %}<p class="py-2 text-base font-semibold text-primary-700">¡Todo comprado!</p>
+  {% else %}<p class="py-2 text-sm text-gray-500">La lista está vacía. Dicta o escribe el primer producto aquí abajo.</p>{% endif %}
+  {% if comprados %}<h2 class="mt-4 mb-1 text-lg font-bold">Comprado</h2>
+  <ul class="divide-y divide-plata-200 dark:divide-gray-700">{% for i in comprados %}{% include "app/_item_lista.html" %}{% endfor %}</ul>
+  <form method="post" action="{% url 'lista_editar' mercado_pk %}" class="mt-2">{% csrf_token %}<input type="hidden" name="accion" value="vaciar_comprados"><button class="text-sm underline text-gray-500">Quitar lo comprado</button></form>{% endif %}
+</section>
+
+<form method="post" action="{% url 'mercado_agregar' %}" class="flex items-center gap-2 mt-4" id="dictarForm">{% csrf_token %}
+  <input type="text" name="texto" id="dictarTexto" class="flex-1 min-w-0 px-4 py-3 text-base bg-white border rounded-full border-plata-300 dark:bg-gray-800 dark:border-gray-600" placeholder="Agrega: «medio kilo de queso»" maxlength="400" autocomplete="off" enterkeyhint="send">
+  <button type="button" id="dictarMic" class="flex items-center justify-center flex-none text-white rounded-full w-12 h-12 bg-primary-600" aria-label="Dictar" hidden>{% include "_icono.html" with i="microfono" c="w-6 h-6" %}</button>
+  <button class="flex items-center justify-center flex-none text-white rounded-full w-12 h-12 bg-primary-600" aria-label="Agregar">{% include "_icono.html" with i="mas" c="w-6 h-6" %}</button>
+</form>
+
+<div class="grid grid-cols-1 gap-3 mt-3">
+  {% if editar %}<a href="{% url 'mercado_lista' %}" class="boton boton-ancho">Listo</a>
+  {% else %}<a href="{% url 'mercado_lista' %}?editar=1" class="boton-claro boton-ancho">{% include "_icono.html" with i="lapiz" c="w-5 h-5" %}<span>Modificar la lista</span></a>{% endif %}
+  <form method="post" action="{% url 'mercado_guardar' %}">{% csrf_token %}<button class="boton boton-ancho w-full">Guardar para la próxima semana</button></form>
+  {% if proxima %}<p class="text-sm text-center text-gray-500">Ya hay {{ proxima }} producto{{ proxima|pluralize:",s" }} guardado{{ proxima|pluralize:",s" }} para la próxima semana.</p>{% endif %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  const R = window.SpeechRecognition || window.webkitSpeechRecognition, mic = document.getElementById('dictarMic'), campo = document.getElementById('dictarTexto');
+  if (!R || !mic) return;
+  mic.hidden = false;
+  mic.addEventListener('click', () => {
+    const r = new R(); r.lang = 'es-CO'; r.interimResults = false;
+    mic.style.opacity = '.6';
+    r.onresult = (e) => { campo.value = e.results[0][0].transcript; document.getElementById('dictarForm').submit(); };
+    r.onend = r.onerror = () => { mic.style.opacity = ''; };
+    try { r.start(); } catch (x) { mic.style.opacity = ''; }
+  });
+})();
+</script>
+{% endblock %}

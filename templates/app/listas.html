@@ -6,7 +6,7 @@
 {% include "app/_finanzas_tabs.html" %}
 <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
   {% for x in listas %}
-  <a href="{% url 'lista' x.l.pk %}" class="block tarjeta">
+  <a href="{% if x.mercado %}{% url 'mercado_lista' %}{% else %}{% url 'lista' x.l.pk %}{% endif %}" class="block tarjeta">
     <div class="flex items-baseline justify-between gap-2"><h3 class="text-lg font-bold">{{ x.l.nombre }}</h3><span class="text-sm text-gray-500">{{ x.hechos }}/{{ x.n }}</span></div>
     {% if x.n %}<div class="mt-2 barra"><i style="width: {% widthratio x.hechos x.n 100 %}%"></i></div>{% endif %}
     <p class="mt-2 text-sm text-gray-500">{% if x.n %}{{ x.n }} producto{{ x.n|pluralize:",s" }}{% else %}Vacía{% endif %}{% if x.l.bolsillo %} · fondo {{ x.l.bolsillo.nombre }}{% endif %}</p>
