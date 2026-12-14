@@ -8,7 +8,8 @@ import logging
 import socket
 import ssl
 from datetime import timedelta
-from urllib.parse import urljoin, urlsplit
+import re
+from urllib.parse import parse_qs, quote, unquote, urljoin, urlsplit
 
 from cryptography.fernet import Fernet, InvalidToken
 from django.conf import settings
@@ -34,9 +35,46 @@ class CalendarioError(Exception):
     """El mensaje se le muestra a la persona, por eso va en español sencillo y sin el enlace."""
 
 
+class EnlaceNoFunciona(CalendarioError):
+    """El sitio dijo «no existe» o «no tienes permiso» (401/403/404/410)."""
+
+
+MENSAJE_GOOGLE_PRIVADO = ('Ese calendario de Google es privado, por eso no pude leerlo con la dirección pública. '
+                          'Copia mejor «Dirección secreta en formato iCal» (en la configuración de tu calendario, bajo «Integrar el calendario») y pégala aquí.')
+MENSAJE_PAGINA = ('Ese enlace abre una página web, no el calendario. En Google copia «Dirección secreta en formato iCal» '
+                  '(termina en .ics); en iPhone el enlace que empieza por webcal://; en Outlook el enlace «ICS».')
+
+
 # ---------- Enlace ----------
-def limpiar_url(texto):
-    u = (texto or '').strip().strip('<>"\' ')
+def _google_a_ics(u):
+    """Si es una dirección web de Google Calendar (la «html» de la configuración o un enlace de «agregar»), la vuelve la
+    dirección pública .ics. Devuelve (url, convertida)."""
+    p = urlsplit(u)
+    if (p.hostname or '').lower() != 'calendar.google.com':
+        return u, False
+    q = parse_qs(p.query)
+    ids = q.get('src') or []
+    if not ids and q.get('cid'):
+        try:
+            crudo = q['cid'][0]
+            ids = [base64.b64decode(crudo + '=' * (-len(crudo) % 4), altchars=b'-_').decode()]
+        except Exception:
+            ids = []
+    if ids and ('/embed' in p.path or '/calendar/r' in p.path or p.path.rstrip('/').endswith('/calendar') or re.search(r'/calendar/u/\d+/?$', p.path) or 'cid' in q):
+        cid = ids[0].strip()
+        if cid and len(cid) < 300:
+            return f'https://calendar.google.com/calendar/ical/{quote(cid, safe="")}/public/basic.ics', True
+    return u, False
+
+
+def limpiar_url(texto, convertir=False):
+    """Deja el enlace listo. Con convertir=True devuelve (url, convertida_de_google)."""
+    u = (texto or '').strip()
+    if '<' in u:  # pegó el código «iframe» que Google ofrece: se toma el enlace de adentro
+        m = re.search(r'src\s*=\s*["\']([^"\']+)', u, re.I)
+        if m:
+            u = m.group(1).replace('&amp;', '&')
+    u = u.strip('<>"\' ')
     if u.lower().startswith('webcal://'):
         u = 'https://' + u[9:]
     elif u.lower().startswith('webcals://'):
@@ -54,6 +92,8 @@ def limpiar_url(texto):
         raise CalendarioError('El enlace no es válido.')
     if puerto not in (None, 80, 443):
         raise CalendarioError('El enlace usa un puerto que no admito.')
+    if convertir:
+        return _google_a_ics(u)
     return u
 
 
@@ -141,7 +181,7 @@ def descargar(url):
                 actual = urljoin(actual, destino)
                 continue
             if resp.status in (401, 403, 404, 410):
-                raise CalendarioError('Ese enlace ya no funciona o no es el correcto. Copia el enlace de nuevo desde tu calendario.')
+                raise EnlaceNoFunciona('Ese enlace ya no funciona o no es el correcto. Copia el enlace de nuevo desde tu calendario.')
             if resp.status != 200:
                 raise CalendarioError('El calendario no respondió bien. Intenta de nuevo en un rato.')
             largo = resp.getheader('Content-Length')
@@ -170,6 +210,9 @@ def _importar(cal, texto):
     tz = zona(u)
     ahora = timezone.now()
     desde, hasta = ahora - timedelta(days=DIAS_ATRAS), ahora + timedelta(days=DIAS_ADELANTE)
+    if 'BEGIN:VCALENDAR' not in texto.upper():
+        raise CalendarioError(MENSAJE_PAGINA if '<html' in texto[:3000].lower() or '<!doctype' in texto[:300].lower() else
+                              'Ese enlace no es de un calendario. Revisa que copiaste el enlace en formato iCal (.ics).')
     try:
         citas = ics.citas_entre(texto, tz, desde, hasta)
     except ics.IcsInvalido:
@@ -203,9 +246,10 @@ def sincronizar(cal):
     try:
         n = _importar(cal, descargar(descifrar(cal)))
     except CalendarioError as e:
-        cal.ultimo_error = str(e)[:160]
+        mensaje = MENSAJE_GOOGLE_PRIVADO if isinstance(e, EnlaceNoFunciona) and getattr(cal, '_de_google_web', False) else str(e)
+        cal.ultimo_error = mensaje[:300]
         cal.save(update_fields=['ultimo_intento', 'ultimo_error'])
-        return False, str(e)
+        return False, mensaje
     except Exception as e:
         log.warning('Calendario %s no se pudo sincronizar (%s)', cal.pk, type(e).__name__)
         cal.ultimo_error = 'No pude leer ese calendario.'
@@ -220,11 +264,12 @@ def conectar(usuario, nombre, enlace):
     """Valida, guarda y trae las citas por primera vez. Si falla, no queda guardado nada."""
     if usuario.calendarios.count() >= MAX_POR_PERSONA:
         raise CalendarioError(f'Ya tienes {MAX_POR_PERSONA} calendarios conectados. Quita uno para agregar otro.')
-    url = limpiar_url(enlace)
+    url, de_google_web = limpiar_url(enlace, convertir=True)
     h = huella(usuario, url)
     if usuario.calendarios.filter(huella=h).exists():
         raise CalendarioError('Ese calendario ya está conectado.')
     cal = Calendario(usuario=usuario, nombre=(nombre or '').strip()[:60] or 'Mi calendario', url_cifrada=cifrar(url), huella=h, sitio=sitio(url))
+    cal._de_google_web = de_google_web
     ok, mensaje = _probar(cal)
     if not ok:
         raise CalendarioError(mensaje)
