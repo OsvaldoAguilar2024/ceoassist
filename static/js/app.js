@@ -221,6 +221,43 @@
     tarjeta.classList.remove('hidden');
   })();
 
+  // ---------- Aviso "faltan cosas por configurar" (punto en Ajustes / Más) ----------
+  (async function () {
+    const puntos = document.querySelectorAll('[data-punto-falta]'), pildoras = document.querySelectorAll('[data-pildora-falta]');
+    const banner = $('avisoFalta');
+    if (!puntos.length && !banner) return;
+    const ua = navigator.userAgent;
+    const ios = /iphone|ipad|ipod/i.test(ua) || (/macintosh/i.test(ua) && navigator.maxTouchPoints > 1);
+    const movil = ios || /android/i.test(ua);
+    const instalada = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+    const faltan = [];
+    if (movil && !instalada) faltan.push(['instalar', 'Instalar MiAliada en tu celular', '#guiaInstalar']);
+    try {
+      const hayPush = 'serviceWorker' in navigator && 'PushManager' in window && window.Notification;
+      if (ios && !instalada) faltan.push(['avisos', 'Activar los avisos', '#tarjetaAvisosAjustes']);
+      else if (hayPush && Notification.permission !== 'denied') {
+        let sub = null;
+        if (Notification.permission === 'granted') { const reg = await navigator.serviceWorker.getRegistration(P + '/'); sub = reg && await reg.pushManager.getSubscription(); }
+        if (!sub) faltan.push(['avisos', 'Activar los avisos', '#tarjetaAvisosAjustes']);
+      }
+    } catch (_) {}
+    if (document.body.dataset.sinCal === '1') faltan.push(['calendarios', 'Conectar tu calendario', '#calendarios']);
+    const firma = faltan.map((f) => f[0]).join(',');
+    let oculto = ''; try { oculto = localStorage.getItem('faltaOculto') || ''; } catch (_) {}
+    const ver = !!firma && firma !== oculto;
+    puntos.forEach((p) => { p.hidden = !ver; });
+    pildoras.forEach((p) => { p.hidden = !ver; });
+    document.querySelectorAll('a[href$="/ajustes/"], button[data-hoja-abrir]').forEach((el) => {
+      if (el.querySelector('[data-punto-falta]')) { if (ver) el.setAttribute('aria-label', (el.textContent || '').trim().replace(/\s+/g, ' ') + ': faltan cosas por configurar'); }
+    });
+    if (banner) {
+      if (!firma) { banner.hidden = true; return; }
+      banner.hidden = false;
+      $('avisoFaltaLista').innerHTML = faltan.map((f) => `<li><a href="${f[2]}">${f[1]}</a></li>`).join('');
+      $('avisoFaltaCerrar').addEventListener('click', () => { try { localStorage.setItem('faltaOculto', firma); } catch (_) {} banner.hidden = true; puntos.forEach((p) => { p.hidden = true; }); pildoras.forEach((p) => { p.hidden = true; }); });
+    }
+  })();
+
   function achicarFoto(archivo) {
     return new Promise((ok) => {
       const img = new Image(), url = URL.createObjectURL(archivo);

@@ -82,7 +82,7 @@
     ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .15s; }
   </style>
 </head>
-<body class="{% block armazon %}armazon{% endblock %} {% block clasebody %}secundaria{% endblock %} bg-plata-50 dark:bg-gray-900 antialiased text-gray-900 dark:text-gray-100">
+<body data-sin-cal="{% if user.is_authenticated and not user.calendarios.exists %}1{% endif %}" class="{% block armazon %}armazon{% endblock %} {% block clasebody %}secundaria{% endblock %} bg-plata-50 dark:bg-gray-900 antialiased text-gray-900 dark:text-gray-100">
 {% block cuerpo %}
 <nav id="barraSuperior" class="relative z-30 w-full bg-white border-b border-plata-200 dark:bg-gray-800 dark:border-gray-700">
   <div class="px-3 py-2.5 lg:px-5 lg:pl-3">
@@ -139,7 +139,7 @@
           {% endwith %}
         </ul>
         <div class="pt-4 mt-4 space-y-1 border-t border-plata-200 dark:border-gray-700">
-          <a href="{% url 'ajustes' %}" class="flex items-center p-2.5 rounded-lg {% if activo == 'ajustes' %}bg-primary-600 text-white{% else %}text-plata-600 hover:bg-plata-100 hover:text-primary-950 dark:text-gray-300 dark:hover:bg-white/5{% endif %}">{% include "_icono.html" with i="ajustes" %}<span class="ml-3">Ajustes</span></a>
+          <a href="{% url 'ajustes' %}" class="flex items-center p-2.5 rounded-lg {% if activo == 'ajustes' %}bg-primary-600 text-white{% else %}text-plata-600 hover:bg-plata-100 hover:text-primary-950 dark:text-gray-300 dark:hover:bg-white/5{% endif %}">{% include "_icono.html" with i="ajustes" %}<span class="ml-3">Ajustes</span><i class="punto-falta punto-falta-lado" data-punto-falta hidden aria-hidden="true"></i></a>
           {% if user.is_staff %}<a href="{% url 'equipo' %}" class="flex items-center p-2.5 rounded-lg {% if activo == 'equipo' %}bg-primary-600 text-white{% else %}text-plata-600 hover:bg-plata-100 hover:text-primary-950 dark:text-gray-300 dark:hover:bg-white/5{% endif %}">{% include "_icono.html" with i="grafica" %}<span class="ml-3">Equipo</span></a>{% endif %}
         </div>
       </div>
@@ -229,7 +229,7 @@
     <a href="{% url 'agenda' %}" {% if a == 'agenda' %}class="activo" aria-current="page"{% endif %}>{% include "_icono.html" with i="calendario" c="w-6 h-6" %}<span class="etq-nav">Tiempo</span></a>
     <a href="{% url 'tareas' %}" {% if a == 'tareas' %}class="activo" aria-current="page"{% endif %}>{% include "_icono.html" with i="check" c="w-6 h-6" %}<span class="etq-nav">Pendientes</span></a>
     <a href="{% url 'pagos' %}" {% if a == 'pagos' %}class="activo" aria-current="page"{% endif %}>{% include "_icono.html" with i="billete" c="w-6 h-6" %}<span class="etq-nav">Finanzas</span></a>
-    <button type="button" data-hoja-abrir aria-haspopup="dialog" aria-controls="hojaMas" aria-expanded="false" {% if a != 'inicio' and a != 'agenda' and a != 'tareas' and a != 'pagos' %}class="activo"{% endif %}>{% include "_icono.html" with i="menu" c="w-6 h-6" %}<span class="etq-nav">Más</span></button>
+    <button type="button" data-hoja-abrir aria-haspopup="dialog" aria-controls="hojaMas" aria-expanded="false" {% if a != 'inicio' and a != 'agenda' and a != 'tareas' and a != 'pagos' %}class="activo"{% endif %}>{% include "_icono.html" with i="menu" c="w-6 h-6" %}<span class="etq-nav">Más</span><i class="punto-falta" data-punto-falta hidden aria-hidden="true"></i></button>
     {% endwith %}
   </nav>
 </div>
@@ -254,7 +254,7 @@
         <a href="{% url 'memoria' %}" class="hoja-item{% if a == 'memoria' %} activo{% endif %}"{% if a == 'memoria' %} aria-current="page"{% endif %}>{% include "_icono.html" with i="memoria" c="w-6 h-6" %}<span>Mi memoria</span></a>
       </nav>
       <nav aria-label="Cuenta" class="hoja-lista">
-        <a href="{% url 'ajustes' %}" class="hoja-item{% if a == 'ajustes' %} activo{% endif %}"{% if a == 'ajustes' %} aria-current="page"{% endif %}>{% include "_icono.html" with i="ajustes" c="w-6 h-6" %}<span>Ajustes</span></a>
+        <a href="{% url 'ajustes' %}" class="hoja-item{% if a == 'ajustes' %} activo{% endif %}"{% if a == 'ajustes' %} aria-current="page"{% endif %}>{% include "_icono.html" with i="ajustes" c="w-6 h-6" %}<span>Ajustes</span><em class="pildora-falta" data-pildora-falta hidden>Falta configurar</em></a>
         {% if user.is_staff %}<a href="{% url 'equipo' %}" class="hoja-item{% if a == 'equipo' %} activo{% endif %}"{% if a == 'equipo' %} aria-current="page"{% endif %}>{% include "_icono.html" with i="grafica" c="w-6 h-6" %}<span>Equipo</span></a>{% endif %}
       </nav>
       {% endwith %}
