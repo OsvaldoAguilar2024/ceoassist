@@ -446,11 +446,11 @@ class Viaje(models.Model):
 
 
 class MenuCasilla(models.Model):
-    """Una casilla del menú semanal: qué se come ese día (lunes a viernes) en el desayuno, el almuerzo o la comida. Privado por cuenta."""
+    """Una casilla del menú semanal: qué se come ese día (lunes a domingo) en el desayuno, el almuerzo o la comida. Privado por cuenta."""
     COMIDAS = [('desayuno', 'Desayuno'), ('almuerzo', 'Almuerzo'), ('comida', 'Comida')]
     usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='menu_casillas')
     semana = models.DateField('lunes de la semana')
-    dia = models.PositiveSmallIntegerField('día (0 = lunes … 4 = viernes)')
+    dia = models.PositiveSmallIntegerField('día (0 = lunes … 6 = domingo)')
     comida = models.CharField(max_length=10, choices=COMIDAS)
     plato = models.CharField(max_length=80)
     actualizado = models.DateTimeField(auto_now=True)

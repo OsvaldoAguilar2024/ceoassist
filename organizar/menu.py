@@ -1,11 +1,11 @@
-"""Menú semanal (lunes a viernes: desayuno, almuerzo y comida): casillas por semana, y la lista de mercado que sale de él.
+"""Menú semanal (lunes a domingo: desayuno, almuerzo y comida): casillas por semana, y la lista de mercado que sale de él.
 Privado por cuenta. Dictado → casilla (ver asistente/menu_voz.py)."""
 import re
 from datetime import date, timedelta
 
 from .models import ItemLista, Lista, MenuCasilla
 
-DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes']
+DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo']
 COMIDAS = [('desayuno', 'Desayuno'), ('almuerzo', 'Almuerzo'), ('comida', 'Comida')]
 MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
 
@@ -15,15 +15,15 @@ def lunes_de(d):
 
 
 def leer_semana(txt, hoy):
-    """El lunes de la semana pedida (?semana=2026-12-21), o el de la semana actual (sábado y domingo: la que viene)."""
+    """El lunes de la semana pedida (?semana=2026-12-21), o el de la semana actual (la semana va de lunes a domingo)."""
     try:
         return lunes_de(date.fromisoformat(txt))
     except (TypeError, ValueError):
-        return lunes_de(hoy) + (timedelta(days=7) if hoy.weekday() >= 5 else timedelta(0))
+        return lunes_de(hoy)
 
 
 def titulo_semana(lunes):
-    v = lunes + timedelta(days=4)
+    v = lunes + timedelta(days=6)
     if lunes.month == v.month:
         return f'Semana del {lunes.day} al {v.day} de {MESES[v.month - 1]}'
     return f'Semana del {lunes.day} de {MESES[lunes.month - 1]} al {v.day} de {MESES[v.month - 1]}'
@@ -43,7 +43,7 @@ def actual(usuario, lista):
 def poner(usuario, lunes, dia, comida, plato):
     """Escribe, cambia o (si el plato queda vacío) borra una casilla. Devuelve el plato guardado o ''."""
     plato = re.sub(r'\s+', ' ', plato or '').strip()[:80]
-    if dia not in range(5) or comida not in dict(COMIDAS):
+    if dia not in range(len(DIAS)) or comida not in dict(COMIDAS):
         return ''
     lunes = lunes_de(lunes)
     if not plato:

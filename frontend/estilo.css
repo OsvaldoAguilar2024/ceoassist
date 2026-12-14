@@ -649,7 +649,7 @@ body.con-aviso .fab { opacity: 0; pointer-events: none; }
 html.texto-grande .boton-volver { min-height: 3.5rem; font-size: 1.15rem; }
 html.texto-enorme .boton-volver { min-height: 4rem; font-size: 1.3rem; }
 
-/* ---- Menú semanal (Mercado): tabla lunes a viernes; con letra grande, un día a la vez ---- */
+/* ---- Menú semanal (Mercado): tabla lunes a domingo; con letra grande, un día a la vez ---- */
 .menu-semanas { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: .75rem; }
 .menu-giro { display: inline-flex; transform: rotate(180deg); }
 .menu-tabla-caja { overflow-x: auto; }

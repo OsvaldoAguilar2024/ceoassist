@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block titulo %}Menú semanal{% endblock %}
-{% block ejemplos %}El lunes pollo con arroz|El martes de desayuno arepa con huevo|El almuerzo del jueves es pescado{% endblock %}
+{% block ejemplos %}El lunes pollo con arroz|El sábado en el almuerzo sancocho|El martes de desayuno arepa con huevo|El almuerzo del jueves es pescado{% endblock %}
 {% block contenido %}
 {% include "_volver.html" with href=atras texto=atras_texto %}
 <h1 class="text-2xl font-extrabold text-primary-900 dark:text-white">Menú semanal</h1>
@@ -32,7 +32,7 @@
   {% endfor %}
 </section>
 
-<p class="mt-3 text-sm text-gray-600 dark:text-gray-300">Toca una casilla para escribirla o cambiarla, o dicta «el martes lentejas».{% if anotadas %} Van {{ anotadas }} de 15 comidas.{% endif %}</p>
+<p class="mt-3 text-sm text-gray-600 dark:text-gray-300">Toca una casilla para escribirla o cambiarla, o dicta «el martes lentejas».{% if anotadas %} Van {{ anotadas }} de 21 comidas.{% endif %}</p>
 
 <form method="post" action="{% url 'menu_lista' %}" class="mt-4">{% csrf_token %}
   <input type="hidden" name="semana" value="{{ lunes }}">

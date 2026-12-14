@@ -82,6 +82,7 @@ REGISTRO = [
     E('Menú semanal · barra', 'El lunes pollo con arroz', accion='menu', menu=[(0, 'almuerzo', 'Pollo con arroz')]),
     E('Menú semanal · barra', 'El martes de desayuno arepa con huevo', accion='menu', menu=[(1, 'desayuno', 'Arepa con huevo')]),
     E('Menú semanal · barra', 'El almuerzo del jueves es pescado', accion='menu', menu=[(3, 'almuerzo', 'Pescado')]),
+    E('Menú semanal · barra', 'El sábado en el almuerzo sancocho', accion='menu', menu=[(5, 'almuerzo', 'Sancocho')]),
     E('Menú semanal · ayuda', 'el martes lentejas', accion='menu', menu=[(1, 'almuerzo', 'Lentejas')]),
 ]
 

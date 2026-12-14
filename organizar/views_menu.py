@@ -1,4 +1,4 @@
-"""Menú semanal: tabla de lunes a viernes con desayuno, almuerzo y comida. Con letra grande se ve un día a la vez."""
+"""Menú semanal: tabla de lunes a domingo con desayuno, almuerzo y comida. Con letra grande se ve un día a la vez."""
 from datetime import timedelta
 
 from django.contrib import messages
@@ -20,17 +20,17 @@ def menu(request):
     lunes = srv.leer_semana(request.GET.get('semana'), hoy)
     cas = srv.casillas(u, lunes)
     dias = [{'i': i, 'nombre': srv.DIAS[i], 'abrev': srv.DIAS[i][:3].upper(), 'fecha': lunes + timedelta(days=i), 'hoy': lunes + timedelta(days=i) == hoy,
-             'comidas': [{'k': k, 'nombre': n, 'plato': cas.get((i, k), '')} for k, n in srv.COMIDAS]} for i in range(5)]
+             'comidas': [{'k': k, 'nombre': n, 'plato': cas.get((i, k), '')} for k, n in srv.COMIDAS]} for i in range(7)]
     try:
         sel = int(request.GET.get('dia'))
     except (TypeError, ValueError):
-        sel = (hoy - lunes).days if 0 <= (hoy - lunes).days < 5 else 0
-    sel = min(max(sel, 0), 4)
+        sel = (hoy - lunes).days if 0 <= (hoy - lunes).days < 7 else 0
+    sel = min(max(sel, 0), 6)
     atras, texto = reverse('mercado'), 'Mercado'
     return render(request, 'app/menu_semanal.html', {
         'activo': 'mercado', 'atras': atras, 'atras_texto': texto, 'titulo_semana': srv.titulo_semana(lunes), 'lunes': lunes.isoformat(), 'dias': dias,
         'filas': [{'k': k, 'nombre': n, 'abrev': n[:4].upper() + '.', 'celdas': [d['comidas'][j] | {'dia': d['i']} for d in dias]} for j, (k, n) in enumerate(srv.COMIDAS)],
-        'sel': dias[sel], 'antes_dia': sel - 1 if sel > 0 else None, 'despues_dia': sel + 1 if sel < 4 else None,
+        'sel': dias[sel], 'antes_dia': sel - 1 if sel > 0 else None, 'despues_dia': sel + 1 if sel < 6 else None,
         'semana_antes': (lunes - timedelta(days=7)).isoformat(), 'semana_despues': (lunes + timedelta(days=7)).isoformat(),
         'anotadas': len(cas), 'hay': bool(cas)})
 

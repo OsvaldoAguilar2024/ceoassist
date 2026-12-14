@@ -1,16 +1,16 @@
 """Menú semanal por voz, sin IA: "el lunes pollo con arroz", "el martes de desayuno arepa con huevo", "el almuerzo del jueves es pescado".
-Siempre se confirma antes de llenar la casilla. Solo se reconoce cuando la frase habla de un día de lunes a viernes Y de comida
+Siempre se confirma antes de llenar la casilla. Solo se reconoce cuando la frase habla de un día de lunes a domingo Y de comida
 (una comida dicha, el verbo de comer, un plato conocido); "el lunes pago el recibo" o "el martes tengo cita" no son menú."""
 import re
 from datetime import timedelta
 
 from .normalizar import normalizar
 
-DIAS = {'lunes': 0, 'martes': 1, 'miercoles': 2, 'jueves': 3, 'viernes': 4}
-NOMBRE_DIA = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes']
+DIAS = {'lunes': 0, 'martes': 1, 'miercoles': 2, 'jueves': 3, 'viernes': 4, 'sabado': 5, 'domingo': 6}
+NOMBRE_DIA = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo']
 COMIDAS = [('desayuno', 'Desayuno'), ('almuerzo', 'Almuerzo'), ('comida', 'Comida')]
 NOMBRE_COMIDA = dict(COMIDAS)
-DIA = r'(?P<dia>lunes|martes|miercoles|jueves|viernes)'
+DIA = r'(?P<dia>lunes|martes|miercoles|jueves|viernes|sabado|domingo|fin de semana|finde)'
 MEAL_RE = r'(?P<meal>desayunos?|almuerzos?|comidas?|cenas?|onces?)'
 MEAL_DE = {'desayuno': 'desayuno', 'almuerzo': 'almuerzo', 'comida': 'comida', 'cena': 'comida', 'once': 'comida'}
 VERBO_MEAL = {'desayunamos': 'desayuno', 'desayunar': 'desayuno', 'almorzamos': 'almuerzo', 'almorzar': 'almuerzo', 'cenamos': 'comida',
@@ -28,6 +28,11 @@ _UNUSED = re.compile(r'^(?:(?:de|para|es|sera|seria|va a ser|vamos a comer|vamos
                     r'cocinamos|queda|ponle|ponemos|pon|pone|el|la|los|las|un|una|unos|unas|sera de|es de|con|:|,|-)\s+)+')
 
 
+def _dia(nombre):
+    """Número del día (0 = lunes … 6 = domingo); «el fin de semana» son el sábado y el domingo (5, 6)."""
+    return (5, 6) if nombre in ('fin de semana', 'finde') else DIAS[nombre]
+
+
 def _limpiar(s):
     s = re.sub(r'\s+', ' ', s).strip(' ,.;:-')
     s = re.sub(r'\s+(?:y|e|el|la|para|de)$', '', s)
@@ -41,10 +46,10 @@ def _es_comida(plato, meal_dicha, verbo, menu_dicho):
 
 
 def semana_de(ahora):
-    """El lunes de la semana que se planea: esta semana, y el sábado o domingo la que viene."""
+    """El lunes de la semana que se planea: la semana en curso (de lunes a domingo)."""
     d = ahora.date() if hasattr(ahora, 'date') else ahora
     lunes = d - timedelta(days=d.weekday())
-    return lunes + timedelta(days=7) if d.weekday() >= 5 else lunes
+    return lunes
 
 
 def _borrar(t, regex):
@@ -57,16 +62,16 @@ def _celdas(t):
     # "el desayuno del lunes es arepa" / "almuerzo del martes: lentejas"
     m = re.match(r'^\s*(?:el |la |para el |para la )?' + MEAL_RE + r'\s+(?:del|de|para el|para)\s+' + DIA + r'\b[\s,:]*(?:(?:es|sera|va a ser|seria|sera de)\s+)?(?P<p>.+)$', t)
     if m:
-        return [(DIAS[m.group('dia')], MEAL_DE[m.group('meal').rstrip('s')], m.start('p'), m.end('p'))]
+        return [(_dia(m.group('dia')), MEAL_DE[m.group('meal').rstrip('s')], m.start('p'), m.end('p'))]
     marcas = list(re.finditer(r'(?:\b(?:el|para el|este|los)\s+)?\b' + DIA + r'\b', t))
     if not marcas:
         return []
     # "pollo con arroz el lunes": el día va al final y el plato antes
     if len(marcas) == 1 and marcas[0].start() > 0 and not t[marcas[0].end():].strip(' .'):
-        return [(DIAS[marcas[0].group('dia')], None, 0, marcas[0].start())]
+        return [(_dia(marcas[0].group('dia')), None, 0, marcas[0].start())]
     if marcas[0].start() - (len(t) - len(t.lstrip())) > 12:
         return []
-    return [(DIAS[m.group('dia')], None, m.end(), marcas[i + 1].start() if i + 1 < len(marcas) else len(t)) for i, m in enumerate(marcas)]
+    return [(_dia(m.group('dia')), None, m.end(), marcas[i + 1].start() if i + 1 < len(marcas) else len(t)) for i, m in enumerate(marcas)]
 
 
 def detectar(usuario, frase, ahora):
@@ -115,13 +120,14 @@ def detectar(usuario, frase, ahora):
             continue
         if not _es_comida(normalizar(pf)[0], meal_dicha, verbo, t_menu):
             return None
-        casillas.append({'dia': dia, 'comida': comida or 'almuerzo', 'plato': pf[0].upper() + pf[1:]})
+        for d in (dia if isinstance(dia, tuple) else (dia,)):
+            casillas.append({'dia': d, 'comida': comida or 'almuerzo', 'plato': pf[0].upper() + pf[1:]})
     if not casillas:
         return None
     # Sin repetir la misma casilla; si el día ya pasó esta semana, es el de la próxima
     vistos, finales = set(), []
     for c in casillas:
-        lunes = esta + timedelta(days=7) if (proxima or (hoy.weekday() < 5 and c['dia'] < hoy.weekday())) else esta
+        lunes = esta + timedelta(days=7) if (proxima or (c['dia'] < hoy.weekday())) else esta
         c['semana'] = lunes.isoformat()
         k = (c['semana'], c['dia'], c['comida'])
         if k not in vistos:
