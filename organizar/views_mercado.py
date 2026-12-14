@@ -77,6 +77,8 @@ def agregar(request):
     u = request.user
     l = lista_de(u)
     texto = (request.POST.get('texto') or '').strip()[:400]
+    from asistente.pista import sin_verbo
+    texto = sin_verbo(texto)  # «agrega arroz y huevos» en el campo de la lista: el verbo no es un producto
     items = listas_voz._items(texto, normalizar(texto)[0]) if texto else []
     for i in items:
         ItemLista.objects.create(lista=l, nombre=i['nombre'][:120], cantidad=(i.get('cantidad') or '')[:20])

@@ -44,7 +44,8 @@ class EjemplosRegistrados(TestCase):
         for e in REGISTRO:
             with self.subTest(seccion=e['seccion'], ejemplo=e['texto']):
                 u = self.limpio if e['usuario'] == 'limpio' else self.u
-                r = entender(u, e['texto'], AHORA)
+                pista = e['pista'].format(regalos_l=self.regalos_l.pk)
+                r = entender(u, e['texto'], AHORA, pista=pista)
                 self.assertEqual(r['accion'], e['accion'], f'{e["texto"]}: {r}')
                 x = e['esperado']
                 if e['accion'] == 'crear':

@@ -123,13 +123,15 @@ def _con_infinitivo(compacta):
     return compacta[:len(compacta) - len(q)] + orden_a_infinitivo(q)
 
 
-def analizar(frase, ahora, contactos=(), medicamentos=()):
+def analizar(frase, ahora, contactos=(), medicamentos=(), pista=''):
     """Una parte de la frase → borrador por reglas (sin IA ni base de datos). Se puede probar sin Django."""
     normal, montos_palabras = normalizar(frase)
     f = fechas_mod.extraer(normal, ahora)
     e = ent_mod.extraer(frase, normal, montos_palabras, contactos, f.tramos, medicamentos)
     compacta = ' '.join(normal.split())
     accion, tipo = intencion(_con_infinitivo(compacta), tiene_fecha=bool(f.fecha or f.repeticion or f.fecha_limite), tiene_monto=bool(e.montos))
+    if pista == 'medicamentos' and accion == 'crear' and tipo in (None, 'tarea') and not e.montos:
+        tipo = 'medicamento'  # en Medicamentos, «tomar enalapril a las 8» es un medicamento aunque el nombre no sea conocido
     tramos = list(f.tramos)
     # El monto sale del título, con el "por" o "de" que lo precede
     for a, b, _ in e.montos:
@@ -394,12 +396,14 @@ def _finanzas(usuario, b):
             b['concepto_dudoso'] = True
 
 
-def _cerrar(usuario, borradores, ahora):
+def _cerrar(usuario, borradores, ahora, bolsillo_pista=None):
     """Resumen, personas y limpieza de lo interno: lo que le llega a la pantalla."""
     nombres = dict(usuario.contactos.values_list('id', 'nombre'))
     for b in borradores:
         if b.get('tipo') == 'pago':
             _finanzas(usuario, b)
+            if bolsillo_pista and not b.get('bolsillo'):
+                b['bolsillo'] = bolsillo_pista  # en la pantalla de un fondo, un pago es de ese fondo
             # "Pagar el regalo de mamá por 150 mil del fondo de regalos": un gasto de un fondo sin día es de hoy; no se pregunta
             if b.get('bolsillo') and not b.get('fecha') and not b.get('fecha_limite') and b.get('pregunta') == '¿Para qué día es el pago?':
                 b['fecha'] = ahora.date().isoformat()
@@ -444,8 +448,11 @@ def respuesta_ruido():
     return {'accion': 'no_entendido', 'ruido': True, 'respuesta': ruido.MENSAJE}
 
 
-def entender(usuario, frase, ahora=None):
-    """Punto de entrada: devuelve {'accion': 'crear', 'borradores': [...]} o {'accion': 'consultar', ...}."""
+def entender(usuario, frase, ahora=None, pista=''):
+    """Punto de entrada: devuelve {'accion': 'crear', 'borradores': [...]} o {'accion': 'consultar', ...}.
+    `pista` es la pantalla donde está la persona (ver pista.py): guía las frases ambiguas; vacía en el Asistente (Inicio)."""
+    from . import pista as pista_mod
+    clase_pista, arg_pista = pista_mod.separar(pista)
     from organizar.models import zona
     tz = zona(usuario)
     ahora_original = ahora
@@ -457,7 +464,7 @@ def entender(usuario, frase, ahora=None):
     corta = re.match(r'^(?:si|claro|ok|dale|bueno|y|pues|dime|cuentame|cuentamelo|quiero saber|me cuentas)?[\s,.]*(?:lo |las |los )?(?:de )?(manana|pasado manana|atrasad[oa]s?|vencid[oa]s?)[\s.!]*$',
                      ' '.join(normalizar(frase)[0].split()))
     if corta and '?' not in frase.replace('¿', ''):
-        return entender(usuario, 'qué tengo ' + ('atrasado' if corta.group(1)[0] in 'av' else corta.group(1).replace('manana', 'mañana')), ahora_original)
+        return entender(usuario, 'qué tengo ' + ('atrasado' if corta.group(1)[0] in 'av' else corta.group(1).replace('manana', 'mañana')), ahora_original, pista)
     # Cambiar algo que ya está guardado ("cancela…", "pasa … al jueves", "ya pagué…"): siempre se confirma
     # "¿Ya pagué el recibo de la luz?" (con o sin signos) es una pregunta: se contesta, no se marca nada como hecho
     if re.match(r'^\W*ya (pague|pago|llame|hice|compre|envie|recogi|tome|renove|entregue|mande)\b', ' '.join(normalizar(frase)[0].split())) and \
@@ -478,14 +485,22 @@ def entender(usuario, frase, ahora=None):
     lista = detectar_lista(usuario, frase)
     if lista:
         return lista
+    # Pantalla de una lista: «agrega arroz y huevos» son productos de ESA lista, sin preguntar a cuál
+    if clase_pista in ('mercado', 'lista'):
+        propia = pista_mod.productos(usuario, frase, pista)
+        if propia:
+            return propia
     # Menú semanal ("el lunes pollo con arroz"): se confirma antes de llenar la casilla
     from .menu_voz import detectar as detectar_menu
-    menu = detectar_menu(usuario, frase, ahora)
+    menu = detectar_menu(usuario, frase, ahora, forzar=clase_pista == 'menu')
     if menu:
         return menu
     # Viajes ("quiero viajar a Cartagena el 20 de diciembre"): se confirma antes de crear
     from .viajes_voz import detectar as detectar_viaje
     viaje = detectar_viaje(usuario, frase, ahora)
+    if not viaje and clase_pista == 'viajes':
+        completa = pista_mod.viaje_suelto(frase)
+        viaje = detectar_viaje(usuario, completa, ahora) if completa else None
     if viaje:
         return viaje
     contactos, meds = _contactos(usuario), _medicamentos(usuario)
@@ -493,7 +508,7 @@ def entender(usuario, frase, ahora=None):
     if ruido.es_repeticion(frase):
         return respuesta_ruido()
     partes = [p for p in segmentar(frase) if not ruido.es_vacia(p)]
-    analisis = [analizar(p, ahora, contactos, meds) for p in partes]
+    analisis = [analizar(p, ahora, contactos, meds, clase_pista) for p in partes]
     pares = [(p, a) for p, a in zip(partes, analisis) if not (a['accion'] == 'no_entendido' and not a['tipo'] and ruido.lista_suelta(p))]
     if not pares:
         return respuesta_ruido()
@@ -525,4 +540,5 @@ def entender(usuario, frase, ahora=None):
         necesita = (not b['tipo']) or (b['pista_fecha'] and not b['pregunta'])
         if necesita and not b['salud']:
             borradores[i] = completar_con_ia(usuario, b, ahora)
-    return _cerrar(usuario, borradores, ahora)
+    bol = usuario.bolsillos.filter(pk=int(arg_pista), archivado=False).first() if clase_pista == 'fondo' and arg_pista.isdigit() else None
+    return _cerrar(usuario, borradores, ahora, bol.id if bol else None)

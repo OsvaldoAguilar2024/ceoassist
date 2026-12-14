@@ -74,8 +74,9 @@ def _celdas(t):
     return [(_dia(m.group('dia')), None, m.end(), marcas[i + 1].start() if i + 1 < len(marcas) else len(t)) for i, m in enumerate(marcas)]
 
 
-def detectar(usuario, frase, ahora):
-    """Devuelve {'accion': 'menu', ...} para confirmar, o None si la frase no es de un menú."""
+def detectar(usuario, frase, ahora, forzar=False):
+    """Devuelve {'accion': 'menu', ...} para confirmar, o None si la frase no es de un menú.
+    forzar=True (pantalla Menú semanal): cualquier plato con su día cuenta, aunque no sea un alimento conocido."""
     t = normalizar(frase)[0]
     if not t.strip() or BLOQUEO.search(t) or not re.search(DIA, t):
         return None
@@ -118,7 +119,7 @@ def detectar(usuario, frase, ahora):
         pf = _limpiar(pf)
         if not pf or len(pf.split()) > 8 or len(pf) > 80:
             continue
-        if not _es_comida(normalizar(pf)[0], meal_dicha, verbo, t_menu):
+        if not _es_comida(normalizar(pf)[0], meal_dicha, verbo, t_menu or forzar):
             return None
         for d in (dia if isinstance(dia, tuple) else (dia,)):
             casillas.append({'dia': d, 'comida': comida or 'almuerzo', 'plato': pf[0].upper() + pf[1:]})

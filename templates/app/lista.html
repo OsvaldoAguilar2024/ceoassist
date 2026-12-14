@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block titulo %}{{ l.nombre }}{% endblock %}
-{% block ejemplos %}Agrega leche a la lista de {{ l.nombre|lower }}|Agrega pan y huevos a la lista de {{ l.nombre|lower }}{% endblock %}
+{% block pista %}lista:{{ l.pk }}{% endblock %}
+{% block ejemplos %}Agrega leche|Agrega pan y huevos{% endblock %}
 {% block contenido %}
 {% url 'listas' as atras %}{% include "_volver.html" with href=atras texto="Mis listas" %}
 <h1 class="mb-1 text-2xl font-extrabold text-primary-900 dark:text-white">{{ l.nombre }}</h1>

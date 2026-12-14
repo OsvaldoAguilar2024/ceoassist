@@ -82,7 +82,7 @@
     ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .15s; }
   </style>
 </head>
-<body data-sin-cal="{% if user.is_authenticated and not user.calendarios.exists %}1{% endif %}" class="{% block armazon %}armazon{% endblock %} {% block clasebody %}secundaria{% endblock %} bg-plata-50 dark:bg-gray-900 antialiased text-gray-900 dark:text-gray-100">
+<body data-pista="{% block pista %}{% endblock %}" data-sin-cal="{% if user.is_authenticated and not user.calendarios.exists %}1{% endif %}" class="{% block armazon %}armazon{% endblock %} {% block clasebody %}secundaria{% endblock %} bg-plata-50 dark:bg-gray-900 antialiased text-gray-900 dark:text-gray-100">
 {% block cuerpo %}
 <nav id="barraSuperior" class="relative z-30 w-full bg-white border-b border-plata-200 dark:bg-gray-800 dark:border-gray-700">
   <div class="px-3 py-2.5 lg:px-5 lg:pl-3">
