@@ -6,7 +6,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("organizar", "0015_menu_semanal"),
+        ("organizar", "0016_calendario_error_largo"),
     ]
 
     operations = [
