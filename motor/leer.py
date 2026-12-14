@@ -136,12 +136,16 @@ def leer(request):
     from asistente.dinero import formato
     from asistente.listas_voz import desde_lectura
     gasto = factura.propuesta(u, control, timezone.localdate(timezone.now(), zona(u)), texto)
+    cierre = None
+    if gasto and gasto['tipo'] in ('compra', 'duda') and gasto['concepto'] == 'mercado':  # con una lista de mercado abierta: se compara la compra contra la lista
+        from . import cierre as _cierre
+        cierre = _cierre.propuesta(u, control.get('PRODUCTOS'))
     if gasto:  # el comprobante de algo ya pagado: la pantalla lo guarda como gasto pagado y avisa con «Deshacer»
         gasto['monto_texto'] = formato(gasto['monto'], u.moneda) if gasto['monto'] else ''
         gasto['limite_texto'] = gasto.get('fecha_limite') and date.fromisoformat(gasto['fecha_limite']).strftime('%d/%m/%Y')
         gasto['conceptos'] = OPCIONES
     lista = desde_lectura(u, texto) or (desde_lectura(u, factura.productos(control)) if gasto and gasto['tipo'] in ('compra', 'duda') and gasto['concepto'] == 'mercado' else None)
-    return JsonResponse({'texto': texto, 'lista': lista, 'gasto': gasto, 'clase': _clase(control, gasto, lista)})
+    return JsonResponse({'texto': texto, 'lista': lista, 'gasto': gasto, 'cierre': cierre, 'clase': 'cierre' if cierre else _clase(control, gasto, lista)})
 
 
 LUGAR = """Eres el asistente de MiAliada. Te muestran una captura de pantalla (casi siempre de Instagram, TikTok, Google Maps o una página web)

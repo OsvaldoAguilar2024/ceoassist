@@ -1,0 +1,92 @@
+"""Cierre de compra: la factura del mercado contra la lista de mercado abierta."""
+import json
+from unittest import mock
+
+from django.test import Client, TestCase, override_settings
+
+from cuentas.models import Usuario
+from motor import cierre
+from organizar.models import ItemLista, Lista
+
+TIRILLA = ('TIPO: compra\nTOTAL: 131900\nCOMERCIO: Éxito\nCATEGORIA: mercado\nFECHA: 2026-12-09\n'
+           'PRODUCTOS: Pollo entero Pimpollo, ARROZ DIANA, Lenteja, Papas pastusas, Galletas Festival, Jugo Hit de mora\n\nEs una factura de Éxito.')
+
+
+class Nombres(TestCase):
+    def test_coincidencia_tolerante(self):
+        for item, prod in [('Pollo', 'Pollo entero Pimpollo'), ('Lentejas', 'Lenteja'), ('Papa', 'Papas pastusas'), ('Limón', 'LIMONES'),
+                           ('Arroz', 'ARROZ DIANA 1 KG'), ('Leche', 'Leche entera Alpina'), ('Huevos', 'Huevo AA x30')]:
+            self.assertTrue(cierre.coincide(item, prod), (item, prod))
+        for item, prod in [('Pollo', 'Pollo'.replace('Pollo', 'Pescado')), ('Leche', 'Lentejas'), ('Papa', 'Papaya'), ('', 'Arroz')]:
+            self.assertFalse(cierre.coincide(item, prod), (item, prod))
+
+    def test_tres_bloques_sin_ia(self):
+        items = [(1, 'Pollo'), (2, 'Arroz'), (3, 'Lentejas'), (4, 'Pescado'), (5, 'Cebolla'), (6, 'Papa')]
+        r = cierre.comparar(items, ['Pollo entero Pimpollo', 'ARROZ DIANA', 'Lenteja', 'Papas pastusas', 'Galletas Festival'], usar_ia=False)
+        self.assertEqual([x['nombre'] for x in r['compro']], ['Pollo', 'Arroz', 'Lentejas', 'Papa'])
+        self.assertEqual([x['nombre'] for x in r['no_compro']], ['Pescado', 'Cebolla'])
+        self.assertEqual(r['de_mas'], ['Galletas Festival'])
+
+    def test_ia_solo_empareja_lo_que_el_codigo_no_pudo(self):
+        with mock.patch('motor.cierre._ia', return_value=[(0, 0)]) as ia:
+            r = cierre.comparar([(1, 'Arroz'), (2, 'Jugo de mora')], ['Arroz Diana', 'Mora Hit', 'Galletas'])
+        self.assertEqual(ia.call_args[0], (['Jugo de mora'], ['Mora Hit', 'Galletas']))
+        self.assertEqual([x['nombre'] for x in r['compro']], ['Arroz', 'Jugo de mora'])
+        self.assertEqual(r['de_mas'], ['Galletas'])
+
+    def test_si_la_ia_falla_no_pasa_nada(self):
+        with mock.patch('motor.ia.json_de', side_effect=RuntimeError('x')):
+            r = cierre.comparar([(1, 'Jugo de mora')], ['Mora Hit', 'Galletas'])
+        self.assertEqual(len(r['no_compro']), 1)
+
+
+class Pantalla(TestCase):
+    def setUp(self):
+        self.u = Usuario.objects.create_user('c@x.co', 'x12345678zz')
+        self.c = Client(HTTP_HOST='localhost')
+        self.c.force_login(self.u)
+        self.l = Lista.objects.create(usuario=self.u, nombre='Mercado')
+        self.items = {n: ItemLista.objects.create(lista=self.l, nombre=n) for n in ['Pollo', 'Arroz', 'Lentejas', 'Pescado']}
+
+    def leer(self, contenido):
+        r = {'choices': [{'message': {'content': contenido}}], 'usage': {'total_tokens': 50}}
+        with override_settings(GROQ_API_KEY='x'), mock.patch('motor.leer._modelo', return_value='m'), mock.patch('motor.ia._pedir', return_value=r), \
+                mock.patch('motor.cierre._ia', return_value=[]):
+            return self.c.post('/ceoassist/api/leer', data=b'\xff\xd8' + b'0' * 2000, content_type='image/jpeg').json()
+
+    def test_con_lista_abierta_la_foto_trae_el_cierre(self):
+        j = self.leer(TIRILLA)
+        self.assertEqual(j['clase'], 'cierre')
+        c = j['cierre']
+        self.assertEqual((c['lista_id'], [x['nombre'] for x in c['compro']], [x['nombre'] for x in c['no_compro']]), (self.l.pk, ['Pollo', 'Arroz', 'Lentejas'], ['Pescado']))
+        self.assertEqual(c['de_mas'], ['Papas pastusas', 'Galletas Festival', 'Jugo Hit de mora'])
+        self.assertEqual(j['gasto']['monto'], 131900)  # el gasto sigue disponible para guardarse
+        self.assertEqual(ItemLista.objects.filter(comprado=True).count(), 0)  # nada se marca hasta confirmar
+
+    def test_sin_lista_abierta_todo_sigue_igual(self):
+        self.l.items.update(comprado=True)
+        self.assertEqual(self.leer(TIRILLA)['clase'], 'compra')
+        self.assertIsNone(self.leer(TIRILLA)['cierre'])
+
+    def test_un_restaurante_no_se_compara_con_el_mercado(self):
+        j = self.leer('TIPO: compra\nTOTAL: 85000\nCOMERCIO: Crepes\nCATEGORIA: restaurante\nPRODUCTOS: Pollo, Arroz\n\nCuenta.')
+        self.assertIsNone(j['cierre'])
+
+    def cerrar(self, **d):
+        return self.c.post('/ceoassist/api/mercado/cerrar', data=json.dumps({'lista_id': self.l.pk, **d}), content_type='application/json')
+
+    def test_confirmar_marca_y_deja_lo_de_mas(self):
+        it = self.items
+        r = self.cerrar(comprados=[it['Pollo'].pk, it['Arroz'].pk], no_comprados=[it['Lentejas'].pk, it['Pescado'].pk], de_mas=['Galletas'])
+        self.assertEqual(r.json()['quedan'], 2)
+        self.assertEqual(sorted(ItemLista.objects.filter(comprado=True).values_list('nombre', flat=True)), ['Arroz', 'Galletas', 'Pollo'])
+
+    def test_guardar_para_la_proxima_semana_deja_solo_lo_que_falto(self):
+        it = self.items
+        self.cerrar(comprados=[it['Pollo'].pk, it['Arroz'].pk, it['Lentejas'].pk], no_comprados=[it['Pescado'].pk], de_mas=['Galletas'], proxima=True)
+        self.assertEqual(list(self.l.items.values_list('nombre', flat=True)), ['Pescado'])
+
+    def test_no_toca_la_lista_de_otra_persona(self):
+        otra = Lista.objects.create(usuario=Usuario.objects.create_user('o@x.co', 'x12345678zz'), nombre='Mercado')
+        r = self.c.post('/ceoassist/api/mercado/cerrar', data=json.dumps({'lista_id': otra.pk}), content_type='application/json')
+        self.assertEqual(r.status_code, 404)
