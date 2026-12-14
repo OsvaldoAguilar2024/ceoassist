@@ -2,7 +2,7 @@
 {% block titulo %}{{ l.nombre }}{% endblock %}
 {% block ejemplos %}Agrega leche a la lista de {{ l.nombre|lower }}|Agrega pan y huevos a la lista de {{ l.nombre|lower }}{% endblock %}
 {% block contenido %}
-<div class="mb-3"><a href="{% url 'listas' %}" class="text-sm font-semibold text-primary-700 dark:text-primary-300">‹ Mis listas</a></div>
+{% url 'listas' as atras %}{% include "_volver.html" with href=atras texto="Mis listas" %}
 <h1 class="mb-1 text-2xl font-extrabold text-primary-900 dark:text-white">{{ l.nombre }}</h1>
 <p class="mb-3 text-sm text-gray-500">{{ n }} producto{{ n|pluralize:",s" }} · {{ comprados|length }} comprado{{ comprados|length|pluralize:',s' }}{% if l.bolsillo %} · sale del fondo <a class="underline" href="{% url 'bolsillo' l.bolsillo.pk %}">{{ l.bolsillo.nombre }}</a>{% endif %}</p>
 

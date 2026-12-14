@@ -1,0 +1,4 @@
+{% comment %}
+   Botón de volver de las pantallas secundarias. SIEMPRE este, arriba del título, nunca un link pequeño.
+   {% include "_volver.html" with href=url_de_la_pantalla_anterior texto="Mi archivo" %}
+{% endcomment %}<a href="{{ href }}" class="boton-volver" aria-label="Volver a {{ texto }}">{% include "_icono.html" with i="atras" c="w-6 h-6" %}<span>{{ texto }}</span></a>

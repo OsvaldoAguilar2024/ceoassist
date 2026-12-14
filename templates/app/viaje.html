@@ -2,7 +2,7 @@
 {% block titulo %}Viaje a {{ v.destino }}{% endblock %}
 {% block ejemplos %}Quiero viajar a Cartagena el 20 de diciembre|Viaje a Madrid del 5 al 12 de marzo, presupuesto 8 millones{% endblock %}
 {% block contenido %}
-<div class="mb-3"><a href="{% url 'viajes' %}" class="text-sm font-semibold text-primary-700 dark:text-primary-300">‹ Mis viajes</a></div>
+{% url 'viajes' as atras %}{% include "_volver.html" with href=atras texto="Mis viajes" %}
 <h1 class="text-2xl font-extrabold text-primary-900 dark:text-white">Viaje a {{ v.destino }}</h1>
 <p class="mb-3 text-sm text-gray-600 dark:text-gray-300">{{ t.cuando }}{% if t.cuenta %} · <b>{{ t.cuenta }}</b>{% endif %}</p>
 

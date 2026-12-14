@@ -3,7 +3,7 @@
 {% block barrainferior %}{% endblock %}
 {% block contenido %}
 <div class="max-w-2xl">
-  <a href="{% url 'archivo' %}" class="inline-block mb-3 text-sm font-semibold underline">← Mi archivo</a>
+  {% url 'archivo' as atras %}{% include "_volver.html" with href=atras texto="Mi archivo" %}
   <h1 class="mb-3 text-2xl font-extrabold text-primary-900 dark:text-white">{{ arch.titulo }}</h1>
   <a href="{% url 'archivo_foto' arch.pk %}" target="_blank" rel="noopener"><img src="{% url 'archivo_foto' arch.pk %}" alt="Foto: {{ arch.titulo }}" class="w-full mb-3 border rounded-2xl border-plata-200"></a>
   <a href="{% url 'archivo_foto' arch.pk %}?descargar=1" class="boton-claro mb-4">Descargar la foto</a>
