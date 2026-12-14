@@ -2,7 +2,7 @@
 {% block titulo %}{{ c.nombre }}{% endblock %}
 {% block barrainferior %}{% endblock %}
 {% block contenido %}
-<a href="{% url 'memoria' %}" class="inline-block mb-3 text-sm text-primary-700 hover:underline dark:text-primary-300">‹ Mi memoria</a>
+{% url 'memoria' as atras %}{% include "_volver.html" with href=atras texto="Mi memoria" %}
 
 {# Encabezado: quién es, y llamar/escribir solo si guardaste su celular #}
 <section class="tarjeta">

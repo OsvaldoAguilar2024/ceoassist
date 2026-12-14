@@ -2,7 +2,7 @@
 {% block titulo %}{{ b.nombre }}{% endblock %}
 {% block ejemplos %}Pagar el regalo de mamá por 150 mil del fondo de {{ b.nombre|lower }}{% endblock %}
 {% block contenido %}
-<div class="mb-3"><a href="{% url 'bolsillos' %}" class="text-sm font-semibold text-primary-700 dark:text-primary-300">‹ Mis fondos</a></div>
+{% url 'bolsillos' as atras %}{% include "_volver.html" with href=atras texto="Mis fondos" %}
 <h1 class="mb-3 text-2xl font-extrabold text-primary-900 dark:text-white">{{ b.nombre }}</h1>
 {% if t.estado == 'agotado' %}<p class="mb-3 aviso-bolsillo agotado">Se acabó el presupuesto: te pasaste por {{ t.disponible }}.</p>
 {% elif t.estado == 'alerta' %}<p class="mb-3 aviso-bolsillo alerta">Ya gastaste el {{ t.pct }} %: te quedan {{ t.disponible }}.</p>{% endif %}
