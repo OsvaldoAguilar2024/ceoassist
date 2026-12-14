@@ -156,7 +156,7 @@
   <div id="main-content" class="relative w-full lg:ml-64">
     <main class="px-4 pt-5 pb-10 lg:pb-8 mx-auto max-w-7xl">
       {% if messages %}
-      <div class="mb-4 space-y-2">{% for m in messages %}{% if 'deshacer' in m.tags %}<span hidden data-aviso-deshacer="{{ m }}" data-url="{{ PREFIJO }}/api/registro/restaurar"></span>{% else %}
+      <div class="mb-4 space-y-2">{% for m in messages %}{% if 'calendario' in m.tags %}{% elif 'deshacer' in m.tags %}<span hidden data-aviso-deshacer="{{ m }}" data-url="{{ PREFIJO }}/api/registro/restaurar"></span>{% else %}
         <div class="flex items-center p-4 text-sm rounded-lg {% if m.tags == 'error' %}text-red-800 bg-dorado-suave border border-dorado dark:bg-gray-800 dark:text-red-400{% else %}text-primary-900 bg-primary-50 dark:bg-gray-800 dark:text-primary-200{% endif %}" role="alert">{{ m }}</div>{% endif %}
       {% endfor %}</div>
       {% endif %}
