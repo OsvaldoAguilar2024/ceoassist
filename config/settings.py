@@ -108,6 +108,8 @@ GROQ_API_KEY = os.environ.get('GROQ_API_KEY', '')  # IA de respaldo y voz por in
 IA_POR_DIA = int(os.environ.get('IA_POR_DIA', '20'))  # tope de llamadas a la IA por usuario al día (especificación v2)
 
 # Versión del código publicado (Railway la da en cada despliegue); se usa para que los celulares no se queden con scripts viejos
+# Versión que ve la persona (Más y Ajustes). ÚNICO lugar para subirla: +1 en cada PR nuevo (1.53 = PR #53).
+VERSION_APP = '1.54'
 VERSION_CODIGO = (os.environ.get('RAILWAY_GIT_COMMIT_SHA') or os.environ.get('RAILWAY_DEPLOYMENT_ID') or 'dev')[:10]
 
 STORAGES = {

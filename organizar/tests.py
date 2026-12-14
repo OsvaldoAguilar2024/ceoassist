@@ -546,3 +546,23 @@ class FabYAvisoDeshacer(TestCase):
     def test_borrar_no_pide_confirmar_pero_contactos_si(self):
         x = Registro.objects.create(usuario=self.u, tipo='tarea', titulo='Llamar')
         self.assertNotIn('confirm(', self.c.get(f'/ceoassist/registro/{x.pk}').content.decode())
+
+
+class VersionVisibleTests(TestCase):
+    """La versión sale de settings.VERSION_APP (un solo lugar) y se muestra en Más y Ajustes."""
+
+    def test_formato_de_version(self):
+        import re
+        from django.conf import settings
+        self.assertRegex(settings.VERSION_APP, r'^1\.\d+$')
+
+    def test_firma_y_version_en_mas_y_ajustes(self):
+        from django.conf import settings
+        u = Usuario.objects.create_user('v@x.co', 'x12345678zz')
+        c = Client(HTTP_HOST='localhost')
+        c.force_login(u)
+        for url in ('/ceoassist/ajustes/', '/ceoassist/'):
+            r = c.get(url, follow=True)
+            self.assertContains(r, 'by oatech.com.co')
+            self.assertContains(r, 'https://oatech.com.co')
+            self.assertContains(r, 'v' + settings.VERSION_APP)
