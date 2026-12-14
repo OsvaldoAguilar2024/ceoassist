@@ -277,7 +277,18 @@
   const CATS = [['restaurante', 'Restaurante'], ['viaje', 'Viaje o lugar'], ['evento', 'Evento'], ['compra', 'Compra'], ['otro', 'Otro']];
   function pedirCaptura() { if (capLugar) { capLugar.value = ''; capLugar.click(); } }
   window.ceoPedirCaptura = pedirCaptura;
-  function cajaLugar() { return $('resultado') || $('lugarBorrador'); }
+  // #resultado vive dentro de #vistaChat, que está oculta hasta que se abre el chat: hay que mostrarla o la tarjeta del lugar queda invisible.
+  function cajaLugar() {
+    const b = $('lugarBorrador'); if (b) return b;
+    const vc = $('vistaChat'), vi = $('vistaInicio');
+    if (vc) {
+      if (vi) vi.classList.add('hidden');
+      vc.classList.remove('hidden');
+      document.querySelectorAll('[data-solo-chat]').forEach((e) => e.classList.remove('hidden'));
+      document.querySelectorAll('[data-solo-inicio]').forEach((e) => e.classList.add('hidden'));
+    }
+    return $('resultado');
+  }
   function pintarLugar(html) { const c = cajaLugar(); c.innerHTML = html; c.classList.remove('hidden'); c.scrollIntoView({ behavior: 'smooth', block: 'start' }); return c; }
   async function lugarDesdeFoto(archivo) {
     pintarLugar(`<div class="p-5 flex items-center gap-3 text-sm text-gray-500"><span class="onda text-primary-700"><span></span><span></span><span></span></span> Mirando la captura…</div>`);
