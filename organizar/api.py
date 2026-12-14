@@ -14,7 +14,7 @@ from .avisos import llaves_vapid
 from decimal import Decimal, InvalidOperation
 
 from . import finanzas
-from .models import Aviso, Bolsillo, Contacto, Correccion, Enlace, ItemLista, Lista, Registro, Suscripcion, zona
+from .models import Archivo, Aviso, Bolsillo, Contacto, Correccion, Enlace, ItemLista, Lista, Registro, Suscripcion, zona
 
 CAMPOS = ['tipo', 'titulo', 'fecha', 'hora', 'repeticion', 'aviso_antes', 'monto', 'fecha_limite']
 
@@ -425,6 +425,27 @@ def guardar_lugar(request):
                                     todo_el_dia=True, aviso_antes=0, nota=f'{direccion} {ciudad}\n{url}'.strip()[:2000], origen='manual')
         respuesta['registro'] = r.id
     return JsonResponse(respuesta)
+
+
+@login_required
+@require_POST
+def archivo_guardar(request):
+    """Guarda en Mi archivo la foto (el cuerpo de la petición, ya achicada) con el título y la categoría que la persona confirmó."""
+    u = request.user
+    tipo = (request.content_type or '').split(';')[0].strip().lower()
+    datos = request.body
+    if tipo not in ('image/jpeg', 'image/png', 'image/webp') or not datos:
+        return JsonResponse({'error': 'No pude recibir la foto. Tómala otra vez.'}, status=400)
+    if len(datos) > Archivo.MAX_FOTO:
+        return JsonResponse({'error': 'La foto pesa demasiado. Tómala otra vez un poco más lejos.'}, status=400)
+    titulo = (request.GET.get('titulo') or '').strip()[:120] or 'Documento'
+    categoria = request.GET.get('categoria') if request.GET.get('categoria') in dict(Archivo.CATEGORIAS) else 'documentos'
+    from django.db.models import Count, Sum
+    mios = u.archivos.aggregate(n=Count('id'), peso=Sum('peso'))
+    if (mios['n'] or 0) >= Archivo.MAX_ARCHIVOS or (mios['peso'] or 0) + len(datos) > Archivo.MAX_TOTAL:
+        return JsonResponse({'error': 'Mi archivo ya está lleno. Borra alguna foto que no necesites y vuelve a intentarlo.'}, status=400)
+    a = Archivo.objects.create(usuario=u, titulo=titulo, categoria=categoria, foto=datos, tipo_mime=tipo, peso=len(datos))
+    return JsonResponse({'ok': True, 'id': a.id, 'titulo': a.titulo, 'categoria': a.get_categoria_display()})
 
 
 # Campos de un Registro que se devuelven al «Deshacer» un borrado (no hay papelera: se guarda una copia en la sesión).

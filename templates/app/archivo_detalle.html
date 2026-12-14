@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block titulo %}{{ arch.titulo }}{% endblock %}
+{% block barrainferior %}{% endblock %}
+{% block contenido %}
+<div class="max-w-2xl">
+  <a href="{% url 'archivo' %}" class="inline-block mb-3 text-sm font-semibold underline">← Mi archivo</a>
+  <h1 class="mb-3 text-2xl font-extrabold text-primary-900 dark:text-white">{{ arch.titulo }}</h1>
+  <a href="{% url 'archivo_foto' arch.pk %}" target="_blank" rel="noopener"><img src="{% url 'archivo_foto' arch.pk %}" alt="Foto: {{ arch.titulo }}" class="w-full mb-3 border rounded-2xl border-plata-200"></a>
+  <a href="{% url 'archivo_foto' arch.pk %}?descargar=1" class="boton-claro mb-4">Descargar la foto</a>
+  <form method="post" class="space-y-3 tarjeta">{% csrf_token %}
+    <div><label for="titulo" class="block mb-1 text-sm font-semibold">Título</label><input id="titulo" name="titulo" value="{{ arch.titulo }}" maxlength="120" class="w-full p-3 text-lg border border-plata-300 rounded-xl"></div>
+    <div><label for="categoria" class="block mb-1 text-sm font-semibold">Dónde está guardado</label><select id="categoria" name="categoria" class="w-full p-3 text-lg border border-plata-300 rounded-xl">{% for v, t in categorias %}<option value="{{ v }}"{% if v == arch.categoria %} selected{% endif %}>{{ t }}</option>{% endfor %}</select></div>
+    <div><label for="nota" class="block mb-1 text-sm font-semibold">Nota (para encontrarla después)</label><textarea id="nota" name="nota" rows="3" maxlength="1000" class="w-full p-3 text-base border border-plata-300 rounded-xl">{{ arch.nota }}</textarea></div>
+    <button class="boton" style="min-height:3.25rem;font-size:1.05rem">Guardar cambios</button>
+  </form>
+  <form method="post" action="{% url 'archivo_borrar' arch.pk %}" class="mt-4" onsubmit="return confirm('¿Borrar esta foto de Mi archivo? No se puede deshacer.')">{% csrf_token %}<button class="text-sm text-red-600 hover:underline">Borrar esta foto</button></form>
+</div>
+{% endblock %}

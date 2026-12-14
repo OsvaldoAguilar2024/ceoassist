@@ -5,7 +5,7 @@ import re
 from datetime import date, timedelta
 from decimal import Decimal
 
-CONTROL = re.compile(r'^\s*(TIPO|TOTAL|COMERCIO|CATEGORIA|CATEGORÍA|FECHA_?LIMITE|FECHA|PRODUCTOS)\s*:\s*(.*?)\s*$', re.I)
+CONTROL = re.compile(r'^\s*(TIPO|TOTAL|COMERCIO|CATEGORIA|CATEGORÍA|FECHA_?LIMITE|FECHA|PRODUCTOS|TITULO|ARCHIVO)\s*:\s*(.*?)\s*$', re.I)
 MAX_MONTO = Decimal(99_999_999)
 
 
@@ -53,7 +53,7 @@ def fecha(valor, hoy):
 
 
 PARECE_FACTURA = re.compile(r'\b(factura|tirilla|recibo|cuenta de cobro|propina|subtotal|total a pagar|nit|mesa)\b', re.I)
-NO_ES_GASTO = ('lista', 'medic', 'carta', 'menu', 'menú', 'etiqueta')
+NO_ES_GASTO = ('lista', 'medic', 'carta', 'menu', 'menú', 'etiqueta', 'document', 'lugar')
 
 
 def tipo_de(control, texto=''):
