@@ -231,6 +231,27 @@ def lista(request):
 
 @login_required
 @require_POST
+def mercado_cerrar(request):
+    """Confirmar el cierre de la compra: marca lo que se compró; lo comprado de más queda anotado. Con «proxima», lo que faltó pasa a la semana siguiente (como «Guardar para la próxima semana» de la lista). El gasto de la factura lo guarda la pantalla con el flujo de siempre (respeta duplicados)."""
+    d = _json(request)
+    l = Lista.objects.filter(usuario=request.user, pk=d.get('lista_id')).first() if isinstance(d.get('lista_id'), int) else None
+    if not l:
+        return JsonResponse({'error': 'No encontré esa lista.'}, status=404)
+    ids = lambda k: [i for i in (d.get(k) or []) if isinstance(i, int)][:200]
+    comprados, faltaron = ids('comprados'), ids('no_comprados')
+    l.items.filter(pk__in=comprados).update(comprado=True)
+    l.items.filter(pk__in=faltaron).update(comprado=False)
+    for n in [str(x).strip()[:120] for x in (d.get('de_mas') or [])[:30] if str(x).strip()]:
+        ItemLista.objects.create(lista=l, nombre=n, comprado=True)
+    quedan = l.items.filter(comprado=False).count()
+    if d.get('proxima'):  # lo que faltó pasa a la semana siguiente, igual que el botón de la lista
+        from .views_mercado import pasar_a_proxima
+        quedan = pasar_a_proxima(request.user, l)
+    return JsonResponse({'ok': True, 'quedan': quedan, 'lista': l.pk})
+
+
+@login_required
+@require_POST
 def viaje(request):
     """Crea el viaje que la persona confirmó en la tarjeta de voz (con la lista sugerida si la pidió)."""
     from . import viajes as srv

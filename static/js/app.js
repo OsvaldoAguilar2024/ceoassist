@@ -1017,6 +1017,48 @@
     caja.querySelector('[data-guardar-arch]').onclick = () => guardarArchivo(foto, caja.querySelector('[data-titulo]').value.trim() || 'Documento', caja.querySelector('[data-cat]').value, caja);
     return caja;
   }
+  // ---------- Cierre de la compra: la factura contra la lista de mercado abierta ----------
+  // Tres bloques (Se compró / No se compró / Se compró de más). La persona corrige tocando las casillas y confirma; nada se guarda antes.
+  function pintarCierre(j, foto) {
+    const c = j.cierre, g = j.gasto;
+    const e = { compro: c.compro.map((x) => ({ ...x })), no: c.no_compro.map((x) => ({ ...x })), mas: c.de_mas.map((n) => n) };
+    let conGasto = !!(g && g.tipo === 'compra' && g.monto);
+    const fila = (txt, marcada, attr, etiqueta) => `<button type="button" ${attr} class="flex items-start w-full gap-3 py-2 text-left" style="min-height:3.25rem">
+      <span style="width:1.75rem;height:1.75rem;min-width:1.75rem;margin-top:.1rem;align-self:flex-start" class="inline-flex items-center justify-center flex-none border-2 rounded-lg border-primary-700 ${marcada ? 'bg-primary-700 text-white' : ''}" aria-hidden="true">${marcada ? '✓' : ''}</span>
+      <span class="flex-1 text-lg">${esc(txt)}</span>${etiqueta ? '<span class="px-2 py-1 text-sm font-bold rounded-full bg-amber-200 text-amber-900">no estaba</span>' : ''}</button>`;
+    const bloque = (titulo, n, filas, nota) => `<div class="p-4 mt-3 border rounded-2xl border-plata-200 bg-white dark:bg-gray-800"><div class="flex items-center justify-between"><p class="text-lg font-extrabold">${titulo}</p><p class="text-lg font-bold">${n}</p></div>${filas || '<p class="py-2 text-base text-plata-600">Ninguno</p>'}${nota && n ? `<p class="mt-1 text-sm text-plata-600">${nota}</p>` : ''}</div>`;
+    const pintar = () => {
+      mostrar(`<div class="p-5"><p class="text-2xl font-extrabold leading-tight">Así quedó tu compra</p>
+        <p class="mt-1 text-base text-plata-600">${esc(g && g.titulo ? 'Factura de ' + g.titulo : 'Tu factura')} · lista ${esc(c.lista)}. Toca una casilla si algo está mal.</p>
+        ${bloque('Se compró', e.compro.length, e.compro.map((x, i) => fila(x.nombre, true, `data-a-no="${i}"`)).join(''), '')}
+        ${bloque('No se compró', e.no.length, e.no.map((x, i) => fila(x.nombre, false, `data-a-si="${i}"`)).join(''), 'Pasan a la próxima semana')}
+        ${bloque('Se compró de más', e.mas.length, e.mas.map((n, i) => fila(n, true, `data-quitar="${i}"`, true)).join(''), 'Toca para quitarlo de aquí')}
+        ${g && g.monto ? `<button type="button" data-gasto class="flex items-start w-full gap-3 p-3 mt-3 text-left border rounded-2xl border-plata-200" style="min-height:3.5rem"><span style="width:1.75rem;height:1.75rem;min-width:1.75rem;margin-top:.1rem;align-self:flex-start" class="inline-flex items-center justify-center flex-none border-2 rounded-lg border-primary-700 ${conGasto ? 'bg-primary-700 text-white' : ''}" aria-hidden="true">${conGasto ? '✓' : ''}</span><span class="text-lg">Guardar la factura como gasto pagado (${esc(g.monto_texto)})</span></button>` : ''}
+        <div class="flex flex-col gap-3 mt-5"><button type="button" class="boton" style="min-height:3.75rem;font-size:1.15rem" data-confirmar>Confirmar</button>
+        <button type="button" class="boton-claro" style="min-height:3.75rem;font-size:1.1rem" data-proxima>Guardar para la próxima semana</button>
+        <button type="button" class="boton-claro" style="min-height:3.75rem;font-size:1.1rem" data-solo-leer>Solo léemela</button></div></div>`);
+      const q = (x) => resultado.querySelectorAll(x);
+      q('[data-a-no]').forEach((b) => { b.onclick = () => { e.no.push(e.compro.splice(+b.dataset.aNo, 1)[0]); pintar(); }; });
+      q('[data-a-si]').forEach((b) => { b.onclick = () => { e.compro.push(e.no.splice(+b.dataset.aSi, 1)[0]); pintar(); }; });
+      q('[data-quitar]').forEach((b) => { b.onclick = () => { e.mas.splice(+b.dataset.quitar, 1); pintar(); }; });
+      const gb = resultado.querySelector('[data-gasto]'); if (gb) gb.onclick = () => { conGasto = !conGasto; pintar(); };
+      resultado.querySelector('[data-solo-leer]').onclick = () => pintarLectura('Esto dice', j.texto, j.lista, null);
+      resultado.querySelector('[data-confirmar]').onclick = () => cerrar(false);
+      resultado.querySelector('[data-proxima]').onclick = () => cerrar(true);
+    };
+    async function cerrar(proxima) {
+      try {
+        const r = await post('/api/mercado/cerrar', { lista_id: c.lista_id, comprados: e.compro.map((x) => x.id), no_comprados: e.no.map((x) => x.id), de_mas: e.mas, proxima });
+        mostrar(`<div class="p-5"><p class="text-xl font-extrabold">Listo, cerré tu compra.</p>
+          <p class="mt-1 text-lg text-plata-600">${e.compro.length} marcado${e.compro.length === 1 ? '' : 's'}${r.quedan ? (proxima ? ` · ${r.quedan} pasa${r.quedan === 1 ? '' : 'n'} a la próxima semana` : ` · ${r.quedan} sigue${r.quedan === 1 ? '' : 'n'} pendiente${r.quedan === 1 ? '' : 's'}`) : ' · no faltó nada'}.</p>
+          ${conGasto ? '<div class="p-4 mt-4 text-lg border rounded-2xl border-primary-700 bg-primary-50 dark:bg-gray-700" data-gasto-aviso></div>' : ''}
+          <div class="flex flex-col gap-3 mt-5"><button type="button" class="boton-claro" style="min-height:3.75rem;font-size:1.1rem" data-cerrar>Cerrar</button></div></div>`);
+        resultado.querySelector('[data-cerrar]').onclick = () => { resultado.classList.add('hidden'); resultado.innerHTML = ''; };
+        if (conGasto) guardarFactura(g, resultado.querySelector('[data-gasto-aviso]'));
+      } catch (err) { alerta(err.message); }
+    }
+    pintar();
+  }
   // Después de la foto: «Esto parece…» con tres botones grandes. Nada se guarda hasta que la persona toca el primero.
   function confirmarFoto(j, foto) {
     const texto = j.texto || 'No alcancé a ver texto en la foto.', g = j.gasto, clase = j.clase || 'otro';
@@ -1043,6 +1085,7 @@
     }
     const dinero = g && g.monto_texto ? ' de ' + g.monto_texto : '';
     const casos = {
+      cierre: ['la compra de tu lista de mercado', g && g.titulo, 'Sí, revisar mi compra', () => pintarCierre(j, foto)],
       compra: ['una factura o compra' + dinero, g && g.titulo, 'Sí, guardar el gasto', () => pintarLectura('Esto dice', texto, j.lista, g)],
       cobro: ['una factura por pagar' + dinero, g && g.titulo, 'Sí, ayúdame con esta factura', () => pintarLectura('Esto dice', texto, j.lista, g)],
       duda: ['una factura' + dinero, g && g.titulo, 'Sí, ayúdame con esta factura', () => pintarLectura('Esto dice', texto, j.lista, g)],
