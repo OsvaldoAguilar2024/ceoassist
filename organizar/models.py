@@ -391,6 +391,7 @@ class ItemLista(models.Model):
     cantidad = models.CharField('cantidad', max_length=20, blank=True, help_text='2, 1 kg, una docena…')
     valor = models.DecimalField('valor', max_digits=14, decimal_places=2, null=True, blank=True, help_text='Lo que cuesta o lo que pagaste')
     comprado = models.BooleanField(default=False)
+    semana = models.DateField('semana', null=True, blank=True, help_text='Solo en la lista de Mercado: el lunes de la semana a la que pertenece. Vacío = la semana en curso.')
     creado = models.DateTimeField(auto_now_add=True)
 
     class Meta:

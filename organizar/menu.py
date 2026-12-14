@@ -99,8 +99,12 @@ def generar_lista(usuario, lunes):
     """Agrega a la lista «Mercado» (se crea si no existe) los ingredientes del menú de esa semana, sin repetir lo que ya está en la lista.
     Es el gancho con la lista de mercado: devuelve (lista, agregados, ya_estaban)."""
     lunes = lunes_de(lunes)
-    lista = Lista.objects.filter(usuario=usuario, nombre__iexact='Mercado').first() or Lista.objects.create(usuario=usuario, nombre='Mercado')
-    hay = {i.nombre.strip().lower() for i in lista.items.filter(comprado=False)}
+    from .views_mercado import lista_de
+    from .viajes import hoy_de
+    lista = lista_de(usuario)
+    # Los productos de la semana en curso van sin semana (como los dictados); los de otra semana, con su lunes
+    semana = None if lunes == lunes_de(hoy_de(usuario)) else lunes
+    hay = {i.nombre.strip().lower() for i in lista.items.filter(comprado=False, semana=semana)}
     nuevos, ya = [], 0
     orden = sorted(MenuCasilla.objects.filter(usuario=usuario, semana=lunes), key=lambda c: (c.dia, [x[0] for x in COMIDAS].index(c.comida)))
     for c in orden:
@@ -112,5 +116,5 @@ def generar_lista(usuario, lunes):
             hay.add(k)
             nuevos.append(ing)
     for n in nuevos:
-        ItemLista.objects.create(lista=lista, nombre=n)
+        ItemLista.objects.create(lista=lista, nombre=n, semana=semana)
     return lista, nuevos, ya

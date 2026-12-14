@@ -98,8 +98,9 @@ class MenuPantalla(TestCase):
         l = Lista.objects.create(usuario=self.u, nombre='Mercado')
         ItemLista.objects.create(lista=l, nombre='leche')
         r = self.c.post('/ceoassist/mercado/menu/lista', {'semana': '2026-12-21'})
-        self.assertRedirects(r, f'/ceoassist/finanzas/listas/{l.pk}', fetch_redirect_response=False)
+        self.assertRedirects(r, '/ceoassist/mercado/lista/', fetch_redirect_response=False)
         self.assertEqual(sorted(i.nombre for i in l.items.all()), ['Arroz', 'Huevo', 'Pollo', 'leche'])
+        self.assertEqual({i.semana for i in l.items.exclude(nombre='leche')}, {LUNES_21})  # semana que viene: queda con su lunes
         self.c.post('/ceoassist/mercado/menu/lista', {'semana': '2026-12-21'})
         self.assertEqual(l.items.count(), 4)
 

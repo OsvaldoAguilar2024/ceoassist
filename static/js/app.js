@@ -15,6 +15,7 @@
     const v = e.target.closest('[data-modal-toggle],[data-modal-hide]');
     if (v) { const m = document.getElementById(v.dataset.modalToggle || v.dataset.modalHide); if (m) { const abrir = !!v.dataset.modalToggle && m.classList.contains('hidden'); m.classList.toggle('hidden', !abrir); m.classList.toggle('flex', abrir); fondo.classList.toggle('hidden', !abrir); fondo.classList.remove('lg:hidden'); if (!abrir) fondo.classList.add('lg:hidden'); } }
   });
+  if (/[?&]mas=1\b/.test(location.search)) abrir(null);  // «‹ Más»: vuelve a la pantalla con la hoja abierta
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { cerrarVentanas(); } });
 })();
 // Hoja inferior «Más» (celular): sube desde abajo sobre un fondo oscuro. Se cierra con el fondo, Escape, la X o deslizando hacia abajo.

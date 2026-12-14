@@ -19,6 +19,7 @@ from .agenda import ocurrencias, rango_dias
 from .forms import BolsilloForm, ItemForm, ListaForm
 from .models import Bolsillo, ItemLista, Lista, Registro, zona
 from .views import _hoy, _lista_tipo
+from .views_mercado import _lunes, es_mercado
 
 
 def _tabs(activa):
@@ -167,7 +168,13 @@ def listas(request):
     ls = []
     for l in u.listas.select_related('bolsillo').prefetch_related('items'):
         items = list(l.items.all())
-        ls.append({'l': l, 'n': len(items), 'hechos': sum(1 for i in items if i.comprado)})
+        if es_mercado(l):  # Mercado cuenta solo la semana en curso
+            lunes = _lunes(u)
+            items = [i for i in items if i.semana in (None, lunes)]
+        ls.append({'l': l, 'n': len(items), 'hechos': sum(1 for i in items if i.comprado), 'mercado': es_mercado(l)})
+    ls.sort(key=lambda x: not x['mercado'])  # Mercado, la primera
+    if not any(x['mercado'] for x in ls):
+        ls.insert(0, {'l': Lista(nombre='Mercado'), 'n': 0, 'hechos': 0, 'mercado': True})
     return render(request, 'app/listas.html', _ctx(request, 'listas', listas=ls, form=form))
 
 
@@ -175,6 +182,8 @@ def listas(request):
 def lista(request, pk):
     u = request.user
     l = get_object_or_404(Lista, pk=pk, usuario=u)
+    if es_mercado(l):
+        return redirect('mercado_lista')
     form = ItemForm(request.POST or None)
     if request.method == 'POST' and form.is_valid():
         i = form.save(commit=False)
@@ -223,4 +232,6 @@ def item_accion(request, pk):
         aviso = finanzas.revisar_bolsillo(bolsillo)
         if aviso:
             messages.warning(request, aviso)
+    if es_mercado(i.lista):
+        return redirect(reverse('mercado_lista') + ('?editar=1' if request.POST.get('editar') else ''))
     return redirect(reverse('lista', args=[i.lista_id]) + f'#i{pk}')

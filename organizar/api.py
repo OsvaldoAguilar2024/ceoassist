@@ -282,7 +282,7 @@ def menu(request):
         from .models import Frase
         Frase.objects.filter(pk=d['frase_id'], usuario=u).update(guardada=True)
     messages.success(request, ('Dijiste «' + str(d.get('dicho') or '').strip()[:120] + '». ' if d.get('dicho') else '') + 'Quedó en ' + ', '.join(hechas) + '.')
-    return JsonResponse({'ok': True, 'respuesta': 'Listo: quedó en tu menú.', 'url': reverse('menu_semanal') + '?semana=' + semana.isoformat()})
+    return JsonResponse({'ok': True, 'respuesta': 'Listo: quedó en tu menú.', 'url': reverse('mercado_menu') + '?semana=' + semana.isoformat()})
 
 
 @login_required

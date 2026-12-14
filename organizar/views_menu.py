@@ -5,20 +5,12 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect
 from django.shortcuts import render
-from django.urls import NoReverseMatch, reverse
+from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from . import menu as srv
 from .models import MenuCasilla
 from .viajes import hoy_de
-
-
-def _atras():
-    """Atrás va a Mercado; si esa pantalla aún no existe, a Inicio."""
-    try:
-        return reverse('mercado'), 'Mercado'
-    except NoReverseMatch:
-        return reverse('inicio'), 'Inicio'
 
 
 @login_required
@@ -34,9 +26,9 @@ def menu(request):
     except (TypeError, ValueError):
         sel = (hoy - lunes).days if 0 <= (hoy - lunes).days < 5 else 0
     sel = min(max(sel, 0), 4)
-    atras, texto = _atras()
+    atras, texto = reverse('mercado'), 'Mercado'
     return render(request, 'app/menu_semanal.html', {
-        'activo': 'menu', 'atras': atras, 'atras_texto': texto, 'titulo_semana': srv.titulo_semana(lunes), 'lunes': lunes.isoformat(), 'dias': dias,
+        'activo': 'mercado', 'atras': atras, 'atras_texto': texto, 'titulo_semana': srv.titulo_semana(lunes), 'lunes': lunes.isoformat(), 'dias': dias,
         'filas': [{'k': k, 'nombre': n, 'abrev': n[:4].upper() + '.', 'celdas': [d['comidas'][j] | {'dia': d['i']} for d in dias]} for j, (k, n) in enumerate(srv.COMIDAS)],
         'sel': dias[sel], 'antes_dia': sel - 1 if sel > 0 else None, 'despues_dia': sel + 1 if sel < 4 else None,
         'semana_antes': (lunes - timedelta(days=7)).isoformat(), 'semana_despues': (lunes + timedelta(days=7)).isoformat(),
@@ -51,9 +43,9 @@ def casilla(request):
         from datetime import date
         lunes, dia = date.fromisoformat(request.POST.get('semana') or ''), int(request.POST.get('dia'))
     except (TypeError, ValueError):
-        return redirect('menu_semanal')
+        return redirect('mercado_menu')
     srv.poner(request.user, lunes, dia, request.POST.get('comida') or '', request.POST.get('plato') or '')
-    return redirect(reverse('menu_semanal') + f'?semana={srv.lunes_de(lunes).isoformat()}&dia={dia}')
+    return redirect(reverse('mercado_menu') + f'?semana={srv.lunes_de(lunes).isoformat()}&dia={dia}')
 
 
 @login_required
@@ -64,13 +56,13 @@ def generar(request):
     try:
         lunes = srv.lunes_de(date.fromisoformat(request.POST.get('semana') or ''))
     except ValueError:
-        return redirect('menu_semanal')
+        return redirect('mercado_menu')
     if not MenuCasilla.objects.filter(usuario=request.user, semana=lunes).exists():
         messages.error(request, 'Primero anota qué se come esta semana. Toca una casilla o dime «el lunes pollo con arroz».')
-        return redirect(reverse('menu_semanal') + f'?semana={lunes.isoformat()}')
+        return redirect(reverse('mercado_menu') + f'?semana={lunes.isoformat()}')
     lista, nuevos, ya = srv.generar_lista(request.user, lunes)
     if nuevos:
         messages.success(request, f'Agregué {len(nuevos)} producto{"s" if len(nuevos) != 1 else ""} a la lista {lista.nombre}: {", ".join(nuevos[:6])}{"…" if len(nuevos) > 6 else ""}.')
     else:
         messages.success(request, 'Todo lo del menú ya estaba en tu lista de mercado.')
-    return redirect('lista', lista.pk)
+    return redirect('mercado_lista')
