@@ -47,6 +47,15 @@ class MenuPorVoz(TestCase):
         r = self.casillas('el jueves pescado y el viernes lentejas')
         self.assertEqual([(x[1], x[3]) for x in r], [(3, 'Pescado'), (4, 'Lentejas')])
 
+    def test_al_almuerzo_en_el_chat(self):
+        self.assertEqual(self.casillas('El miércoles al almuerzo, pollo con arroz y tajadas de plátano.'),
+                         [('2026-12-14', 2, 'almuerzo', 'Pollo con arroz y tajadas de plátano')])
+        self.assertEqual(self.casillas('el jueves a la cena sopa de verduras')[0][1:], (3, 'comida', 'Sopa de verduras'))
+
+    def test_almuerzo_con_persona_u_hora_es_cita(self):
+        for f in ['el miércoles almuerzo con Andrés a las 12', 'el jueves almuerzo con Andrés', 'el viernes a la cena con mamá']:
+            self.assertNotEqual(voz(self.u, f)['accion'], 'menu', f)
+
     def test_otras_cosas_del_lunes_no_son_menu(self):
         for f in ['el lunes pago el recibo de la luz', 'el martes tengo cita con el médico', 'el lunes gracias', 'el viernes llamar a Pedro',
                   '¿qué tengo el lunes?', 'el lunes pasa la reunión al jueves']:
