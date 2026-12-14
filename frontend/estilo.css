@@ -633,3 +633,8 @@ body.con-aviso .fab { opacity: 0; pointer-events: none; }
 .aviso-falta li { padding: .2rem 0; font-size: 1.05rem; }
 .aviso-falta li a { font-weight: 600; text-decoration: underline; }
 .aviso-falta li::before { content: "• "; }
+
+/* Firma discreta (by oatech.com.co · versión): texto pequeño pero legible, crece con la letra grande */
+.firma-app { margin-top: .6rem; text-align: center; font-size: .8rem; line-height: 1.3; color: #4c6151; }
+.firma-app a { text-decoration: underline; text-underline-offset: 2px; }
+.dark .firma-app { color: #e9dfca; }
