@@ -13,6 +13,7 @@
     {% for e in f.errors %}<p class="text-xs text-red-600">{{ e }}</p>{% endfor %}
   {% endfor %}
   <button class="w-full boton">Crear mi cuenta</button>
+  <p class="text-sm text-gray-500">Al entrar te mostramos cómo instalarla en tu celular (en iPhone, “Añadir a pantalla de inicio”) y activar los avisos.</p>
   <p class="text-sm text-gray-500">¿Ya tienes cuenta? <a href="{% url 'entrar' %}" class="font-medium text-primary-700 hover:underline dark:text-primary-300">Entrar</a></p>
 </form>
 {% endblock %}

@@ -1,0 +1,48 @@
+{# Guía para instalar la app y activar avisos. modo = "inicio" (descartable, solo si no está instalada) o "ajustes" (siempre). La plataforma se detecta en app.js. #}
+<style>
+  .guia ol { list-style: none; counter-reset: paso; margin: .75rem 0 0; padding: 0; }
+  .guia li { counter-increment: paso; position: relative; padding: .55rem 0 .55rem 2.75rem; min-height: 2.5rem; font-size: 1.05rem; line-height: 1.4; }
+  .guia li::before { content: counter(paso); position: absolute; left: 0; top: .5rem; width: 2rem; height: 2rem; border-radius: 9999px; background: #0B5D46; color: #fff; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+  .guia .nota { margin-top: .6rem; font-size: .95rem; opacity: .8; }
+  .guia [data-plat] { display: none; }
+  .guia[data-es="ios"] [data-plat="ios"], .guia[data-es="android"] [data-plat="android"], .guia[data-es="otro"] [data-plat="otro"] { display: block; }
+  .guia .ya { padding: .75rem 1rem; border-radius: 1rem; background: #E8F3EC; font-weight: 600; }
+</style>
+<div class="tarjeta guia{% if modo == 'inicio' %} hidden{% endif %}" id="guiaInstalar" data-modo="{{ modo }}" data-es="otro">
+  <div class="flex items-center justify-between gap-2">
+    <h3 class="text-lg font-bold">Instala MiAliada en tu celular</h3>
+    {% if modo == 'inicio' %}<button type="button" id="guiaCerrar" class="boton-claro" aria-label="Cerrar esta guía">Ya lo hice</button>{% endif %}
+  </div>
+  <p class="mt-1 text-sm text-gray-500">Así queda como cualquier otra app y te puede avisar de tus citas y pagos.</p>
+
+  <div class="ya hidden mt-3" id="guiaYa">✔ Ya la tienes instalada en este celular.</div>
+
+  <div id="guiaPasos">
+    <div data-plat="ios">
+      <ol>
+        <li>Abre este enlace en <b>Safari</b> (si lo abriste desde WhatsApp, toca “Abrir en Safari”).</li>
+        <li>Toca el botón <b>Compartir</b> (un cuadrado con una flecha hacia arriba, abajo en la pantalla).</li>
+        <li>Baja y toca <b>“Añadir a pantalla de inicio”</b>, y luego <b>“Añadir”</b>.</li>
+        <li>Cierra Safari y abre <b>MiAliada desde el ícono</b> nuevo de tu pantalla.</li>
+        <li>Allí toca <b>“Activar avisos”</b> y, cuando el celular pregunte, <b>“Permitir”</b>.</li>
+      </ol>
+      <p class="nota">En iPhone los avisos solo funcionan si abres la app desde el ícono de la pantalla de inicio (iOS 16.4 o más nuevo).</p>
+    </div>
+    <div data-plat="android">
+      <ol>
+        <li>Toca el botón <b>“Instalar la app”</b> de abajo. Si no aparece, abre el menú <b>⋮</b> de Chrome (arriba a la derecha) y toca <b>“Instalar app”</b> o <b>“Añadir a pantalla de inicio”</b>.</li>
+        <li>Confirma con <b>“Instalar”</b>.</li>
+        <li>Abre <b>MiAliada desde el ícono</b> nuevo de tu pantalla.</li>
+        <li>Toca <b>“Activar avisos”</b> y, cuando el celular pregunte, <b>“Permitir”</b>.</li>
+      </ol>
+      <button type="button" class="mt-3 boton hidden" id="guiaInstalarBtn">Instalar la app</button>
+    </div>
+    <div data-plat="otro">
+      <ol>
+        <li>Desde tu celular, abre este enlace en <b>Safari</b> (iPhone) o <b>Chrome</b> (Android).</li>
+        <li>Allí te explicamos cómo instalarla y activar los avisos, paso a paso.</li>
+      </ol>
+      <p class="nota">En computador puedes usarla directo en el navegador; los avisos funcionan mejor en el celular.</p>
+    </div>
+  </div>
+</div>
