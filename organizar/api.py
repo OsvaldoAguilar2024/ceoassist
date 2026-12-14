@@ -41,7 +41,8 @@ def entender(request):
         for b in r.get('borradores') or []:
             b['frase_id'] = d.get('frase_id') if isinstance(d.get('frase_id'), int) else None
         return JsonResponse(r)
-    r = entender_frase(request.user, d.get('texto', ''))
+    pista = d.get('pista') if isinstance(d.get('pista'), str) else ''
+    r = entender_frase(request.user, d.get('texto', ''), pista=pista[:40])
     if (d.get('texto') or '').strip():
         from .monitoreo import registrar
         fid = registrar(request.user, d['texto'], r, d.get('canal'))

@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block titulo %}{{ b.nombre }}{% endblock %}
+{% block pista %}fondo:{{ b.pk }}{% endblock %}
 {% block ejemplos %}Pagar el regalo de mamá por 150 mil del fondo de {{ b.nombre|lower }}{% endblock %}
 {% block contenido %}
 {% url 'bolsillos' as atras %}{% include "_volver.html" with href=atras texto="Mis fondos" %}

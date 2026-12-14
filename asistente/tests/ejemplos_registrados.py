@@ -9,8 +9,9 @@ from datetime import datetime, timezone as utc
 AHORA = datetime(2026, 12, 14, 20, 0, tzinfo=utc.utc)  # = lunes 14 dic 2026, 15:00 en Bogotá
 
 
-def E(seccion, texto, accion='crear', usuario='normal', **esperado):
-    return {'seccion': seccion, 'texto': texto, 'accion': accion, 'usuario': usuario, 'esperado': esperado}
+def E(seccion, texto, accion='crear', usuario='normal', pista='', **esperado):
+    """pista = la pantalla donde se ve el ejemplo (data-pista del body): se manda al intérprete igual que lo hace la barra. En Inicio, vacía."""
+    return {'seccion': seccion, 'texto': texto, 'accion': accion, 'usuario': usuario, 'pista': pista, 'esperado': esperado}
 
 
 REGISTRO = [
@@ -70,20 +71,22 @@ REGISTRO = [
     E('Listas · barra', 'Agrega leche a la lista del mercado', accion='lista', lista='Mercado', items=['leche']),
     E('Listas · barra', 'Agrega arroz y huevos a la lista del mercado', accion='lista', lista='Mercado', items=['arroz', 'huevos']),
     E('Listas · barra', 'Crea la lista Regalos de Navidad', accion='lista', usuario='limpio', lista='Regalos de Navidad', items=[]),
-    E('Lista (una) · barra', 'Agrega pan y huevos a la lista de regalos de navidad', accion='lista', lista='Regalos de Navidad', items=['pan', 'huevos']),
-    E('Lista (una) · barra', 'Agrega leche a la lista de regalos de navidad', accion='lista', lista='Regalos de Navidad', items=['leche']),
+    E('Lista (una) · barra', 'Agrega pan y huevos', accion='lista', pista='lista:{regalos_l}', lista='Regalos de Navidad', items=['pan', 'huevos']),
+    E('Lista (una) · barra', 'Agrega leche', accion='lista', pista='lista:{regalos_l}', lista='Regalos de Navidad', items=['leche']),
     E('Lista (una) · ayuda', 'agrega mamá y Roxana a la lista regalos de navidad', accion='lista', lista='Regalos de Navidad', items=['mamá', 'roxana']),
     E('Listas · ayuda', 'qué hay en la lista del mercado', accion='consultar'),
     # ---- Fondo (uno) ----
     E('Fondo (uno) · barra', 'Pagar el regalo de mamá por 150 mil del fondo de regalos', tipo='pago', monto=150000, bolsillo='Regalos'),
     # ---- Mercado y menú semanal ----
-    E('Mercado · barra', 'Agrega leche a la lista del mercado', accion='lista', lista='Mercado', items=['leche']),
-    E('Mercado · barra', 'El lunes almuerzo pollo con arroz', accion='menu', menu=[(0, 'almuerzo', 'Pollo con arroz')]),
-    E('Menú semanal · barra', 'El lunes pollo con arroz', accion='menu', menu=[(0, 'almuerzo', 'Pollo con arroz')]),
-    E('Menú semanal · barra', 'El martes de desayuno arepa con huevo', accion='menu', menu=[(1, 'desayuno', 'Arepa con huevo')]),
-    E('Menú semanal · barra', 'El almuerzo del jueves es pescado', accion='menu', menu=[(3, 'almuerzo', 'Pescado')]),
-    E('Menú semanal · barra', 'El sábado en el almuerzo sancocho', accion='menu', menu=[(5, 'almuerzo', 'Sancocho')]),
-    E('Menú semanal · ayuda', 'el martes lentejas', accion='menu', menu=[(1, 'almuerzo', 'Lentejas')]),
+    E('Mercado · barra', 'Agrega arroz y huevos', accion='lista', pista='mercado', lista='Mercado', items=['arroz', 'huevos']),
+    E('Mercado · lista · barra', 'Agrega leche y pan', accion='lista', pista='mercado', lista='Mercado', items=['leche', 'pan']),
+    E('Mercado · lista · barra', 'Agrega arroz y huevos', accion='lista', pista='mercado', lista='Mercado', items=['arroz', 'huevos']),
+    E('Mercado · barra', 'El lunes almuerzo pollo con arroz', accion='menu', pista='mercado', menu=[(0, 'almuerzo', 'Pollo con arroz')]),
+    E('Menú semanal · barra', 'El lunes pollo con arroz', accion='menu', pista='menu', menu=[(0, 'almuerzo', 'Pollo con arroz')]),
+    E('Menú semanal · barra', 'El martes de desayuno arepa con huevo', accion='menu', pista='menu', menu=[(1, 'desayuno', 'Arepa con huevo')]),
+    E('Menú semanal · barra', 'El almuerzo del jueves es pescado', accion='menu', pista='menu', menu=[(3, 'almuerzo', 'Pescado')]),
+    E('Menú semanal · barra', 'El sábado en el almuerzo sancocho', accion='menu', pista='menu', menu=[(5, 'almuerzo', 'Sancocho')]),
+    E('Menú semanal · ayuda', 'el martes lentejas', accion='menu', pista='menu', menu=[(1, 'almuerzo', 'Lentejas')]),
 ]
 
 # Cuadros de texto que NO pasan por la barra del asistente: se prueban aparte (ver test_ejemplos_registrados.py)

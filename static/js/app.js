@@ -391,7 +391,7 @@
     }
     mostrar(`<div class="p-5 flex items-center gap-3 text-sm text-gray-500"><span class="onda text-primary-700"><span></span><span></span><span></span></span> Entendiendo…</div>`);
     try {
-      const r = await post('/api/entender', { texto, canal: porVoz ? 'voz' : 'texto' });
+      const r = await post('/api/entender', { texto, canal: porVoz ? 'voz' : 'texto', pista: document.body.dataset.pista || '' });
       if (r.accion === 'crear') pintarBorradores(r.borradores, r);
       else if (r.accion === 'editar') pintarCambio(r);
       else if (r.accion === 'lista') pintarLista(r);

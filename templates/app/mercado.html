@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block titulo %}Mercado{% endblock %}
-{% block ejemplos %}Agrega leche a la lista del mercado|El lunes almuerzo pollo con arroz{% endblock %}
+{% block pista %}mercado{% endblock %}
+{% block ejemplos %}Agrega arroz y huevos|El lunes almuerzo pollo con arroz{% endblock %}
 {% block contenido %}
 {% url 'inicio' as atras %}{% include "_volver.html" with href=atras|add:"?mas=1" texto="Más" %}
 <h1 class="mb-1 text-2xl font-extrabold text-primary-900 dark:text-white">Mercado</h1>
