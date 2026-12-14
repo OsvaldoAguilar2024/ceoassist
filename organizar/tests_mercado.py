@@ -46,3 +46,13 @@ class MercadoTests(TestCase):
         r = self.client.get(reverse('listas'))
         self.assertLess(r.content.decode().index('Mercado'), r.content.decode().index('Regalos'))
         self.assertRedirects(self.client.get(reverse('lista', args=[l.pk])), reverse('mercado_lista'))
+
+
+class MercadoEnInicioTests(TestCase):
+    def test_mercado_ocupa_el_lugar_de_viajes_y_viajes_va_al_final(self):
+        u = Usuario.objects.create_user('i@x.co', 'x12345678zz', nombre='Ines')
+        self.client.force_login(u)
+        h = self.client.get(reverse('inicio')).content.decode()
+        h = h[h.index('rejilla-tareas'):]
+        orden = [h.index(t) for t in ('<b>Mis finanzas', '<b>Mercado', '<b>Medicamentos', '<b>Mis viajes')]
+        self.assertEqual(orden, sorted(orden))
