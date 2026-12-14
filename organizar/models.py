@@ -473,7 +473,7 @@ class Calendario(models.Model):
     sitio = models.CharField('sitio del enlace', max_length=120, blank=True)
     ultima_sincronizacion = models.DateTimeField(null=True, blank=True)
     ultimo_intento = models.DateTimeField(null=True, blank=True)
-    ultimo_error = models.CharField(max_length=160, blank=True)
+    ultimo_error = models.CharField(max_length=300, blank=True)
     citas = models.PositiveIntegerField('citas traídas', default=0)
     creado = models.DateTimeField(auto_now_add=True)
 

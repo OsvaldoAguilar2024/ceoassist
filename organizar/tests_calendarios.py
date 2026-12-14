@@ -118,6 +118,54 @@ class EnlaceYDescarga(TestCase):
                 calendarios.descargar('https://ejemplo.com/a.ics')
 
 
+class EnlacesDeGoogle(TestCase):
+    PUB = 'https://calendar.google.com/calendar/ical/osvaldo%40gmail.com/public/basic.ics'
+
+    def conv(self, t):
+        return calendarios.limpiar_url(t, convertir=True)
+
+    def test_direccion_html_de_google_pasa_a_ics_publico(self):
+        for t in ('https://calendar.google.com/calendar/embed?src=osvaldo%40gmail.com&ctz=America%2FBogota',
+                  'https://calendar.google.com/calendar/embed?src=osvaldo@gmail.com',
+                  'https://calendar.google.com/calendar/u/0/embed?height=600&src=osvaldo%40gmail.com&color=%23039BE5',
+                  '<iframe src="https://calendar.google.com/calendar/embed?src=osvaldo%40gmail.com&amp;ctz=America%2FBogota" style="border:0"></iframe>'):
+            self.assertEqual(self.conv(t), (self.PUB, True), t)
+
+    def test_enlace_de_agregar_cid(self):
+        import base64
+        cid = base64.b64encode(b'osvaldo@gmail.com').decode().rstrip('=')
+        self.assertEqual(self.conv(f'https://calendar.google.com/calendar/u/0?cid={cid}'), (self.PUB, True))
+
+    def test_direccion_secreta_y_otros_no_se_tocan(self):
+        s = 'https://calendar.google.com/calendar/ical/osvaldo%40gmail.com/private-abc123/basic.ics'
+        self.assertEqual(self.conv(s), (s, False))
+        self.assertEqual(self.conv('webcal://p01-caldav.icloud.com/published/2/abc'), ('https://p01-caldav.icloud.com/published/2/abc', False))
+        o = 'https://otro.com/calendar/embed?src=x'
+        self.assertEqual(self.conv(o), (o, False))
+
+    def test_pagina_web_no_ical_da_mensaje_claro(self):
+        cal = Calendario(usuario=Usuario.objects.create_user('g@x.co', 'x12345678zz'), nombre='x', url_cifrada='', huella='h')
+        with self.assertRaises(calendarios.CalendarioError) as e:
+            calendarios._importar(cal, '<!DOCTYPE html><html><body>Hola</body></html>')
+        self.assertIn('página web', str(e.exception))
+        with self.assertRaises(calendarios.CalendarioError) as e:
+            calendarios._importar(cal, 'cualquier cosa')
+        self.assertIn('no es de un calendario', str(e.exception))
+
+    def test_publico_que_no_existe_explica_la_secreta(self):
+        u = Usuario.objects.create_user('g2@x.co', 'x12345678zz')
+        with mock.patch('organizar.calendarios.descargar', side_effect=calendarios.EnlaceNoFunciona('404')):
+            with self.assertRaises(calendarios.CalendarioError) as e:
+                calendarios.conectar(u, 'x', 'https://calendar.google.com/calendar/embed?src=osvaldo%40gmail.com')
+        self.assertIn('Dirección secreta en formato iCal', str(e.exception))
+        self.assertFalse(Calendario.objects.exists())
+        # un enlace que no vino de la página de Google conserva el mensaje normal
+        with mock.patch('organizar.calendarios.descargar', side_effect=calendarios.EnlaceNoFunciona('404 normal')):
+            with self.assertRaises(calendarios.CalendarioError) as e:
+                calendarios.conectar(u, 'x', 'https://ejemplo.com/a.ics')
+        self.assertEqual(str(e.exception), '404 normal')
+
+
 class Sincronizacion(TestCase):
     def setUp(self):
         self.u = Usuario.objects.create_user('c@x.co', 'x12345678zz')
@@ -186,7 +234,7 @@ class Sincronizacion(TestCase):
                 calendarios.conectar(self.u, 'x', 'https://ejemplo.com/a.ics')
         self.assertFalse(Calendario.objects.exists())
         with self.con('<html></html>'):
-            with self.assertRaisesMessage(calendarios.CalendarioError, 'no es de un calendario'):
+            with self.assertRaisesMessage(calendarios.CalendarioError, 'página web'):
                 calendarios.conectar(self.u, 'x', 'https://ejemplo.com/a.ics')
         self.assertFalse(Calendario.objects.exists())
 
@@ -220,6 +268,13 @@ class Sincronizacion(TestCase):
         r = self.c.post('/ceoassist/ajustes/calendarios/agregar', {'nombre': 'x', 'enlace': 'http://127.0.0.1/a.ics'}, follow=True)
         self.assertContains(r, 'no se puede usar')
         self.assertFalse(Calendario.objects.exists())
+
+    def test_el_mensaje_sale_dentro_de_la_tarjeta_de_calendarios(self):
+        r = self.c.post('/ceoassist/ajustes/calendarios/agregar', {'nombre': 'x', 'enlace': 'hola'}, follow=True)
+        html = r.content.decode()
+        self.assertEqual(html.count('Eso no parece un enlace de calendario'), 1)  # una sola vez, no arriba de la página
+        self.assertGreater(html.index('Eso no parece un enlace de calendario'), html.index('id="calendarios"'))
+        self.assertIn('Guardando…', html)
 
     def test_otra_persona_no_toca_mi_calendario(self):
         cal, _ = self.conectar(calendario())
