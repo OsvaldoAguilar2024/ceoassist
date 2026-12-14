@@ -155,6 +155,30 @@
     if (del) ceoAviso(del.dataset.avisoDeshacer, { deshacer: async () => { await post('/api/registro/restaurar', {}); location.reload(); } });
   })();
 
+  // ---------- Guía para instalar la app y activar avisos ----------
+  (function () {
+    const g = $('guiaInstalar'); if (!g) return;
+    const ua = navigator.userAgent;
+    const ios = /iphone|ipad|ipod/i.test(ua) || (/macintosh/i.test(ua) && navigator.maxTouchPoints > 1);
+    const android = /android/i.test(ua);
+    const instalada = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+    g.dataset.es = ios ? 'ios' : (android ? 'android' : 'otro');
+    const inicio = g.dataset.modo === 'inicio';
+    let oculta = false; try { oculta = localStorage.getItem('guiaOculta') === '1'; } catch (_) {}
+    if (instalada) {
+      try { localStorage.setItem('guiaOculta', '1'); } catch (_) {}
+      if (inicio) return;
+      $('guiaYa').classList.remove('hidden'); $('guiaPasos').classList.add('hidden');
+    } else if (inicio && oculta) return;
+    g.classList.remove('hidden');
+    const cerrar = $('guiaCerrar');
+    if (cerrar) cerrar.addEventListener('click', () => { try { localStorage.setItem('guiaOculta', '1'); } catch (_) {} g.classList.add('hidden'); });
+    let evento = null; const btn = $('guiaInstalarBtn');
+    window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); evento = e; if (btn) btn.classList.remove('hidden'); });
+    if (btn) btn.addEventListener('click', async () => { if (!evento) return; evento.prompt(); try { await evento.userChoice; } catch (_) {} evento = null; btn.classList.add('hidden'); });
+    window.addEventListener('appinstalled', () => g.classList.add('hidden'));
+  })();
+
   // ---------- Service worker y avisos ----------
   if ('serviceWorker' in navigator) navigator.serviceWorker.register(P + '/sw.js', { scope: P + '/' }).catch(() => {});
   const b64aU8 = (s) => { const p = '='.repeat((4 - (s.length % 4)) % 4); const r = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from([...r].map((c) => c.charCodeAt(0))); };
@@ -186,6 +210,7 @@
   // La tarjeta de avisos solo aparece si ESTE dispositivo todavía no los tiene activos.
   (async () => {
     const tarjeta = $('tarjetaAvisos'); if (!tarjeta) return;
+    if (/iphone|ipad|ipod/i.test(navigator.userAgent) && !(window.matchMedia('(display-mode: standalone)').matches || navigator.standalone)) return;
     try {
       if ('serviceWorker' in navigator && 'PushManager' in window && window.Notification && Notification.permission === 'granted') {
         const reg = await navigator.serviceWorker.getRegistration(P + '/');

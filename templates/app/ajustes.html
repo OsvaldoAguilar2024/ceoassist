@@ -10,11 +10,12 @@
     <button class="boton boton-guardar">Guardar</button>
   </form>
   <div class="space-y-4">
+    {% include "_guia_instalar.html" with modo="ajustes" %}
     <div class="tarjeta">
       <h3 class="text-lg font-bold">Avisos</h3>
       <p class="mt-1 text-sm text-gray-500" id="estadoAvisos">{% if suscripciones %}Activos en {{ suscripciones|length }} dispositivo{{ suscripciones|pluralize }}.{% else %}No hay avisos activos todavía.{% endif %}</p>
       <button type="button" id="activarAvisos" class="mt-3 boton">Activar en este dispositivo</button>
-      <p class="mt-3 text-xs text-gray-500">En iPhone: abre oatech.com.co/ceoassist en Safari, toca Compartir → “Agregar a inicio”, abre MiAliada desde ese ícono y activa los avisos.</p>
+      <p class="mt-3 text-sm text-gray-500">En iPhone los avisos solo funcionan con la app instalada: sigue los pasos de “Instala MiAliada en tu celular”.</p>
     </div>
     <div class="tarjeta" id="calendarios">
       <h3 class="text-lg font-bold">Calendarios conectados</h3>

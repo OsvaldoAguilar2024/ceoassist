@@ -45,6 +45,7 @@
 
   {# ---------- Resumen ---------- #}
   <section class="grid grid-cols-1 gap-4 xl:self-start">
+    {% include "_guia_instalar.html" with modo="inicio" %}
     <div class="hidden tarjeta" id="tarjetaAvisos">
       <div class="flex items-center justify-between mb-1"><h3 class="font-bold">Avisos en este celular</h3>{% include "_icono.html" with i="campana" c="w-5 h-5 text-plata-600" %}</div>
       <p class="text-sm text-gray-500 dark:text-gray-400" id="estadoAvisos">Actívalos en este dispositivo para que te recuerde aunque no tengas la app abierta.</p>
