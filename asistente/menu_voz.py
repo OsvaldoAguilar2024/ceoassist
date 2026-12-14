@@ -23,7 +23,7 @@ sobrebarriga cazuela mondongo fritanga cuchuco menestra legumbres verduras veget
 ALIMENTOS |= {a.replace('é', 'e').replace('á', 'a').replace('í', 'i').replace('ó', 'o').replace('ú', 'u') for a in list(ALIMENTOS)}
 BLOQUEO = re.compile(r'\b(cita|reunion|llamar|llamo|llama|pagar|pago|paga|recordar|recuerd\w*|recuerdame|cumple\w*|medic\w*|pastilla\w*|tengo|tenemos|voy|vamos|vence|clase|doctor|doctora|'
                      r'turno|entrega|entregar|viaje|viajar|vuelo|cobrar|comprar|compra|mercado|lista|cancela\w*|borra\w*|elimina\w*|quita\w*|pasa|mueve|agenda\w*|'
-                     r'invit\w*|visita|visitas|examen|cuando|que|cual|cuanto)\b|\d{1,2}\s*(:|am|pm|a\.? ?m|p\.? ?m|h\b)|[?¿]')
+                     r'invit\w*|visita|visitas|examen|cuando|que|cual|cuanto)\b|\d{1,2}\s*(:|am|pm|a\.? ?m|p\.? ?m|h\b)|\ba las? \d|\ba la una\b|\bmediodia\b|\b(?:desayuno|almuerzo|comida|cena|once)s? (?:con|donde|en casa de)\b|[?¿]')
 _UNUSED = re.compile(r'^(?:(?:de|para|es|sera|seria|va a ser|vamos a comer|vamos a almorzar|vamos a desayunar|comemos|almorzamos|desayunamos|cenamos|toca|hay|hacemos|preparamos|'
                     r'cocinamos|queda|ponle|ponemos|pon|pone|el|la|los|las|un|una|unos|unas|sera de|es de|con|:|,|-)\s+)+')
 
@@ -84,7 +84,7 @@ def detectar(usuario, frase, ahora):
     trozos = []
     for dia, comida, i, j in _celdas(t):
         # "desayuno arepa, almuerzo pollo y comida sopa": un trozo por comida dicha
-        cortes = [m.start() for m in re.finditer(r'(?:^|[\s,])(?:de |para |en )?' + MEAL_RE + r'\b', t[i:j])]
+        cortes = [m.start() for m in re.finditer(r'(?:^|[\s,])(?:de |para |en |al |a la |en el |en la |a )?' + MEAL_RE + r'\b', t[i:j])]
         if len(cortes) > 1 or (cortes and t[i:j][:cortes[0] + 1].strip(' ,')):
             pts = [i] + [i + c for c in cortes if c] + [j]
             trozos += [(dia, comida, a, b) for a, b in zip(pts, pts[1:]) if t[a:b].strip(' ,')]
@@ -93,7 +93,7 @@ def detectar(usuario, frase, ahora):
     for dia, comida, i, j in trozos:
         pn, pf = t[i:j], frase[i:j]
         meal_dicha = verbo = False
-        mm = re.match(r'^[\s,:]*(?:de |para |en )?' + MEAL_RE + r'\b[\s,:]*', pn)
+        mm = re.match(r'^[\s,:]*(?:de |para |en |al |a la |en el |en la |a )?' + MEAL_RE + r'\b[\s,:]*', pn)
         if mm:
             comida, meal_dicha = MEAL_DE[mm.group('meal').rstrip('s')], True
         else:
