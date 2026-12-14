@@ -617,3 +617,19 @@ body.con-aviso .fab { opacity: 0; pointer-events: none; }
 .snack button { flex: none; min-height: 48px; min-width: 48px; padding: 0 1rem; border-radius: 9999px; font-weight: 700; color: #f4b400; background: transparent; cursor: pointer; }
 @keyframes snack-entra { from { opacity: 0; transform: translateY(.75rem); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .snack { animation: none; } }
+
+/* Aviso "faltan cosas por configurar" */
+.punto-falta { position: absolute; top: .3rem; right: calc(50% - 1.35rem); width: .7rem; height: .7rem; border-radius: 9999px; background: #f4b400; border: 2px solid #fffdf7; pointer-events: none; }
+#menuFlotante nav > * { position: relative; }
+.dark .punto-falta { border-color: #0f2516; }
+.punto-falta-lado { position: static; margin-left: auto; flex: none; }
+.pildora-falta { font-style: normal; font-size: .72rem; font-weight: 700; padding: .15rem .55rem; border-radius: 9999px; background: #f4b400; color: #0f2516; flex: none; }
+.hoja-item { position: relative; }
+.hoja-lista .hoja-item .pildora-falta { margin-left: auto; }
+.hoja-grilla .hoja-item .pildora-falta { position: absolute; top: .35rem; right: .35rem; }
+.aviso-falta { display: flex; align-items: center; justify-content: space-between; gap: .75rem; flex-wrap: wrap; margin-bottom: 1rem; border: 2px solid #f4b400; background: #f8eed7; }
+.aviso-falta[hidden] { display: none; }
+.aviso-falta ul { margin-top: .4rem; }
+.aviso-falta li { padding: .2rem 0; font-size: 1.05rem; }
+.aviso-falta li a { font-weight: 600; text-decoration: underline; }
+.aviso-falta li::before { content: "• "; }
