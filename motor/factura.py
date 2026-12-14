@@ -52,20 +52,42 @@ def fecha(valor, hoy):
     return f if hoy - timedelta(days=366) <= f <= hoy else None
 
 
-def propuesta(usuario, control, hoy):
-    """El gasto a guardar o None. Solo si el papel es el comprobante de algo ya pagado y se lee bien el total."""
+PARECE_FACTURA = re.compile(r'\b(factura|tirilla|recibo|cuenta de cobro|propina|subtotal|total a pagar|nit|mesa)\b', re.I)
+NO_ES_GASTO = ('lista', 'medic', 'carta', 'menu', 'menú', 'etiqueta')
+
+
+def tipo_de(control, texto=''):
+    """'compra' | 'cobro' | 'duda' | None. La IA a veces escribe 'venta', 'restaurante' o ni siquiera la línea TIPO: ante una factura
+    que no se sabe si está pagada, es 'duda' y la pantalla pregunta (nunca se queda sin ofrecer nada)."""
+    t = (control.get('TIPO') or '').strip().lower()
+    if t == 'compra' or re.search(r'compra|venta|tirilla|restaurante|recibo|pagad', t):
+        return 'compra'
+    if t == 'cobro' or re.search(r'cobro|por pagar|servicio', t):
+        return 'cobro'
+    if t.startswith(NO_ES_GASTO):
+        return None
+    # TIPO vacío, 'otro', 'factura'…: si el texto leído habla de una factura/cuenta con total, se pregunta
+    if PARECE_FACTURA.search(texto or '') and (monto(control.get('TOTAL')) or re.search(r'factura|tirilla|total', texto or '', re.I)):
+        return 'duda'
+    return None
+
+
+def propuesta(usuario, control, hoy, texto=''):
+    """El gasto a guardar o None. Comprobante de algo ya pagado = 'compra'; cobro = 'cobro'; sin certeza = 'duda' (se ofrecen las dos opciones)."""
     from asistente import conceptos as cpt
     from asistente.estado_pago import acortar_titulo
     from organizar import finanzas
-    tipo = (control.get('TIPO') or '').strip().lower()
+    tipo = tipo_de(control, texto)
     if tipo == 'cobro':
         return _cobro(usuario, control, hoy)
-    if tipo != 'compra':
+    if tipo is None:
         return None
     total = monto(control.get('TOTAL'))
-    if not total:
-        return None
+    if tipo == 'compra' and not total:
+        tipo = 'duda'  # no se leyó el total: se pregunta con un campo para escribirlo
     categoria = (control.get('CATEGORIA') or '').strip().lower()
+    if not categoria and re.search(r'restaurante|pizzer|mesero|mesa|propina|cafeter', (texto or '') + ' ' + (control.get('TIPO') or ''), re.I):
+        categoria = 'restaurante'
     base = {'mercado': 'Compra de mercado', 'restaurante': 'Restaurante'}.get(categoria, 'Compra')
     comercio = re.sub(r'\s+', ' ', re.sub(r'[*#_`]+', '', control.get('COMERCIO') or '')).strip(' .,;:-')
     titulo = acortar_titulo(comercio) if 2 <= len(comercio) <= 80 else base
@@ -73,7 +95,7 @@ def propuesta(usuario, control, hoy):
     concepto = (cpt.aprendido(titulo, finanzas.reglas(usuario)) or {'mercado': 'mercado', 'restaurante': 'restaurantes'}.get(categoria)
                 or cpt.por_palabras_clave(titulo) or 'otros')
     f = fecha(control.get('FECHA'), hoy)
-    return {'tipo': 'compra', 'titulo': titulo, 'monto': int(total), 'fecha': f.isoformat() if f else '', 'concepto': concepto, 'concepto_nombre': cpt.nombre(concepto)}
+    return {'tipo': tipo, 'titulo': titulo, 'monto': int(total) if total else None, 'fecha': f.isoformat() if f else '', 'fecha_limite': '', 'concepto': concepto, 'concepto_nombre': cpt.nombre(concepto)}
 
 
 def productos(control):

@@ -815,7 +815,7 @@
     resultado.querySelector('[data-otra-foto]').onclick = abrirCamara;
     const gl = resultado.querySelector('[data-guardar-lista]');
     if (gl) gl.onclick = () => { try { speechSynthesis.cancel(); } catch (_) {} const nombre = lista.lista.nombre; pintarLista({ ...lista, respuesta: lista.lista.id ? `Agrego esto a la lista ${nombre}.` : `Creo la lista ${nombre} y agrego esto.`, volver: () => pintarLectura(titulo, texto, lista, gasto) }, true); };
-    if (gasto) (gasto.tipo === 'cobro' ? preguntarCobro : guardarFactura)(gasto, resultado.querySelector('[data-gasto-aviso]'));
+    if (gasto) ({ cobro: preguntarCobro, duda: preguntarDuda }[gasto.tipo] || guardarFactura)(gasto, resultado.querySelector('[data-gasto-aviso]'));
     porVoz = true; decir(texto);
     resultado.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
@@ -863,16 +863,34 @@
     caja.innerHTML = `<p class="font-semibold">Esta factura todavía hay que pagarla${datos ? ' (' + esc(datos) + ')' : ''}.</p>
       <div class="flex flex-wrap gap-2 mt-3"><button type="button" class="boton" data-recordar>Recuérdame pagarla</button><button type="button" class="boton-claro" data-pagada>Ya la pagué</button></div>`;
     caja.querySelector('[data-pagada]').onclick = () => guardarFactura(g, caja);
-    caja.querySelector('[data-recordar]').onclick = async () => {
-      const b = { tipo: 'pago', titulo: g.titulo, monto: g.monto, fecha: g.fecha_limite || null, fecha_limite: g.fecha_limite || null, aviso_antes: 1440, concepto: g.concepto, origen: 'ia', frase: 'Foto de factura por pagar', es_otro_gasto: true };
-      try {
-        const r = await post('/api/guardar', { borradores: [b], propuestos: [{ ...b }] });
-        const id = r.guardados && r.guardados[0] && r.guardados[0].id;
-        caja.innerHTML = `<p class="font-semibold">Listo. Te lo recuerdo${g.limite_texto ? ' antes del ' + esc(g.limite_texto) : ' en Pagos (no vi la fecha límite)'}.</p>
-          <div class="flex flex-wrap gap-2 mt-3"><button type="button" class="boton-claro" data-deshacer>Deshacer</button></div>`;
-        caja.querySelector('[data-deshacer]').onclick = async () => { try { if (id) await post('/api/gasto/deshacer', { id }); preguntarCobro(g, caja); } catch (err) { alerta(err.message); } };
-      } catch (err) { alerta(err.message); }
+    caja.querySelector('[data-recordar]').onclick = () => programarCobro(g, caja, () => preguntarCobro(g, caja));
+  }
+  // Guarda el cobro como pago por pagar con recordatorio; «volver» repinta la pregunta de la que vino.
+  async function programarCobro(g, caja, volver) {
+    const b = { tipo: 'pago', titulo: g.titulo, monto: g.monto, fecha: g.fecha_limite || null, fecha_limite: g.fecha_limite || null, aviso_antes: 1440, concepto: g.concepto, origen: 'ia', frase: 'Foto de factura por pagar', es_otro_gasto: true };
+    try {
+      const r = await post('/api/guardar', { borradores: [b], propuestos: [{ ...b }] });
+      const id = r.guardados && r.guardados[0] && r.guardados[0].id;
+      caja.innerHTML = `<p class="font-semibold">Listo. Te lo recuerdo${g.limite_texto ? ' antes del ' + esc(g.limite_texto) : ' en Pagos (sin fecha límite, ponla allí)'}.</p>
+        <div class="flex flex-wrap gap-2 mt-3"><button type="button" class="boton-claro" data-deshacer>Deshacer</button></div>`;
+      caja.querySelector('[data-deshacer]').onclick = async () => { try { if (id) await post('/api/gasto/deshacer', { id }); volver(); } catch (err) { alerta(err.message); } };
+    } catch (err) { alerta(err.message); }
+  }
+  // No se sabe si la factura ya está pagada (o no se leyó el total): siempre se ofrecen las dos opciones.
+  function preguntarDuda(g, caja) {
+    if (!caja) return;
+    const nombre = (g.conceptos.find(([k]) => k === g.concepto) || [0, g.concepto_nombre])[1];
+    caja.innerHTML = `<p class="font-semibold">${g.monto ? 'Total ' + esc(g.monto_texto) + ' · ' + esc(g.titulo) + ' (' + esc(nombre) + ').' : 'No alcancé a leer el total.'} ¿Qué hago con esta factura?</p>
+      ${g.monto ? '' : '<label class="block mt-2 text-sm font-medium">Escribe el total<input class="w-full p-2 mt-1 text-base border border-plata-200 rounded-xl dark:bg-gray-800 dark:border-gray-700" inputmode="numeric" data-total placeholder="Ej: 131900"></label>'}
+      <div class="flex flex-wrap gap-2 mt-3"><button type="button" class="boton" data-ya>Ya la pagué: guardar como gasto</button><button type="button" class="boton-claro" data-programar>Programar para pagarla</button></div>`;
+    const total = () => {
+      if (g.monto) return true;
+      const n = parseInt(((caja.querySelector('[data-total]') || {}).value || '').replace(/\D/g, ''), 10);
+      if (!n) { alerta('Escribe el total de la factura.'); return false; }
+      g.monto = n; g.monto_texto = '$' + n.toLocaleString('es-CO'); return true;
     };
+    caja.querySelector('[data-ya]').onclick = () => { if (total()) guardarFactura(g, caja); };
+    caja.querySelector('[data-programar]').onclick = () => { if (total()) programarCobro(g, caja, () => preguntarDuda(g, caja)); };
   }
   async function leerFoto(archivo) {
     mostrar(`<div class="p-5 flex items-center gap-3 text-sm text-gray-500"><span class="onda text-primary-700"><span></span><span></span><span></span></span> Un momento, estoy mirando la foto…</div>`);

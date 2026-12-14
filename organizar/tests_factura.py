@@ -66,8 +66,7 @@ class LeerFactura(TestCase):
 
     def test_etiqueta_carta_medicamento_y_cobro_solo_se_leen(self):
         for c in ['TIPO: otro\n\nEs una carta de la EPS.', 'TIPO: medicamento\n\nEs acetaminofén 500 mg.',
-                  'Es una factura sin líneas de control. Total 50.000.',
-                  'TIPO: compra\nTOTAL: ilegible\n\nEs una tirilla borrosa.']:
+                  'TIPO: lista\n\nEs una lista de mercado. Leche, pan.']:
             self.assertIsNone(self.leer(c)['gasto'], c)
 
     def test_deshacer_y_cambiar_concepto(self):
@@ -114,3 +113,34 @@ class Cobros(LeerFactura):
         r = Registro.objects.get()
         self.assertIsNone(r.hecho_en)
         self.assertEqual((r.concepto, str(r.fecha_limite), r.inicio.date().isoformat()), ('servicios', '2026-12-20', '2026-12-20'))
+
+
+class FacturaConDuda(TestCase):
+    """La IA no siempre escribe bien la línea TIPO: ante una factura nunca se queda sin ofrecer nada."""
+    leer = LeerFactura.leer
+    setUp = LeerFactura.setUp
+    TEXTO = 'Es una factura de restaurante. Es una factura de venta de la Pizzeria Restaurante Salerno, con NIT 800.223.245-7. La mesa es la M4. El total es 131.900 pesos.'
+
+    def test_tipo_venta_o_restaurante_es_compra(self):
+        for t in ('venta', 'restaurante', 'factura de venta'):
+            g = self.leer(f'TIPO: {t}\nTOTAL: 131900\nCOMERCIO: Salerno\n\n{self.TEXTO}')['gasto']
+            self.assertEqual((g['tipo'], g['monto'], g['concepto']), ('compra', 131900, 'restaurantes'), t)
+
+    def test_sin_linea_tipo_pregunta_las_dos_opciones(self):
+        g = self.leer(self.TEXTO)['gasto']
+        self.assertEqual(g['tipo'], 'duda')
+        self.assertEqual(g['concepto'], 'restaurantes')
+
+    def test_tipo_otro_pero_texto_de_factura_pregunta(self):
+        self.assertEqual(self.leer('TIPO: otro\n\n' + self.TEXTO)['gasto']['tipo'], 'duda')
+
+    def test_factura_sin_lineas_de_control_tambien_pregunta(self):
+        self.assertEqual(self.leer('Es una factura sin líneas de control. Total 50.000.')['gasto']['tipo'], 'duda')
+
+    def test_compra_sin_total_pregunta_y_pide_el_total(self):
+        g = self.leer('TIPO: compra\nTOTAL:\nCOMERCIO: Salerno\nCATEGORIA: restaurante\n\n' + self.TEXTO)['gasto']
+        self.assertEqual((g['tipo'], g['monto'], g['monto_texto']), ('duda', None, ''))
+
+    def test_una_carta_o_lista_no_ofrece_gasto(self):
+        self.assertIsNone(self.leer('TIPO: otro\n\nEs una carta de la EPS sobre tu cita.')['gasto'])
+        self.assertIsNone(self.leer('TIPO: lista\n\nEs una lista de mercado. Leche, pan.')['gasto'])
