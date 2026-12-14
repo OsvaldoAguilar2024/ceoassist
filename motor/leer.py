@@ -24,11 +24,11 @@ VISION = ['qwen/qwen3.8-27b', 'meta-llama/llama-4-scout-17b-16e-instruct', 'meta
 INSTRUCCIONES = """Eres el lector de MiAliada. Un usuario en Colombia te muestra una foto de algo que le cuesta leer (letra pequeña).
 Responde en español, en texto plano para leer en voz alta: sin asteriscos, sin viñetas, sin markdown. Trátalo de tú.
 Empieza SIEMPRE, sin excepción, con líneas de control (no se leen en voz alta), una por línea, y después una línea en blanco y la lectura:
-TIPO: escribe exactamente una de estas palabras: compra, cobro, lista, medicamento u otro
+TIPO: escribe exactamente una de estas palabras: compra, cobro, lista, medicamento, lugar u otro
 - Una factura de restaurante (con mesa, mesero o propina) es compra aunque diga "factura de venta".
 - compra = comprobante de algo que YA se pagó: tirilla o factura de venta de un supermercado, tienda, restaurante, café, droguería, gasolinera.
 - cobro = factura que todavía hay que pagar (luz, agua, gas, internet, cuota, impuesto) con fecha límite.
-- lista = lista escrita a mano. medicamento = caja, frasco o fórmula. otro = carta, menú, etiqueta, contrato, aviso, cualquier otro papel.
+- lista = lista escrita a mano. medicamento = caja, frasco o fórmula. lugar = captura de pantalla (Instagram, TikTok, Maps, una página) de un restaurante, café, bar, hotel, tienda, plan o evento que se quiere recordar. otro = carta, menú, etiqueta, contrato, aviso, cualquier otro papel.
 Solo si el TIPO es compra, agrega estas líneas:
 TOTAL: solo dígitos del total pagado, sin puntos ni símbolos (ejemplo: 131900)
 COMERCIO: nombre del establecimiento
@@ -62,6 +62,20 @@ def _modelo(clave):
         log.warning('Groq no tiene modelos que lean imágenes. Disponibles: %s', ', '.join(ids))
         raise RuntimeError('sin_modelo_vision')
     return otro
+
+
+def _clase(control, gasto, lista):
+    """Qué parece la foto, para que la pantalla pida confirmación: compra | cobro | duda | lista | medicamento | lugar | otro."""
+    if gasto:
+        return gasto['tipo']
+    t = (control.get('TIPO') or '').strip().lower()
+    if t.startswith('lugar'):
+        return 'lugar'
+    if t.startswith('medic'):
+        return 'medicamento'
+    if lista or t.startswith('lista'):
+        return 'lista'
+    return 'otro'
 
 
 @login_required
@@ -113,7 +127,7 @@ def leer(request):
         gasto['limite_texto'] = gasto.get('fecha_limite') and date.fromisoformat(gasto['fecha_limite']).strftime('%d/%m/%Y')
         gasto['conceptos'] = OPCIONES
     lista = desde_lectura(u, texto) or (desde_lectura(u, factura.productos(control)) if gasto and gasto['tipo'] in ('compra', 'duda') and gasto['concepto'] == 'mercado' else None)
-    return JsonResponse({'texto': texto, 'lista': lista, 'gasto': gasto})
+    return JsonResponse({'texto': texto, 'lista': lista, 'gasto': gasto, 'clase': _clase(control, gasto, lista)})
 
 
 LUGAR = """Eres el asistente de MiAliada. Te muestran una captura de pantalla (casi siempre de Instagram, TikTok, Google Maps o una página web)

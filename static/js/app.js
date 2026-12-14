@@ -965,6 +965,41 @@
     caja.querySelector('[data-ya]').onclick = () => { if (total()) guardarFactura(g, caja); };
     caja.querySelector('[data-programar]').onclick = () => { if (total()) programarCobro(g, caja, () => preguntarDuda(g, caja)); };
   }
+  // Después de la foto: «Esto parece…» con tres botones grandes. Nada se guarda hasta que la persona toca el primero.
+  function confirmarFoto(j, foto) {
+    const texto = j.texto || 'No alcancé a ver texto en la foto.', g = j.gasto, clase = j.clase || 'otro';
+    const leer = () => pintarLectura('Esto dice', texto, j.lista, null);
+    const dinero = g && g.monto_texto ? ' de ' + g.monto_texto : '';
+    const casos = {
+      compra: ['una factura o compra' + dinero, g && g.titulo, 'Sí, guardar el gasto', () => pintarLectura('Esto dice', texto, j.lista, g)],
+      cobro: ['una factura por pagar' + dinero, g && g.titulo, 'Sí, ayúdame con esta factura', () => pintarLectura('Esto dice', texto, j.lista, g)],
+      duda: ['una factura' + dinero, g && g.titulo, 'Sí, ayúdame con esta factura', () => pintarLectura('Esto dice', texto, j.lista, g)],
+      lista: ['una lista', '', 'Sí, léemela', () => pintarLectura('Esto dice', texto, j.lista, null)],
+      medicamento: ['un medicamento', '', 'Sí, léemelo', leer],
+      lugar: ['un lugar para recordar', '', 'Sí, guardar el lugar', () => lugarDesdeFoto(foto)],
+    };
+    const caso = casos[clase];
+    if (!caso) { leer(); return; }  // papel cualquiera: no hay nada que confirmar, se lee directo
+    const [que, detalle, si, hacer] = caso;
+    mostrar(`<div class="p-5"><p class="text-xs font-semibold tracking-wide uppercase text-plata-600">Esto parece</p>
+      <p class="mt-1 text-2xl font-extrabold leading-tight">${esc(que.charAt(0).toUpperCase() + que.slice(1))}</p>
+      ${detalle ? `<p class="mt-1 text-lg text-plata-600">${esc(detalle)}</p>` : ''}
+      <div class="flex flex-col gap-3 mt-5">
+        <button type="button" class="boton" style="min-height:3.75rem;font-size:1.15rem" data-si>${esc(si)}</button>
+        <button type="button" class="boton-claro" style="min-height:3.75rem;font-size:1.1rem" data-otra>Es otra cosa ▾</button>
+        <div class="hidden flex-col gap-2" data-opciones>
+          ${g && clase !== 'duda' ? '<button type="button" class="boton-claro" data-op-factura>Es una factura</button>' : ''}
+          ${clase !== 'lugar' ? '<button type="button" class="boton-claro" data-op-lugar>Es un lugar para guardar</button>' : ''}
+        </div>
+        <button type="button" class="boton-claro" style="min-height:3.75rem;font-size:1.1rem" data-solo>Solo léemela</button>
+      </div></div>`);
+    const q = (x) => resultado.querySelector(x);
+    q('[data-si]').onclick = hacer;
+    q('[data-solo]').onclick = leer;
+    q('[data-otra]').onclick = () => { const o = q('[data-opciones]'); o.classList.toggle('hidden'); o.classList.toggle('flex'); };
+    const f = q('[data-op-factura]'); if (f) f.onclick = () => pintarLectura('Esto dice', texto, j.lista, { ...g, tipo: 'duda' });
+    const l = q('[data-op-lugar]'); if (l) l.onclick = () => lugarDesdeFoto(foto);
+  }
   async function leerFoto(archivo) {
     mostrar(`<div class="p-5 flex items-center gap-3 text-sm text-gray-500"><span class="onda text-primary-700"><span></span><span></span><span></span></span> Un momento, estoy mirando la foto…</div>`);
     let foto = archivo;
@@ -977,7 +1012,7 @@
         clearTimeout(reloj);
         const j = await r.json().catch(() => ({}));
         if (!r.ok) { pintarLectura('No pude leerla', j.error || 'No pude leer la foto.'); return; }
-        pintarLectura('Esto dice', j.texto || 'No alcancé a ver texto en la foto.', j.lista, j.gasto);
+        confirmarFoto(j, foto);
         return;
       } catch (_) {
         clearTimeout(reloj);
@@ -986,18 +1021,11 @@
     }
     pintarLectura('No pude leerla', 'Se cortó la conexión mientras leía la foto. Revisa el internet e intenta otra vez.');
   }
-  // El botón "Léeme esto" abre un menú con dos opciones claras (la cámara sola no se entendía)
-  const botonFoto = $('leeme'), menuFoto = $('menuFoto');
-  function menuFotoAbrir(on) { if (!menuFoto) return; menuFoto.classList.toggle('hidden', !on); botonFoto.setAttribute('aria-expanded', on ? 'true' : 'false'); }
-  if (botonFoto && menuFoto) {
-    botonFoto.addEventListener('click', (e) => { e.stopPropagation(); menuFotoAbrir(menuFoto.classList.contains('hidden')); });
-    document.addEventListener('click', (e) => { if (!menuFoto.contains(e.target)) menuFotoAbrir(false); });
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') menuFotoAbrir(false); });
-    $('optLeer').addEventListener('click', () => { menuFotoAbrir(false); if (camLeer) abrirCamara(); });
-    $('optLugar').addEventListener('click', () => { menuFotoAbrir(false); pedirCaptura(); });
-  }
+  // Un solo botón de foto: la app mira qué es y pide confirmación (Sí / Es otra cosa / Solo léemela).
+  const botonFoto = $('leeme');
+  if (botonFoto && camLeer) botonFoto.addEventListener('click', abrirCamara);
   if (camLeer) {
-    camLeer.addEventListener('change', (e) => { const f = e.target.files && e.target.files[0]; if (f) { decirUsuario('Léeme esto'); leerFoto(f); } });
+    camLeer.addEventListener('change', (e) => { const f = e.target.files && e.target.files[0]; if (f) { decirUsuario('📷 Foto'); leerFoto(f); } });
   }
 
   // El micrófono de la barra de abajo empieza a escuchar de una vez (sin pasar por el de arriba).

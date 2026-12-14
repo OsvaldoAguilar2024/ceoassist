@@ -53,6 +53,13 @@ class LeerFactura(TestCase):
         self.assertEqual(j['lista']['lista']['nombre'], 'Mercado')  # «Guardar como lista» sigue como botón aparte
         self.assertEqual(Registro.objects.count(), 0)  # la pantalla es quien lo guarda (así vale la detección de duplicados)
 
+    def test_la_foto_dice_que_parece_para_pedir_confirmacion(self):
+        self.assertEqual(self.leer(TIRILLA)['clase'], 'compra')
+        self.assertEqual(self.leer('TIPO: cobro\nTOTAL: 90000\nCOMERCIO: Enel\n\nEs una factura de la luz.')['clase'], 'cobro')
+        self.assertEqual(self.leer('TIPO: lugar\n\nEs un restaurante en Instagram.')['clase'], 'lugar')
+        self.assertEqual(self.leer('TIPO: medicamento\n\nEs acetaminofén de 500 mg.')['clase'], 'medicamento')
+        self.assertEqual(self.leer('TIPO: otro\n\nEs una carta de un amigo.')['clase'], 'otro')
+
     def test_restaurante_va_a_restaurantes_y_lo_demas_a_otros(self):
         g = self.leer('TIPO: compra\nTOTAL: 85000\nCOMERCIO: Crepes y Waffles\nCATEGORIA: restaurante\n\nEs una cuenta de restaurante.')['gasto']
         self.assertEqual(g['concepto'], 'restaurantes')
