@@ -1,0 +1,114 @@
+import json
+from datetime import date, datetime
+from unittest import mock
+
+from django.test import Client, TestCase
+from django.utils import timezone
+
+from asistente.motor_frases import entender
+from cuentas.models import Usuario
+
+from . import menu as srv
+from .models import ItemLista, Lista, MenuCasilla
+
+MIERCOLES = datetime(2026, 12, 16, 9, 0)  # semana del 14 al 18
+LUNES_14 = date(2026, 12, 14)
+LUNES_21 = date(2026, 12, 21)
+
+
+def voz(u, frase, cuando=MIERCOLES):
+    return entender(u, frase, ahora=timezone.make_aware(cuando, timezone.get_current_timezone()))
+
+
+class MenuPorVoz(TestCase):
+    def setUp(self):
+        self.u = Usuario.objects.create_user('a', password='x')
+
+    def casillas(self, frase, cuando=MIERCOLES):
+        r = voz(self.u, frase, cuando)
+        self.assertEqual(r['accion'], 'menu', (frase, r))
+        return [(c['semana'], c['dia'], c['comida'], c['plato']) for c in r['menu']['casillas']]
+
+    def test_dia_y_plato_va_al_almuerzo(self):
+        # el miércoles dice "el viernes": es de esta semana
+        self.assertEqual(self.casillas('El viernes pollo con arroz'), [('2026-12-14', 4, 'almuerzo', 'Pollo con arroz')])
+
+    def test_dia_que_ya_paso_es_de_la_proxima_semana(self):
+        self.assertEqual(self.casillas('El lunes pollo con arroz'), [('2026-12-21', 0, 'almuerzo', 'Pollo con arroz')])
+
+    def test_comida_dicha_de_varias_formas(self):
+        self.assertEqual(self.casillas('el jueves de desayuno arepa con huevo')[0][1:], (3, 'desayuno', 'Arepa con huevo'))
+        self.assertEqual(self.casillas('el desayuno del jueves es arepa')[0][1:], (3, 'desayuno', 'Arepa'))
+        self.assertEqual(self.casillas('cenamos pasta el jueves')[0][1:], (3, 'comida', 'Pasta'))
+
+    def test_varias_casillas_en_una_frase(self):
+        r = self.casillas('el lunes desayuno arepa, almuerzo pollo y comida sopa')
+        self.assertEqual([(x[2], x[3]) for x in r], [('desayuno', 'Arepa'), ('almuerzo', 'Pollo'), ('comida', 'Sopa')])
+        r = self.casillas('el jueves pescado y el viernes lentejas')
+        self.assertEqual([(x[1], x[3]) for x in r], [(3, 'Pescado'), (4, 'Lentejas')])
+
+    def test_otras_cosas_del_lunes_no_son_menu(self):
+        for f in ['el lunes pago el recibo de la luz', 'el martes tengo cita con el médico', 'el lunes gracias', 'el viernes llamar a Pedro',
+                  '¿qué tengo el lunes?', 'el lunes pasa la reunión al jueves']:
+            self.assertNotEqual(voz(self.u, f)['accion'], 'menu', f)
+
+    def test_dice_lo_que_hay_si_cambia(self):
+        srv.poner(self.u, LUNES_14, 4, 'almuerzo', 'Sopa')
+        r = voz(self.u, 'el viernes pollo con arroz')
+        self.assertIn('hoy dice «Sopa»', r['respuesta'])
+
+
+class MenuPantalla(TestCase):
+    def setUp(self):
+        self.u = Usuario.objects.create_user('a', password='x')
+        self.otra = Usuario.objects.create_user('b', password='x')
+        self.c = Client()
+        self.c.force_login(self.u)
+
+    def test_confirmar_llena_la_casilla_y_es_privado(self):
+        r = self.c.post('/ceoassist/api/menu', json.dumps({'dicho': 'El lunes pollo con arroz', 'casillas': [
+            {'semana': '2026-12-21', 'dia': 0, 'comida': 'almuerzo', 'plato': 'Pollo con arroz'}]}), content_type='application/json')
+        self.assertEqual(r.status_code, 200, r.content)
+        self.assertEqual(srv.casillas(self.u, LUNES_21), {(0, 'almuerzo'): 'Pollo con arroz'})
+        self.assertEqual(srv.casillas(self.otra, LUNES_21), {})
+        h = self.c.get('/ceoassist/mercado/menu/?semana=2026-12-21')
+        self.assertContains(h, 'Pollo con arroz')
+        self.assertContains(h, 'Semana del 21 al 25 de diciembre')
+        self.assertContains(h, 'Dijiste')
+        self.assertContains(h, 'Generar lista de mercado desde el menú')
+        self.assertContains(h, 'boton-volver')
+        o = Client()
+        o.force_login(self.otra)
+        self.assertNotContains(o.get('/ceoassist/mercado/menu/?semana=2026-12-21'), 'Pollo con arroz')
+
+    def test_editar_y_vaciar_casilla(self):
+        self.c.post('/ceoassist/mercado/menu/casilla', {'semana': '2026-12-21', 'dia': 1, 'comida': 'desayuno', 'plato': 'Huevos'})
+        self.assertEqual(MenuCasilla.objects.get(usuario=self.u).plato, 'Huevos')
+        self.c.post('/ceoassist/mercado/menu/casilla', {'semana': '2026-12-21', 'dia': 1, 'comida': 'desayuno', 'plato': ' '})
+        self.assertFalse(MenuCasilla.objects.exists())
+
+    def test_semana_por_defecto_el_fin_de_semana_es_la_proxima(self):
+        self.assertEqual(srv.leer_semana(None, date(2026, 12, 19)), LUNES_21)
+        self.assertEqual(srv.leer_semana(None, date(2026, 12, 16)), LUNES_14)
+
+    def test_generar_lista_sin_repetir(self):
+        srv.poner(self.u, LUNES_21, 0, 'almuerzo', 'Pollo con arroz')
+        srv.poner(self.u, LUNES_21, 1, 'almuerzo', 'Arroz con huevo')
+        srv.poner(self.u, LUNES_21, 2, 'almuerzo', 'Comer afuera')
+        l = Lista.objects.create(usuario=self.u, nombre='Mercado')
+        ItemLista.objects.create(lista=l, nombre='leche')
+        r = self.c.post('/ceoassist/mercado/menu/lista', {'semana': '2026-12-21'})
+        self.assertRedirects(r, f'/ceoassist/finanzas/listas/{l.pk}', fetch_redirect_response=False)
+        self.assertEqual(sorted(i.nombre for i in l.items.all()), ['Arroz', 'Huevo', 'Pollo', 'leche'])
+        self.c.post('/ceoassist/mercado/menu/lista', {'semana': '2026-12-21'})
+        self.assertEqual(l.items.count(), 4)
+
+    def test_generar_sin_menu_avisa(self):
+        r = self.c.post('/ceoassist/mercado/menu/lista', {'semana': '2026-12-21'}, follow=True)
+        self.assertContains(r, 'Primero anota')
+        self.assertFalse(Lista.objects.exists())
+
+    def test_ingredientes(self):
+        self.assertEqual(srv.ingredientes('Pollo con arroz'), ['Pollo', 'Arroz'])
+        self.assertEqual(srv.ingredientes('Sancocho')[:2], ['Pollo', 'Papa'])
+        self.assertEqual(srv.ingredientes('Sobras'), [])

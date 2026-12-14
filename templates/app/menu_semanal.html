@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block titulo %}Menú semanal{% endblock %}
+{% block ejemplos %}El lunes pollo con arroz|El martes de desayuno arepa con huevo|El almuerzo del jueves es pescado{% endblock %}
+{% block contenido %}
+{% include "_volver.html" with href=atras texto=atras_texto %}
+<h1 class="text-2xl font-extrabold text-primary-900 dark:text-white">Menú semanal</h1>
+<p class="mb-3 text-sm text-gray-600 dark:text-gray-300">{{ titulo_semana }}</p>
+{# Letra normal: la tabla completa de la semana #}
+<div class="menu-tabla-caja">
+<table class="menu-tabla">
+  <thead><tr><th scope="col"><span class="sr-only">Comida</span></th>{% for d in dias %}<th scope="col" class="{% if d.hoy %}es-hoy{% endif %}">{{ d.abrev }}<b>{{ d.fecha.day }}</b></th>{% endfor %}</tr></thead>
+  <tbody>
+  {% for f in filas %}<tr><th scope="row">{{ f.abrev }}</th>
+    {% for c in f.celdas %}<td><button type="button" class="menu-casilla{% if not c.plato %} vacia{% endif %}" data-casilla data-dia="{{ c.dia }}" data-comida="{{ c.k }}" data-plato="{{ c.plato }}" data-titulo="{{ f.nombre }} del {% for d in dias %}{% if d.i == c.dia %}{{ d.nombre|lower }} {{ d.fecha.day }}{% endif %}{% endfor %}" aria-label="{{ f.nombre }} del {% for d in dias %}{% if d.i == c.dia %}{{ d.nombre|lower }}{% endif %}{% endfor %}: {% if c.plato %}{{ c.plato }}{% else %}vacío{% endif %}">{% if c.plato %}{{ c.plato }}{% else %}+{% endif %}</button></td>{% endfor %}
+  </tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+
+{# Letra grande: un día a la vez, con flechas #}
+<section class="menu-dia" aria-label="Menú de {{ sel.nombre }}">
+  <div class="menu-dia-nav">
+    {% if antes_dia is not None %}<a href="?semana={{ lunes }}&dia={{ antes_dia }}" class="menu-flecha" aria-label="Día anterior">{% include "_icono.html" with i="atras" c="w-6 h-6" %}</a>{% else %}<span class="menu-flecha apagada" aria-hidden="true">{% include "_icono.html" with i="atras" c="w-6 h-6" %}</span>{% endif %}
+    <h2>{{ sel.nombre }} {{ sel.fecha.day }}</h2>
+    {% if despues_dia is not None %}<a href="?semana={{ lunes }}&dia={{ despues_dia }}" class="menu-flecha giro" aria-label="Día siguiente">{% include "_icono.html" with i="atras" c="w-6 h-6" %}</a>{% else %}<span class="menu-flecha giro apagada" aria-hidden="true">{% include "_icono.html" with i="atras" c="w-6 h-6" %}</span>{% endif %}
+  </div>
+  {% for c in sel.comidas %}
+  <button type="button" class="menu-fila" data-casilla data-dia="{{ sel.i }}" data-comida="{{ c.k }}" data-plato="{{ c.plato }}" data-titulo="{{ c.nombre }} del {{ sel.nombre|lower }} {{ sel.fecha.day }}">
+    <span><small>{{ c.nombre|upper }}</small><b class="{% if not c.plato %}vacia{% endif %}">{% if c.plato %}{{ c.plato }}{% else %}Toca para escribir{% endif %}</b></span>
+    {% include "_icono.html" with i="lapiz" c="w-5 h-5" %}
+  </button>
+  {% endfor %}
+</section>
+
+<p class="mt-3 text-sm text-gray-600 dark:text-gray-300">Toca una casilla para escribirla o cambiarla, o dicta «el martes lentejas».{% if anotadas %} Van {{ anotadas }} de 15 comidas.{% endif %}</p>
+
+<form method="post" action="{% url 'menu_lista' %}" class="mt-4">{% csrf_token %}
+  <input type="hidden" name="semana" value="{{ lunes }}">
+  <button class="boton menu-generar">Generar lista de mercado desde el menú</button>
+</form>
+
+<div class="menu-semanas mt-3">
+  <a href="?semana={{ semana_antes }}" class="boton-claro" aria-label="Semana anterior">{% include "_icono.html" with i="atras" c="w-5 h-5" %}<span>Semana anterior</span></a>
+  <a href="?semana={{ semana_despues }}" class="boton-claro" aria-label="Semana siguiente"><span>Semana siguiente</span><span class="menu-giro">{% include "_icono.html" with i="atras" c="w-5 h-5" %}</span></a>
+</div>
+
+
+<dialog id="menuEditor" class="menu-editor" aria-labelledby="menuEditorTitulo">
+  <form method="post" action="{% url 'menu_casilla' %}">{% csrf_token %}
+    <input type="hidden" name="semana" value="{{ lunes }}"><input type="hidden" name="dia"><input type="hidden" name="comida">
+    <h3 id="menuEditorTitulo" class="mb-2 text-lg font-bold"></h3>
+    <label for="menuPlato" class="sr-only">Qué se come</label>
+    <input id="menuPlato" name="plato" maxlength="80" autocomplete="off" placeholder="Por ejemplo: pollo con arroz" class="w-full p-3 text-base border border-plata-200 rounded-xl dark:bg-gray-800 dark:border-gray-700">
+    <div class="grid grid-cols-2 gap-2 mt-3"><button class="boton">Guardar</button><button type="button" class="boton-claro" data-cerrar>Cancelar</button></div>
+    <button type="button" class="mt-2 text-sm underline text-plata-700" data-vaciar>Dejar la casilla vacía</button>
+  </form>
+</dialog>
+<script>
+(function () {
+  var d = document.getElementById('menuEditor'), f = d.querySelector('form');
+  document.querySelectorAll('[data-casilla]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      f.dia.value = b.dataset.dia; f.comida.value = b.dataset.comida; f.plato.value = b.dataset.plato;
+      document.getElementById('menuEditorTitulo').textContent = b.dataset.titulo.charAt(0).toUpperCase() + b.dataset.titulo.slice(1);
+      d.showModal ? d.showModal() : d.setAttribute('open', ''); f.plato.focus();
+    });
+  });
+  d.querySelector('[data-cerrar]').addEventListener('click', function () { d.close ? d.close() : d.removeAttribute('open'); });
+  d.querySelector('[data-vaciar]').addEventListener('click', function () { f.plato.value = ''; f.submit(); });
+})();
+</script>
+{% endblock %}

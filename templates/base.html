@@ -245,6 +245,7 @@
     <div class="hoja-cuerpo">
       {% with a=activo %}
       <nav aria-label="Tu vida y contexto" class="hoja-grilla">
+        <a href="{% url 'menu_semanal' %}" class="hoja-item{% if a == 'menu' %} activo{% endif %}"{% if a == 'menu' %} aria-current="page"{% endif %}>{% include "_icono.html" with i="tabla" c="w-6 h-6" %}<span>Menú semanal</span></a>
         <a href="{% url 'viajes' %}" class="hoja-item{% if a == 'viajes' %} activo{% endif %}"{% if a == 'viajes' %} aria-current="page"{% endif %}>{% include "_icono.html" with i="avion" c="w-6 h-6" %}<span>Mis viajes</span></a>
         <a href="{% url 'cumpleanos' %}" class="hoja-item{% if a == 'cumpleanos' %} activo{% endif %}"{% if a == 'cumpleanos' %} aria-current="page"{% endif %}>{% include "_icono.html" with i="regalo" c="w-6 h-6" %}<span>Cumpleaños</span></a>
         <a href="{% url 'bienestar' %}" class="hoja-item{% if a == 'bienestar' %} activo{% endif %}"{% if a == 'bienestar' %} aria-current="page"{% endif %}>{% include "_icono.html" with i="pastilla" c="w-6 h-6" %}<span>Mi bienestar</span></a>
