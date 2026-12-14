@@ -4,7 +4,7 @@
 {% block contenido %}
 <div class="mb-3"><a href="{% url 'listas' %}" class="text-sm font-semibold text-primary-700 dark:text-primary-300">‹ Mis listas</a></div>
 <h1 class="mb-1 text-2xl font-extrabold text-primary-900 dark:text-white">{{ l.nombre }}</h1>
-<p class="mb-3 text-sm text-gray-500">{{ n }} producto{{ n|pluralize:",s" }} · total {{ total }} · comprado {{ total_comprado }}{% if l.bolsillo %} · sale del fondo <a class="underline" href="{% url 'bolsillo' l.bolsillo.pk %}">{{ l.bolsillo.nombre }}</a>{% endif %}</p>
+<p class="mb-3 text-sm text-gray-500">{{ n }} producto{{ n|pluralize:",s" }} · {{ comprados|length }} comprado{{ comprados|length|pluralize:',s' }}{% if l.bolsillo %} · sale del fondo <a class="underline" href="{% url 'bolsillo' l.bolsillo.pk %}">{{ l.bolsillo.nombre }}</a>{% endif %}</p>
 
 <section class="tarjeta">
   {% if pendientes %}<h2 class="mb-1 text-lg font-bold">Por comprar</h2>
@@ -18,10 +18,7 @@
 <form method="post" id="nuevo" class="mt-4 tarjeta space-y-3">{% csrf_token %}
   <h2 class="text-lg font-bold">Agregar producto</h2>
   <div><label for="{{ form.nombre.id_for_label }}" class="block mb-1.5 text-sm font-medium">Producto</label>{{ form.nombre }}{% for e in form.nombre.errors %}<p class="mt-1 text-xs text-red-600">{{ e }}</p>{% endfor %}</div>
-  <div class="grid grid-cols-2 gap-3">
-    <div><label for="{{ form.cantidad.id_for_label }}" class="block mb-1.5 text-sm font-medium">Cantidad</label>{{ form.cantidad }}</div>
-    <div><label for="{{ form.valor.id_for_label }}" class="block mb-1.5 text-sm font-medium">Valor ({{ moneda }}, opcional)</label>{{ form.valor }}</div>
-  </div>
+  <div><label for="{{ form.cantidad.id_for_label }}" class="block mb-1.5 text-sm font-medium">Cantidad (opcional)</label>{{ form.cantidad }}</div>
   <button class="boton boton-agregar">{% include "_icono.html" with i="mas" c="w-4 h-4" %}<span>Agregar</span></button>
 </form>
 

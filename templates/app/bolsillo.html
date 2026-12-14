@@ -26,7 +26,7 @@
   <h2 class="mb-1 text-lg font-bold">Movimientos</h2>
   {% if movimientos or compras %}<ul class="divide-y divide-plata-200 dark:divide-gray-700">
     {% for m in movimientos %}<li class="flex items-center justify-between gap-3 py-2.5"><a href="{% url 'registro' m.r.pk %}?volver={{ request.path }}" class="min-w-0"><p class="text-sm font-semibold truncate">{{ m.r.titulo }}</p><p class="text-xs text-gray-500">{{ m.concepto }} · {% if m.hecho %}pagado{% else %}por pagar{% endif %}</p></a><span class="text-sm font-semibold">{{ m.monto }}</span></li>{% endfor %}
-    {% for c in compras %}<li class="flex items-center justify-between gap-3 py-2.5"><a href="{% url 'lista' c.lista.pk %}" class="min-w-0"><p class="text-sm font-semibold truncate">{{ c.i.nombre }}</p><p class="text-xs text-gray-500">Compra · {{ c.lista.nombre }}</p></a><span class="text-sm font-semibold">{{ c.valor }}</span></li>{% endfor %}
+    {% for c in compras %}<li class="flex items-center justify-between gap-3 py-2.5"><a href="{% url 'lista' c.lista.pk %}" class="min-w-0"><p class="text-sm font-semibold truncate">{{ c.i.nombre }}</p><p class="text-xs text-gray-500">Compra · {{ c.lista.nombre }}</p></a></li>{% endfor %}
   </ul>{% else %}<p class="py-3 text-sm text-gray-500">Todavía no hay gastos. Dime «pagar … del fondo de {{ b.nombre|lower }}» o anótalo aquí arriba.</p>{% endif %}
 </section>
 
