@@ -81,10 +81,20 @@ class Pantalla(TestCase):
         self.assertEqual(r.json()['quedan'], 2)
         self.assertEqual(sorted(ItemLista.objects.filter(comprado=True).values_list('nombre', flat=True)), ['Arroz', 'Galletas', 'Pollo'])
 
-    def test_guardar_para_la_proxima_semana_deja_solo_lo_que_falto(self):
+    def test_guardar_para_la_proxima_semana_pasa_lo_que_falto(self):
+        from datetime import timedelta
+        from organizar import views_mercado as vm
         it = self.items
-        self.cerrar(comprados=[it['Pollo'].pk, it['Arroz'].pk, it['Lentejas'].pk], no_comprados=[it['Pescado'].pk], de_mas=['Galletas'], proxima=True)
-        self.assertEqual(list(self.l.items.values_list('nombre', flat=True)), ['Pescado'])
+        r = self.cerrar(comprados=[it['Pollo'].pk, it['Arroz'].pk, it['Lentejas'].pk], no_comprados=[it['Pescado'].pk], de_mas=['Galletas'], proxima=True)
+        self.assertEqual(r.json()['quedan'], 1)
+        sig = vm._lunes(self.u) + timedelta(days=7)
+        self.assertEqual(list(self.l.items.filter(semana=sig).values_list('nombre', 'comprado')), [('Pescado', False)])
+
+    def test_lo_de_otra_semana_no_cuenta_como_abierto(self):
+        from datetime import timedelta
+        from organizar import views_mercado as vm
+        self.l.items.update(semana=vm._lunes(self.u) + timedelta(days=7))
+        self.assertEqual(self.leer(TIRILLA)['clase'], 'compra')
 
     def test_no_toca_la_lista_de_otra_persona(self):
         otra = Lista.objects.create(usuario=Usuario.objects.create_user('o@x.co', 'x12345678zz'), nombre='Mercado')

@@ -45,12 +45,13 @@ def coincide(item, producto):
 
 
 def lista_abierta(usuario):
-    """La lista de mercado con cosas por comprar (la más reciente) o None."""
-    from organizar.models import Lista
-    for l in Lista.objects.filter(usuario=usuario, nombre__icontains='mercado').order_by('-creada', '-id'):
-        if l.items.filter(comprado=False).exists():
-            return l
-    return None
+    """La lista de Mercado con cosas por comprar esta semana, o None. Devuelve (lista, ítems pendientes)."""
+    from organizar import views_mercado as vm
+    l = vm.lista_de(usuario, crear=False)
+    if not l:
+        return None, []
+    pend = list(vm._esta_semana(l, vm._lunes(usuario)).filter(comprado=False))
+    return (l, pend) if pend else (None, [])
 
 
 def _ia(pendientes, sobrantes):
@@ -96,10 +97,10 @@ def propuesta(usuario, productos_texto, usar_ia=True):
     """Lo que se le muestra a la persona, o None si no hay lista abierta o la factura no trae productos legibles."""
     crudos = [p.strip(' .;:-•') for p in re.split(r'[,;\n]+', productos_texto or '')]
     productos = [p for p in crudos if p and len(p) <= 60]
-    l = lista_abierta(usuario)
+    l, pend = lista_abierta(usuario)
     if not l or len(productos) < 2:
         return None
-    items = [(i.id, i.nombre) for i in l.items.filter(comprado=False)]
+    items = [(i.id, i.nombre) for i in pend]
     r = comparar(items, productos, usar_ia)
     r.update(lista_id=l.pk, lista=l.nombre)
     return r

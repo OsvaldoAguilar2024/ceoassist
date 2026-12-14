@@ -232,8 +232,7 @@ def lista(request):
 @login_required
 @require_POST
 def mercado_cerrar(request):
-    """Confirmar el cierre de la compra: marca lo que se compró; lo comprado de más queda anotado. Con «proxima», la lista queda solo con lo que faltó
-    (lo comprado sale) para empezar la próxima semana. El gasto de la factura lo guarda la pantalla con el flujo de siempre (respeta duplicados)."""
+    """Confirmar el cierre de la compra: marca lo que se compró; lo comprado de más queda anotado. Con «proxima», lo que faltó pasa a la semana siguiente (como «Guardar para la próxima semana» de la lista). El gasto de la factura lo guarda la pantalla con el flujo de siempre (respeta duplicados)."""
     d = _json(request)
     l = Lista.objects.filter(usuario=request.user, pk=d.get('lista_id')).first() if isinstance(d.get('lista_id'), int) else None
     if not l:
@@ -244,9 +243,11 @@ def mercado_cerrar(request):
     l.items.filter(pk__in=faltaron).update(comprado=False)
     for n in [str(x).strip()[:120] for x in (d.get('de_mas') or [])[:30] if str(x).strip()]:
         ItemLista.objects.create(lista=l, nombre=n, comprado=True)
-    if d.get('proxima'):
-        l.items.filter(comprado=True).delete()
-    return JsonResponse({'ok': True, 'quedan': l.items.filter(comprado=False).count(), 'lista': l.pk})
+    quedan = l.items.filter(comprado=False).count()
+    if d.get('proxima'):  # lo que faltó pasa a la semana siguiente, igual que el botón de la lista
+        from .views_mercado import pasar_a_proxima
+        quedan = pasar_a_proxima(request.user, l)
+    return JsonResponse({'ok': True, 'quedan': quedan, 'lista': l.pk})
 
 
 @login_required

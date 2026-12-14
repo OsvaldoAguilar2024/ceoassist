@@ -1050,7 +1050,7 @@
       try {
         const r = await post('/api/mercado/cerrar', { lista_id: c.lista_id, comprados: e.compro.map((x) => x.id), no_comprados: e.no.map((x) => x.id), de_mas: e.mas, proxima });
         mostrar(`<div class="p-5"><p class="text-xl font-extrabold">Listo, cerré tu compra.</p>
-          <p class="mt-1 text-lg text-plata-600">${e.compro.length} marcado${e.compro.length === 1 ? '' : 's'}${r.quedan ? ` · ${r.quedan} pasa${r.quedan === 1 ? '' : 'n'} a la próxima semana` : ' · no faltó nada'}.</p>
+          <p class="mt-1 text-lg text-plata-600">${e.compro.length} marcado${e.compro.length === 1 ? '' : 's'}${r.quedan ? (proxima ? ` · ${r.quedan} pasa${r.quedan === 1 ? '' : 'n'} a la próxima semana` : ` · ${r.quedan} sigue${r.quedan === 1 ? '' : 'n'} pendiente${r.quedan === 1 ? '' : 's'}`) : ' · no faltó nada'}.</p>
           ${conGasto ? '<div class="p-4 mt-4 text-lg border rounded-2xl border-primary-700 bg-primary-50 dark:bg-gray-700" data-gasto-aviso></div>' : ''}
           <div class="flex flex-col gap-3 mt-5"><button type="button" class="boton-claro" style="min-height:3.75rem;font-size:1.1rem" data-cerrar>Cerrar</button></div></div>`);
         resultado.querySelector('[data-cerrar]').onclick = () => { resultado.classList.add('hidden'); resultado.innerHTML = ''; };

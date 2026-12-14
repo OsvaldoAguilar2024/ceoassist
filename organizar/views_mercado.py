@@ -87,12 +87,8 @@ def agregar(request):
     return redirect(request.POST.get('siguiente') or 'mercado_lista')
 
 
-@login_required
-@require_POST
-def guardar_proxima(request):
-    """«Guardar para la próxima semana»: copia lo que no se compró a la semana siguiente (sin repetir lo que ya estaba guardado)."""
-    u = request.user
-    l = lista_de(u)
+def pasar_a_proxima(u, l):
+    """Copia lo que no se compró a la semana siguiente (sin repetir lo ya guardado) y deja fechado lo de esta semana. Devuelve cuántos pasaron."""
     lunes = _lunes(u)
     sig = lunes + timedelta(days=7)
     ya = {normalizar(i.nombre)[0].strip() for i in l.items.filter(semana=sig)}
@@ -104,5 +100,15 @@ def guardar_proxima(request):
         n += 1
     # Lo de esta semana queda fechado, para que la semana que viene no se mezcle con lo nuevo
     l.items.filter(semana__isnull=True).update(semana=lunes)
+    return n
+
+
+@login_required
+@require_POST
+def guardar_proxima(request):
+    """«Guardar para la próxima semana»: copia lo que no se compró a la semana siguiente (sin repetir lo que ya estaba guardado)."""
+    u = request.user
+    n = pasar_a_proxima(u, lista_de(u))
+    sig = _lunes(u) + timedelta(days=7)
     messages.success(request, f'Guardé {n} producto{"s" if n != 1 else ""} para la semana del {_semana_texto(sig)}.' if n else 'No había nada pendiente que guardar.')
     return redirect('mercado_lista')
