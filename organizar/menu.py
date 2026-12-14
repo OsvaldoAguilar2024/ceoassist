@@ -95,26 +95,57 @@ def ingredientes(plato):
     return out
 
 
+def _canon(nombre):
+    """Clave para comparar productos: sin tildes ni mayúsculas, y singular/plural iguales (Huevo = huevos, Tomates = tomate)."""
+    import unicodedata
+    t = unicodedata.normalize('NFD', (nombre or '').lower())
+    t = ''.join(ch for ch in t if unicodedata.category(ch) != 'Mn')
+    palabras = []
+    for w in re.findall(r'[a-zñ0-9]+', t):
+        if len(w) > 3 and w.endswith('s'):
+            w = w[:-1]
+        if len(w) > 4 and w.endswith('e'):
+            w = w[:-1]
+        palabras.append(w)
+    return ' '.join(palabras)
+
+
+NOTA_COMIDAS = re.compile(r'^\d+ comidas?$')
+
+
+def _nota(n):
+    return f'{n} comida' if n == 1 else f'{n} comidas'
+
+
 def generar_lista(usuario, lunes):
-    """Agrega a la lista «Mercado» (se crea si no existe) los ingredientes del menú de esa semana, sin repetir lo que ya está en la lista.
-    Es el gancho con la lista de mercado: devuelve (lista, agregados, ya_estaban)."""
+    """Agrega a la lista «Mercado» (se crea si no existe) un solo renglón por producto del menú de esa semana, con la nota «3 comidas»
+    (en cantidad). No repite lo que ya está (aunque sea a mano) y, al volver a generar, solo agrega lo nuevo y actualiza la nota.
+    Devuelve (lista, agregados, ya_estaban)."""
     lunes = lunes_de(lunes)
     from .views_mercado import lista_de
     from .viajes import hoy_de
     lista = lista_de(usuario)
     # Los productos de la semana en curso van sin semana (como los dictados); los de otra semana, con su lunes
     semana = None if lunes == lunes_de(hoy_de(usuario)) else lunes
-    hay = {i.nombre.strip().lower() for i in lista.items.filter(comprado=False, semana=semana)}
-    nuevos, ya = [], 0
+    hay = {}
+    for i in lista.items.filter(comprado=False, semana=semana):
+        hay.setdefault(_canon(i.nombre), i)
+    conteo, nombres = {}, {}
     orden = sorted(MenuCasilla.objects.filter(usuario=usuario, semana=lunes), key=lambda c: (c.dia, [x[0] for x in COMIDAS].index(c.comida)))
     for c in orden:
-        for ing in ingredientes(c.plato):
-            k = ing.lower()
-            if k in hay:
-                ya += 1
-                continue
-            hay.add(k)
-            nuevos.append(ing)
-    for n in nuevos:
-        ItemLista.objects.create(lista=lista, nombre=n, semana=semana)
+        for k, ing in {_canon(x): x for x in ingredientes(c.plato)}.items():  # una comida cuenta una sola vez por producto
+            conteo[k] = conteo.get(k, 0) + 1
+            nombres.setdefault(k, ing)
+    nuevos, ya = [], 0
+    for k, n in conteo.items():
+        nota = _nota(n)
+        item = hay.get(k)
+        if item is None:
+            ItemLista.objects.create(lista=lista, nombre=nombres[k], cantidad=nota, semana=semana)
+            nuevos.append(nombres[k])
+            continue
+        ya += 1
+        if item.cantidad != nota and (not item.cantidad or NOTA_COMIDAS.match(item.cantidad)):
+            item.cantidad = nota
+            item.save(update_fields=['cantidad'])
     return lista, nuevos, ya

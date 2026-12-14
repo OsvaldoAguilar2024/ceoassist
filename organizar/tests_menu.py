@@ -130,6 +130,8 @@ class MenuPantalla(TestCase):
         r = self.c.post('/ceoassist/mercado/menu/lista', {'semana': '2026-12-21'})
         self.assertRedirects(r, '/ceoassist/mercado/lista/', fetch_redirect_response=False)
         self.assertEqual(sorted(i.nombre for i in l.items.all()), ['Arroz', 'Huevo', 'Pollo', 'leche'])
+        self.assertEqual(l.items.get(nombre='Arroz').cantidad, '2 comidas')
+        self.assertEqual(l.items.get(nombre='Pollo').cantidad, '1 comida')
         self.assertEqual({i.semana for i in l.items.exclude(nombre='leche')}, {LUNES_21})  # semana que viene: queda con su lunes
         self.c.post('/ceoassist/mercado/menu/lista', {'semana': '2026-12-21'})
         self.assertEqual(l.items.count(), 4)
@@ -158,3 +160,37 @@ class MenuPantalla(TestCase):
         self.assertEqual(srv.ingredientes('Pollo con arroz'), ['Pollo', 'Arroz'])
         self.assertEqual(srv.ingredientes('Sancocho')[:2], ['Pollo', 'Papa'])
         self.assertEqual(srv.ingredientes('Sobras'), [])
+
+
+class MenuListaSinRepetidos(TestCase):
+    def setUp(self):
+        self.u = Usuario.objects.create_user('r', password='x')
+
+    def test_caso_de_la_captura(self):
+        srv.poner(self.u, LUNES_21, 0, 'almuerzo', 'Arroz con pollo')
+        srv.poner(self.u, LUNES_21, 1, 'almuerzo', 'Arroz con huevo')
+        srv.poner(self.u, LUNES_21, 2, 'almuerzo', 'Calentado')
+        srv.poner(self.u, LUNES_21, 3, 'almuerzo', 'Pasta')
+        l, nuevos, _ = srv.generar_lista(self.u, LUNES_21)
+        nombres = [i.nombre for i in l.items.all()]
+        self.assertEqual(len(nombres), len({srv._canon(n) for n in nombres}))
+        self.assertEqual(l.items.get(nombre='Arroz').cantidad, '3 comidas')
+        self.assertEqual(l.items.get(nombre='Salsa de tomate').cantidad, '1 comida')
+        self.assertEqual(l.items.filter(nombre__istartswith='huevo').count(), 1)
+
+    def test_singular_plural_y_tildes_y_a_mano(self):
+        l = Lista.objects.create(usuario=self.u, nombre='Mercado')
+        ItemLista.objects.create(lista=l, nombre='plátanos', semana=LUNES_21, cantidad='2 kilos')
+        srv.poner(self.u, LUNES_21, 0, 'almuerzo', 'Platano con queso')
+        l, nuevos, _ = srv.generar_lista(self.u, LUNES_21)
+        self.assertEqual(nuevos, ['Queso'])
+        self.assertEqual(l.items.get(nombre='plátanos').cantidad, '2 kilos')  # lo escrito a mano no se pisa
+
+    def test_regenerar_solo_agrega_lo_nuevo_y_actualiza_la_nota(self):
+        srv.poner(self.u, LUNES_21, 0, 'almuerzo', 'Arroz con pollo')
+        l, _, _ = srv.generar_lista(self.u, LUNES_21)
+        srv.poner(self.u, LUNES_21, 1, 'almuerzo', 'Arroz con lentejas')
+        l, nuevos, _ = srv.generar_lista(self.u, LUNES_21)
+        self.assertEqual(nuevos, ['Lentejas'])
+        self.assertEqual(l.items.get(nombre='Arroz').cantidad, '2 comidas')
+        self.assertEqual(l.items.count(), 3)
