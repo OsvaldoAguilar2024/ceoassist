@@ -274,3 +274,4 @@ h2 em { color: #54775D; font-style: normal; }
 .privacy-list li{background:var(--cream);border:1px solid var(--line);border-radius:18px;padding:16px 20px 16px 52px;position:relative}
 .privacy-list li::before{content:"✓";position:absolute;left:18px;top:14px;color:var(--green);font-weight:800}
 @media (max-width:720px){.info-grid{grid-template-columns:1fr}}
+.firma-oatech{white-space:nowrap;color:inherit;font-weight:700;text-decoration:underline}
