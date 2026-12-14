@@ -472,6 +472,11 @@ def entender(usuario, frase, ahora=None):
     lista = detectar_lista(usuario, frase)
     if lista:
         return lista
+    # Menú semanal ("el lunes pollo con arroz"): se confirma antes de llenar la casilla
+    from .menu_voz import detectar as detectar_menu
+    menu = detectar_menu(usuario, frase, ahora)
+    if menu:
+        return menu
     # Viajes ("quiero viajar a Cartagena el 20 de diciembre"): se confirma antes de crear
     from .viajes_voz import detectar as detectar_viaje
     viaje = detectar_viaje(usuario, frase, ahora)

@@ -396,6 +396,7 @@
       else if (r.accion === 'editar') pintarCambio(r);
       else if (r.accion === 'lista') pintarLista(r);
       else if (r.accion === 'viaje') pintarViaje(r);
+      else if (r.accion === 'menu') pintarMenu(r, texto);
       else if (r.ruido) pintarRuido(r);
       else pintarRespuesta(r);
     } catch (err) { mostrar(`<div class="p-5 text-sm text-red-700">${esc(err.message)}</div>`); }
@@ -657,6 +658,28 @@
         mostrar(`<div class="p-5 flex items-center gap-3"><span class="flex items-center justify-center w-8 h-8 rounded-full bg-primary-600 text-white"><svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><path d="M5 13l4 4L19 7"/></svg></span><p class="font-medium">${esc(j.respuesta)}</p></div>`);
         campo.value = '';
         await Promise.all([decir(j.respuesta), new Promise((ok) => setTimeout(ok, 1200))]);
+        location.href = j.url;
+      } catch (err) { si.disabled = false; alerta(err.message); }
+    };
+  }
+
+  function pintarMenu(r, dicho) {
+    decir(r.respuesta);
+    mostrar(`<div class="p-5">
+      <div class="mb-2"><span class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold tracking-wide uppercase rounded-full bg-primary-100 text-primary-800">Menú semanal</span></div>
+      <div class="flex items-center gap-3 mb-3"><img src="${P}/static/marca/simbolo.png" class="w-8 h-8 rounded-lg" alt=""><h3 class="text-lg font-bold">${esc(r.respuesta)}</h3></div>
+      ${escuche()}
+      <div class="${BOTONES}"><button type="button" class="boton" data-menu-si>Sí, anótalo</button><button type="button" class="boton-claro" data-menu-no>No</button></div></div>`);
+    cablearEscuche();
+    resultado.querySelector('[data-menu-no]').onclick = () => { resultado.classList.add('hidden'); campo.value = ''; };
+    const si = resultado.querySelector('[data-menu-si]');
+    si.onclick = async () => {
+      si.disabled = true;
+      try {
+        const j = await post('/api/menu', { ...r.menu, frase_id: r.frase_id, dicho: dicho || '' });
+        mostrar(`<div class="p-5 flex items-center gap-3"><span class="flex items-center justify-center w-8 h-8 rounded-full bg-primary-600 text-white"><svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><path d="M5 13l4 4L19 7"/></svg></span><p class="font-medium">${esc(j.respuesta)}</p></div>`);
+        campo.value = '';
+        await Promise.all([decir(j.respuesta), new Promise((ok) => setTimeout(ok, 900))]);
         location.href = j.url;
       } catch (err) { si.disabled = false; alerta(err.message); }
     };

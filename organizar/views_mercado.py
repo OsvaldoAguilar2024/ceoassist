@@ -53,11 +53,6 @@ def mercado(request):
     return render(request, 'app/mercado.html', _ctx(n_pend=pendientes_de(u)))
 
 
-@login_required
-def menu(request):
-    return render(request, 'app/mercado_menu.html', _ctx())
-
-
 def _semana_texto(lunes):
     return f'{lunes.day} de {MESES[lunes.month - 1]}'
 

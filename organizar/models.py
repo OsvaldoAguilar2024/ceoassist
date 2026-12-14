@@ -445,6 +445,24 @@ class Viaje(models.Model):
         return (self.ida - hoy).days if self.ida else None
 
 
+class MenuCasilla(models.Model):
+    """Una casilla del menú semanal: qué se come ese día (lunes a viernes) en el desayuno, el almuerzo o la comida. Privado por cuenta."""
+    COMIDAS = [('desayuno', 'Desayuno'), ('almuerzo', 'Almuerzo'), ('comida', 'Comida')]
+    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='menu_casillas')
+    semana = models.DateField('lunes de la semana')
+    dia = models.PositiveSmallIntegerField('día (0 = lunes … 4 = viernes)')
+    comida = models.CharField(max_length=10, choices=COMIDAS)
+    plato = models.CharField(max_length=80)
+    actualizado = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['semana', 'dia']
+        constraints = [models.UniqueConstraint(fields=['usuario', 'semana', 'dia', 'comida'], name='menu_casilla_unica')]
+
+    def __str__(self):
+        return f'{self.semana} d{self.dia} {self.comida}: {self.plato}'
+
+
 class Calendario(models.Model):
     """Un calendario de otra app (Google, iCloud, Outlook) que la persona conectó con su enlace iCal.
     El enlace es secreto: cualquiera que lo tenga ve las citas. Se guarda cifrado y nunca se muestra completo."""

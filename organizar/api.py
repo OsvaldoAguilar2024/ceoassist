@@ -258,6 +258,35 @@ def viaje(request):
 
 @login_required
 @require_POST
+def menu(request):
+    """Llena las casillas del menú semanal que la persona confirmó en la tarjeta de voz."""
+    from django.contrib import messages
+    from django.urls import reverse
+    from asistente.menu_voz import NOMBRE_COMIDA, NOMBRE_DIA
+    from . import menu as srv
+    d = _json(request)
+    u = request.user
+    hechas, semana = [], None
+    for c in (d.get('casillas') or [])[:15]:
+        try:
+            lunes, dia = date.fromisoformat(str(c.get('semana'))), int(c.get('dia'))
+        except (TypeError, ValueError):
+            continue
+        plato = srv.poner(u, lunes, dia, str(c.get('comida') or ''), str(c.get('plato') or ''))
+        if plato:
+            semana = semana or srv.lunes_de(lunes)
+            hechas.append(f'{NOMBRE_DIA[dia]} · {NOMBRE_COMIDA[c["comida"]]}')
+    if not hechas:
+        return JsonResponse({'error': 'No pude anotar eso en el menú.'}, status=400)
+    if isinstance(d.get('frase_id'), int):
+        from .models import Frase
+        Frase.objects.filter(pk=d['frase_id'], usuario=u).update(guardada=True)
+    messages.success(request, ('Dijiste «' + str(d.get('dicho') or '').strip()[:120] + '». ' if d.get('dicho') else '') + 'Quedó en ' + ', '.join(hechas) + '.')
+    return JsonResponse({'ok': True, 'respuesta': 'Listo: quedó en tu menú.', 'url': reverse('mercado_menu') + '?semana=' + semana.isoformat()})
+
+
+@login_required
+@require_POST
 def editar(request):
     """Aplica el cambio que la persona confirmó en la tarjeta (cancelar, mover o marcar hecho)."""
     from asistente.editar import aplicar
