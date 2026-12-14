@@ -178,11 +178,7 @@
   <form id="asistente" autocomplete="off" class="px-3 pt-2 pb-2 mx-auto max-w-2xl lg:ml-64 lg:max-w-none lg:pr-6">
     <label for="frase" class="sr-only">¿Qué necesitas organizar?</label>
     <div class="relative mb-2">
-      <button type="button" id="leeme" class="chip-foto" aria-haspopup="true" aria-expanded="false" aria-controls="menuFoto">{% include "_icono.html" with i="camara" c="w-5 h-5" %}<span>Léeme esto</span><small>Foto</small></button>
-      <div id="menuFoto" class="menu-foto hidden" role="menu">
-        <button type="button" id="optLeer" role="menuitem"><b>Leer una etiqueta, factura o medicamento</b><small>Le tomas una foto y te lo leo en voz alta</small></button>
-        <button type="button" id="optLugar" role="menuitem"><b>Guardar un lugar desde una captura</b><small>De Instagram, Maps o una página: saco el nombre y la dirección</small></button>
-      </div>
+      <button type="button" id="leeme" class="chip-foto">{% include "_icono.html" with i="camara" c="w-5 h-5" %}<span>Foto</span><small>la app decide qué es</small></button>
     </div>
     <div class="caja-chat">
       <input id="frase" name="frase" type="text" class="flex-1 min-w-0 py-2 text-base bg-transparent border-0 text-gray-900 placeholder-plata-500 focus:ring-0 dark:text-white" placeholder="{% block placeholder %}Escribe o habla{% endblock %}" data-ejemplos="{% block ejemplos %}{% endblock %}" maxlength="600" enterkeyhint="send">
@@ -218,7 +214,7 @@
         </div>
       </div>
     </div>
-    <input type="file" id="camLeer" accept="image/*" capture="environment" class="hidden">
+    <input type="file" id="camLeer" accept="image/*" class="hidden">
     <input type="file" id="capLugar" accept="image/*" class="hidden">
 </div>
 {% endblock %}
