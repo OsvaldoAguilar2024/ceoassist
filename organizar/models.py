@@ -209,6 +209,29 @@ class Enlace(models.Model):
         return self.titulo or self.url
 
 
+class Archivo(models.Model):
+    """Mi archivo: fotos de documentos, garantías, recetas. Privado por cuenta. La foto (ya achicada) vive en la base de datos,
+    sin carpeta pública: solo se sirve a su dueño."""
+    CATEGORIAS = [('documentos', 'Documentos'), ('recibos', 'Recibos y garantías'), ('recetas', 'Recetas médicas'), ('otros', 'Otros')]
+    MAX_FOTO = 3 * 1024 * 1024       # por foto (ya viene achicada del celular, ~0,4 MB)
+    MAX_ARCHIVOS = 60                # por persona
+    MAX_TOTAL = 40 * 1024 * 1024     # por persona
+    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='archivos')
+    titulo = models.CharField(max_length=120)
+    categoria = models.CharField(max_length=12, choices=CATEGORIAS, default='documentos')
+    nota = models.TextField(blank=True, max_length=1000)
+    foto = models.BinaryField()
+    tipo_mime = models.CharField(max_length=40, default='image/jpeg')
+    peso = models.PositiveIntegerField(default=0)
+    creado = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-creado']
+
+    def __str__(self):
+        return self.titulo
+
+
 class Cosa(models.Model):
     """"¿Dónde dejé…?" Copiado de AcompañApp."""
     usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='cosas')

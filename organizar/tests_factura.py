@@ -1,4 +1,5 @@
 """Léeme esto con una factura: solo el comprobante de algo ya pagado propone gasto; el resto solo se lee."""
+import json
 from datetime import date
 from unittest import mock
 
@@ -6,7 +7,7 @@ from django.test import Client, TestCase, override_settings
 
 from cuentas.models import Usuario
 from motor import factura
-from organizar.models import Registro
+from organizar.models import Archivo, Registro
 
 TIRILLA = ('TIPO: compra\nTOTAL: 131.900\nCOMERCIO: Jumbo\nCATEGORIA: mercado\nFECHA: 2026-12-09\nPRODUCTOS: Rúcula, Queso Parmesano, Leche\n\n'
            'Es una factura de Jumbo. El total de la compra es de 131.900 pesos.')
@@ -59,6 +60,20 @@ class LeerFactura(TestCase):
         self.assertEqual(self.leer('TIPO: lugar\n\nEs un restaurante en Instagram.')['clase'], 'lugar')
         self.assertEqual(self.leer('TIPO: medicamento\n\nEs acetaminofén de 500 mg.')['clase'], 'medicamento')
         self.assertEqual(self.leer('TIPO: otro\n\nEs una carta de un amigo.')['clase'], 'otro')
+
+    def test_un_documento_solo_se_identifica_y_no_guarda_su_texto(self):
+        from motor.models import LlamadaIA
+        j = self.leer('TIPO: documento\nTITULO: Cédula\nARCHIVO: documentos\n\nEs una cédula a nombre de Ana Pérez, número 1.234.567.')
+        self.assertEqual((j['clase'], j['archivo']), ('documento', {'titulo': 'Cédula', 'categoria': 'documentos'}))
+        self.assertNotIn('Pérez', json.dumps(j))
+        self.assertNotIn('Pérez', LlamadaIA.objects.get().respuesta)
+        # «Solo léemela»: ahora sí se lee completo
+        respuesta = {'choices': [{'message': {'content': 'TIPO: otro\n\nCédula de Ana Pérez.'}}], 'usage': {'total_tokens': 50}}
+        with override_settings(GROQ_API_KEY='x'), mock.patch('motor.leer._modelo', return_value='m'), mock.patch('motor.ia._pedir', return_value=respuesta) as pedir:
+            r = self.c.post('/ceoassist/api/leer?leer=1', data=b'\xff\xd8' + b'0' * 2000, content_type='image/jpeg').json()
+        self.assertIn('completo', pedir.call_args[0][2].decode())
+        self.assertIn('Pérez', r['texto'])
+
 
     def test_restaurante_va_a_restaurantes_y_lo_demas_a_otros(self):
         g = self.leer('TIPO: compra\nTOTAL: 85000\nCOMERCIO: Crepes y Waffles\nCATEGORIA: restaurante\n\nEs una cuenta de restaurante.')['gasto']
@@ -151,3 +166,52 @@ class FacturaConDuda(TestCase):
     def test_una_carta_o_lista_no_ofrece_gasto(self):
         self.assertIsNone(self.leer('TIPO: otro\n\nEs una carta de la EPS sobre tu cita.')['gasto'])
         self.assertIsNone(self.leer('TIPO: lista\n\nEs una lista de mercado. Leche, pan.')['gasto'])
+
+
+class MiArchivo(TestCase):
+    def setUp(self):
+        self.u = Usuario.objects.create_user('a@x.co', 'x12345678zz')
+        self.otro = Usuario.objects.create_user('b@x.co', 'x12345678zz')
+        self.c = Client(HTTP_HOST='localhost')
+        self.c.force_login(self.u)
+
+    def guardar(self, titulo='Cédula', cat='documentos', datos=b'\xff\xd8' + b'1' * 500):
+        return self.c.post(f'/ceoassist/api/archivo/guardar?titulo={titulo}&categoria={cat}', data=datos, content_type='image/jpeg')
+
+    def test_guardar_ver_buscar_y_borrar(self):
+        r = self.guardar()
+        self.assertEqual(r.status_code, 200)
+        a = Archivo.objects.get()
+        self.assertEqual((a.usuario, a.titulo, a.categoria, a.peso), (self.u, 'Cédula', 'documentos', 502))
+        self.assertContains(self.c.get('/ceoassist/archivo/?q=c%C3%A9dula'), 'Cédula')
+        self.assertNotContains(self.c.get('/ceoassist/archivo/?q=garantia'), 'Cédula')
+        self.assertEqual(self.c.get(f'/ceoassist/archivo/{a.pk}/foto').content, b'\xff\xd8' + b'1' * 500)
+        self.assertEqual(self.c.post(f'/ceoassist/archivo/{a.pk}/borrar').status_code, 302)
+        self.assertEqual(Archivo.objects.count(), 0)
+
+    def test_es_privado_por_cuenta(self):
+        self.guardar()
+        a = Archivo.objects.get()
+        otro = Client(HTTP_HOST='localhost'); otro.force_login(self.otro)
+        for url in (f'/ceoassist/archivo/{a.pk}/', f'/ceoassist/archivo/{a.pk}/foto'):
+            self.assertEqual(otro.get(url).status_code, 404)
+        self.assertEqual(otro.post(f'/ceoassist/archivo/{a.pk}/borrar').status_code, 404)
+        self.assertEqual(Client(HTTP_HOST='localhost').get(f'/ceoassist/archivo/{a.pk}/foto').status_code, 302)
+
+    def test_topes_y_formatos(self):
+        self.assertEqual(self.c.post('/ceoassist/api/archivo/guardar', data=b'hola', content_type='text/plain').status_code, 400)
+        self.assertEqual(self.guardar(datos=b'0' * (3 * 1024 * 1024 + 1)).status_code, 400)
+        for _ in range(Archivo.MAX_ARCHIVOS):
+            Archivo.objects.create(usuario=self.u, titulo='x', foto=b'1', peso=1)
+        self.assertEqual(self.guardar().status_code, 400)
+
+    def test_editar_y_empezar_de_cero(self):
+        self.guardar()
+        a = Archivo.objects.get()
+        self.c.post(f'/ceoassist/archivo/{a.pk}/', {'titulo': 'Cédula de Ana', 'categoria': 'otros', 'nota': 'hija'})
+        a.refresh_from_db()
+        self.assertEqual((a.titulo, a.categoria, a.nota), ('Cédula de Ana', 'otros', 'hija'))
+        from organizar.views import borrar_datos_de
+        borrar_datos_de(self.u)
+        self.assertEqual(Archivo.objects.count(), 0)
+

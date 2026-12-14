@@ -18,7 +18,7 @@ from asistente.textos import MESES, fecha_texto, pesos
 
 from .agenda import agrupar_repetidos, como_json, hoy_y_proximos, ocurrencias, pendientes_sin_fecha, rango_dias
 from .forms import ContactoForm, ContactoRapidoForm, CosaForm, EnlaceForm, PerfilForm, RegistroForm, RegistroUsuarioForm
-from .models import Bolsillo, Calendario, Contacto, Correccion, Cosa, Enlace, Frase, Lista, ReglaConcepto, Registro, Viaje, zona
+from .models import Archivo, Bolsillo, Calendario, Contacto, Correccion, Cosa, Enlace, Frase, Lista, ReglaConcepto, Registro, Viaje, zona
 
 EJEMPLOS = ['Recuérdame pagar la tarjeta el 25 por 1 millón', 'Reunión con el equipo el próximo lunes a las 9 am',
             'El cumpleaños de mi mamá es el 15 de febrero', '¿Qué tengo hoy?', 'Llamar a mi hermano el viernes',
@@ -193,6 +193,57 @@ def descubrimientos(request):
         enlaces = enlaces.filter(Q(titulo__icontains=q) | Q(descripcion__icontains=q) | Q(lugar__icontains=q) | Q(nota__icontains=q))
     return render(request, 'app/descubrimientos.html', {'form': form, 'enlaces': enlaces, 'categorias': Enlace.CATEGORIAS, 'cat': cat, 'q': q,
                                                          'activo': 'descubrimientos'})
+
+
+@login_required
+def archivo(request):
+    """Mi archivo: categorías grandes, buscador y lo último guardado."""
+    u = request.user
+    cat = request.GET.get('c', '')
+    q = request.GET.get('q', '').strip()
+    base = u.archivos.defer('foto')
+    cuentas = dict(base.values_list('categoria').annotate(n=Count('id')))
+    items = base
+    if cat in dict(Archivo.CATEGORIAS):
+        items = items.filter(categoria=cat)
+    if q:
+        items = items.filter(Q(titulo__icontains=q) | Q(nota__icontains=q))
+    return render(request, 'app/archivo.html', {'items': items[:60], 'cat': cat, 'q': q, 'activo': 'archivo',
+                                                'categorias': [(v, t, cuentas.get(v, 0)) for v, t in Archivo.CATEGORIAS], 'total': sum(cuentas.values())})
+
+
+@login_required
+def archivo_detalle(request, pk):
+    a = get_object_or_404(Archivo.objects.defer('foto'), pk=pk, usuario=request.user)
+    if request.method == 'POST':
+        a.titulo = (request.POST.get('titulo') or '').strip()[:120] or a.titulo
+        if request.POST.get('categoria') in dict(Archivo.CATEGORIAS):
+            a.categoria = request.POST['categoria']
+        a.nota = (request.POST.get('nota') or '').strip()[:1000]
+        a.save(update_fields=['titulo', 'categoria', 'nota'])
+        messages.success(request, 'Listo, guardé los cambios.')
+        return redirect('archivo_detalle', pk=a.pk)
+    return render(request, 'app/archivo_detalle.html', {'arch': a, 'categorias': Archivo.CATEGORIAS, 'activo': 'archivo'})
+
+
+@login_required
+def archivo_foto(request, pk):
+    """La foto, solo para su dueña o dueño (nunca en una carpeta pública) y sin guardarla en cachés compartidas."""
+    a = get_object_or_404(Archivo, pk=pk, usuario=request.user)
+    r = HttpResponse(bytes(a.foto), content_type=a.tipo_mime)
+    r['Cache-Control'] = 'private, max-age=3600'
+    r['X-Content-Type-Options'] = 'nosniff'
+    if request.GET.get('descargar'):
+        r['Content-Disposition'] = 'attachment; filename="mi-archivo-%s.jpg"' % a.pk
+    return r
+
+
+@login_required
+@require_POST
+def archivo_borrar(request, pk):
+    get_object_or_404(Archivo, pk=pk, usuario=request.user).delete()
+    messages.success(request, 'Borré esa foto de Mi archivo.')
+    return redirect('archivo')
 
 
 @login_required
@@ -379,6 +430,7 @@ def _cuenta_datos(u):
         ('viajes', u.viajes.count()),
         ('calendarios conectados', u.calendarios.count()),
         ('hallazgos guardados', u.enlaces.count()),
+        ('fotos y documentos en Mi archivo', u.archivos.count()),
         ('cosas "¿dónde dejé…?"', u.cosas.count()),
     ] if c]
 
@@ -395,6 +447,7 @@ def borrar_datos_de(u):
         Calendario.objects.filter(usuario=u).delete()
         Contacto.objects.filter(usuario=u).delete()
         Enlace.objects.filter(usuario=u).delete()
+        Archivo.objects.filter(usuario=u).delete()
         Cosa.objects.filter(usuario=u).delete()
         ReglaConcepto.objects.filter(usuario=u).delete()
         Frase.objects.filter(usuario=u).delete()

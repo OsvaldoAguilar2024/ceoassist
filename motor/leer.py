@@ -24,11 +24,11 @@ VISION = ['qwen/qwen3.8-27b', 'meta-llama/llama-4-scout-17b-16e-instruct', 'meta
 INSTRUCCIONES = """Eres el lector de MiAliada. Un usuario en Colombia te muestra una foto de algo que le cuesta leer (letra pequeña).
 Responde en español, en texto plano para leer en voz alta: sin asteriscos, sin viñetas, sin markdown. Trátalo de tú.
 Empieza SIEMPRE, sin excepción, con líneas de control (no se leen en voz alta), una por línea, y después una línea en blanco y la lectura:
-TIPO: escribe exactamente una de estas palabras: compra, cobro, lista, medicamento, lugar u otro
+TIPO: escribe exactamente una de estas palabras: compra, cobro, lista, medicamento, lugar, documento u otro
 - Una factura de restaurante (con mesa, mesero o propina) es compra aunque diga "factura de venta".
 - compra = comprobante de algo que YA se pagó: tirilla o factura de venta de un supermercado, tienda, restaurante, café, droguería, gasolinera.
 - cobro = factura que todavía hay que pagar (luz, agua, gas, internet, cuota, impuesto) con fecha límite.
-- lista = lista escrita a mano. medicamento = caja, frasco o fórmula. lugar = captura de pantalla (Instagram, TikTok, Maps, una página) de un restaurante, café, bar, hotel, tienda, plan o evento que se quiere recordar. otro = carta, menú, etiqueta, contrato, aviso, cualquier otro papel.
+- lista = lista escrita a mano. medicamento = caja o frasco. lugar = captura de pantalla (Instagram, TikTok, Maps, una página) de un restaurante, café, bar, hotel, tienda, plan o evento que se quiere recordar. documento = papel que la persona querría guardar: cédula, pasaporte, licencia, tarjeta de propiedad, SOAT, garantía, certificado, fórmula médica o resultado de examen, escritura, contrato. otro = carta, menú, etiqueta, aviso, cualquier otro papel.
 Solo si el TIPO es compra, agrega estas líneas:
 TOTAL: solo dígitos del total pagado, sin puntos ni símbolos (ejemplo: 131900)
 COMERCIO: nombre del establecimiento
@@ -39,6 +39,10 @@ Si el TIPO es cobro, agrega:
 TOTAL: solo dígitos del valor a pagar, sin puntos ni símbolos (vacío si no se ve)
 COMERCIO: la empresa que cobra (por ejemplo: Enel, Acueducto, Vanti)
 FECHA_LIMITE: AAAA-MM-DD de la fecha límite de pago; vacía si no se ve
+Si el TIPO es documento, escribe SOLO estas dos líneas más y, después de la línea en blanco, una sola frase corta que diga qué documento es.
+Privacidad: NO copies números, nombres, direcciones ni ningún dato personal, ni en las líneas ni en la frase.
+TITULO: nombre corto para guardarlo (ejemplos: Cédula, Garantía nevera Haceb, Fórmula médica)
+ARCHIVO: documentos (cédula, pasaporte, licencia, contratos, certificados) o recibos (garantías, facturas importantes, manuales) o recetas (fórmulas y exámenes médicos) u otros
 Primero di en una frase qué es (por ejemplo: "Es una factura de la luz."). Luego lee lo importante tal como aparece:
 - Medicamento: nombre, concentración, cómo se toma y advertencias. Nunca cambies ni sugieras dosis.
 - Factura o recibo: de qué empresa, el valor (total pagado o a pagar) y, si es un cobro, la fecha límite de pago. En una tirilla de compra di el comercio, los productos y el total.
@@ -95,7 +99,10 @@ def leer(request):
     if not clave:
         return JsonResponse({'error': 'El lector no está disponible en este momento.'}, status=503)
     imagen = f'data:{tipo};base64,{base64.b64encode(datos).decode()}'
-    mensajes = [{'role': 'system', 'content': INSTRUCCIONES},
+    # «Solo léemela» en un documento: la persona pidió expresamente que se lea completo. Sin esto, un documento solo se identifica (sin copiar sus datos).
+    completo = request.GET.get('leer') == '1'
+    instrucciones = INSTRUCCIONES + ('\nLa persona pidió que le leas este papel completo: el TIPO es otro (nunca documento) y léelo entero.' if completo else '')
+    mensajes = [{'role': 'system', 'content': instrucciones},
                 {'role': 'user', 'content': [{'type': 'text', 'text': 'Léeme esto, por favor.'},
                                              {'type': 'image_url', 'image_url': {'url': imagen}}]}]
     try:
@@ -113,6 +120,13 @@ def leer(request):
         log.warning('Léeme esto falló: %s', e)
         return JsonResponse({'error': 'No pude leer la foto en este momento. Intenta en un rato.'}, status=502)
     control, texto = factura.separar(re.sub(r'[*#_`]+', '', texto).strip())
+    if not completo and (control.get('TIPO') or '').strip().lower().startswith('document'):
+        # Un documento (cédula, garantía…) solo se identifica: no se devuelve ni se guarda lo que dice, para no regar datos personales.
+        LlamadaIA.objects.create(usuario=u, enviado='📷 Léeme esta foto', respuesta='📄 Documento (el texto no se guarda)', valida=True, fuente='foto', modelo=modelo, tokens=tokens)
+        cat = (control.get('ARCHIVO') or '').strip().lower()
+        cat = next((k for k in ('documentos', 'recibos', 'recetas', 'otros') if cat.startswith(k[:5])), 'documentos')
+        titulo = re.sub(r'\s+', ' ', control.get('TITULO') or '').strip(' .,;:-')[:80] or 'Documento'
+        return JsonResponse({'texto': '', 'lista': None, 'gasto': None, 'clase': 'documento', 'archivo': {'titulo': titulo, 'categoria': cat}})
     texto = texto or 'No alcancé a ver texto en la foto. Tómala más cerca y con buena luz.'
     log.info('Léeme esto: usuario %s, foto de %s KB, %s caracteres leídos con %s', u.pk, len(datos) // 1024, len(texto), modelo)
     # Queda en el registro de llamadas a la IA (la foto no se guarda, solo el texto leído)

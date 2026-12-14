@@ -383,6 +383,8 @@
       campo.value = '';
       mostrar(`<div class="p-5"><p class="mb-3">Tómale una foto a lo que quieres que te lea.</p><button type="button" class="boton" data-otra-foto>Tomar la foto</button></div>`);
       resultado.querySelector('[data-otra-foto]').onclick = abrirCamara;
+    const aa = resultado.querySelector('[data-a-archivo]');
+    if (aa) aa.onclick = () => { try { speechSynthesis.cancel(); } catch (_) {} const f = fotoActual; tarjetaArchivo(f, { encabezado: '<p class="text-xl font-extrabold">Guardar la foto en Mi archivo</p>', titulo: titulo === 'Esto dice' ? '' : titulo, categoria: 'documentos', extra: '<button type="button" class="boton-claro" style="min-height:3.75rem;font-size:1.1rem" data-volver-lectura>Volver</button>' }).querySelector('[data-volver-lectura]').onclick = () => pintarLectura(titulo, texto, lista, null); };
       decir('Tómale una foto a lo que quieres que te lea.');
       return;
     }
@@ -880,6 +882,7 @@
       ${gasto ? '<div class="p-4 mt-4 text-lg border rounded-2xl border-primary-700 bg-primary-50 dark:bg-gray-700" data-gasto-aviso></div>' : ''}
       <div class="flex flex-wrap gap-2 mt-4"><button type="button" class="boton" data-releer>Escuchar otra vez</button>
       ${lista ? `<button type="button" class="boton" data-guardar-lista>Agregar a mi lista de ${esc(lista.lista.nombre)}</button>` : ''}
+      ${fotoActual ? '<button type="button" class="boton-claro" data-a-archivo>Guardar la foto en Mi archivo</button>' : ''}
       <button type="button" class="boton-claro" data-callar>Detener</button><button type="button" class="boton-claro" data-otra-foto>Otra foto</button>
       <button type="button" class="boton-claro" data-cerrar-lectura>Cerrar</button></div></div>`);
     resultado.querySelectorAll('[data-cerrar-lectura]').forEach((b) => { b.onclick = () => { try { speechSynthesis.cancel(); } catch (_) {} resultado.classList.add('hidden'); resultado.innerHTML = ''; }; });
@@ -965,10 +968,55 @@
     caja.querySelector('[data-ya]').onclick = () => { if (total()) guardarFactura(g, caja); };
     caja.querySelector('[data-programar]').onclick = () => { if (total()) programarCobro(g, caja, () => preguntarDuda(g, caja)); };
   }
+  // ---------- Mi archivo: guardar la foto (achicada) con título y categoría que la persona confirma ----------
+  const CATS_ARCHIVO = [['documentos', 'Documentos'], ['recibos', 'Recibos y garantías'], ['recetas', 'Recetas médicas'], ['otros', 'Otros']];
+  let fotoActual = null;
+  async function guardarArchivo(foto, titulo, categoria, caja) {
+    caja.querySelectorAll('button').forEach((b) => { b.disabled = true; });
+    let j = {}, ok = false;
+    try {
+      const r = await fetch(P + '/api/archivo/guardar?titulo=' + encodeURIComponent(titulo) + '&categoria=' + encodeURIComponent(categoria), { method: 'POST', body: foto, credentials: 'same-origin', headers: { 'X-CSRFToken': csrf(), 'Content-Type': foto.type || 'image/jpeg' } });
+      j = await r.json().catch(() => ({})); ok = r.ok;
+    } catch (_) { j = { error: 'Se cortó la conexión. Intenta otra vez.' }; }
+    if (!ok) { caja.querySelectorAll('button').forEach((b) => { b.disabled = false; }); alerta(j.error || 'No pude guardar la foto.'); return; }
+    mostrar(`<div class="p-5"><p class="text-xl font-extrabold">Listo, guardé «${esc(j.titulo)}» en Mi archivo.</p><p class="mt-1 text-lg text-plata-600">${esc(j.categoria)}</p>
+      <div class="flex flex-col gap-3 mt-5"><a class="boton" style="min-height:3.75rem;font-size:1.15rem" href="${P}/archivo/">Ver Mi archivo</a><button type="button" class="boton-claro" style="min-height:3.75rem;font-size:1.1rem" data-cerrar>Cerrar</button></div></div>`);
+    resultado.querySelector('[data-cerrar]').onclick = () => { resultado.classList.add('hidden'); resultado.innerHTML = ''; };
+  }
+  // Tarjeta con título editable y categoría. «extra» agrega botones debajo (Es otra cosa, Solo léemela, Volver).
+  function tarjetaArchivo(foto, { encabezado, titulo, categoria, extra }) {
+    mostrar(`<div class="p-5">${encabezado}
+      <label class="block mt-4 mb-1 text-sm font-semibold">Título</label><input data-titulo maxlength="120" value="${esc(titulo)}" class="w-full p-3 text-lg border border-plata-300 rounded-xl dark:bg-gray-800">
+      <label class="block mt-3 mb-1 text-sm font-semibold">Dónde lo guardo</label><select data-cat class="w-full p-3 text-lg border border-plata-300 rounded-xl dark:bg-gray-800">${CATS_ARCHIVO.map(([v, t]) => `<option value="${v}"${v === categoria ? ' selected' : ''}>${t}</option>`).join('')}</select>
+      <div class="flex flex-col gap-3 mt-5"><button type="button" class="boton" style="min-height:3.75rem;font-size:1.15rem" data-guardar-arch>Sí, guardar en Mi archivo</button>${extra || ''}</div></div>`);
+    const caja = resultado;
+    caja.querySelector('[data-guardar-arch]').onclick = () => guardarArchivo(foto, caja.querySelector('[data-titulo]').value.trim() || 'Documento', caja.querySelector('[data-cat]').value, caja);
+    return caja;
+  }
   // Después de la foto: «Esto parece…» con tres botones grandes. Nada se guarda hasta que la persona toca el primero.
   function confirmarFoto(j, foto) {
     const texto = j.texto || 'No alcancé a ver texto en la foto.', g = j.gasto, clase = j.clase || 'otro';
     const leer = () => pintarLectura('Esto dice', texto, j.lista, null);
+    // «Solo léemela» en un documento: ahí sí se manda a leer completo (antes solo se identificó, sin copiar sus datos).
+    const leerCompleto = async () => {
+      mostrar('<div class="p-5 flex items-center gap-3 text-sm text-gray-500"><span class="onda text-primary-700"><span></span><span></span><span></span></span> Un momento, lo estoy leyendo…</div>');
+      try {
+        const r = await fetch(P + '/api/leer?leer=1', { method: 'POST', body: foto, credentials: 'same-origin', headers: { 'X-CSRFToken': csrf(), 'Content-Type': foto.type || 'image/jpeg' } });
+        const k = await r.json().catch(() => ({}));
+        pintarLectura(r.ok ? 'Esto dice' : 'No pude leerla', r.ok ? (k.texto || 'No alcancé a ver texto en la foto.') : (k.error || 'No pude leer la foto.'), r.ok ? k.lista : null, null);
+      } catch (_) { pintarLectura('No pude leerla', 'Se cortó la conexión. Intenta otra vez.'); }
+    };
+    if (clase === 'documento') {
+      const ar = j.archivo || { titulo: 'Documento', categoria: 'documentos' };
+      const c = tarjetaArchivo(foto, { encabezado: '<p class="text-xs font-semibold tracking-wide uppercase text-plata-600">Esto parece</p><p class="mt-1 text-2xl font-extrabold leading-tight">Un documento</p>', titulo: ar.titulo, categoria: ar.categoria,
+        extra: `<button type="button" class="boton-claro" style="min-height:3.75rem;font-size:1.1rem" data-otra>Es otra cosa ▾</button>
+          <div class="hidden flex-col gap-2" data-opciones><button type="button" class="boton-claro" data-op-lugar>Es un lugar para guardar</button></div>
+          <button type="button" class="boton-claro" style="min-height:3.75rem;font-size:1.1rem" data-solo>Solo léemela</button>` });
+      c.querySelector('[data-solo]').onclick = leerCompleto;
+      c.querySelector('[data-otra]').onclick = () => { const o = c.querySelector('[data-opciones]'); o.classList.toggle('hidden'); o.classList.toggle('flex'); };
+      c.querySelector('[data-op-lugar]').onclick = () => lugarDesdeFoto(foto);
+      return;
+    }
     const dinero = g && g.monto_texto ? ' de ' + g.monto_texto : '';
     const casos = {
       compra: ['una factura o compra' + dinero, g && g.titulo, 'Sí, guardar el gasto', () => pintarLectura('Esto dice', texto, j.lista, g)],
@@ -990,6 +1038,7 @@
         <div class="hidden flex-col gap-2" data-opciones>
           ${g && clase !== 'duda' ? '<button type="button" class="boton-claro" data-op-factura>Es una factura</button>' : ''}
           ${clase !== 'lugar' ? '<button type="button" class="boton-claro" data-op-lugar>Es un lugar para guardar</button>' : ''}
+          <button type="button" class="boton-claro" data-op-doc>Es un documento para guardar</button>
         </div>
         <button type="button" class="boton-claro" style="min-height:3.75rem;font-size:1.1rem" data-solo>Solo léemela</button>
       </div></div>`);
@@ -999,11 +1048,13 @@
     q('[data-otra]').onclick = () => { const o = q('[data-opciones]'); o.classList.toggle('hidden'); o.classList.toggle('flex'); };
     const f = q('[data-op-factura]'); if (f) f.onclick = () => pintarLectura('Esto dice', texto, j.lista, { ...g, tipo: 'duda' });
     const l = q('[data-op-lugar]'); if (l) l.onclick = () => lugarDesdeFoto(foto);
+    q('[data-op-doc]').onclick = () => tarjetaArchivo(foto, { encabezado: '<p class="text-xl font-extrabold">Guardar en Mi archivo</p>', titulo: '', categoria: 'documentos', extra: '<button type="button" class="boton-claro" style="min-height:3.75rem;font-size:1.1rem" data-volver>Volver</button>' }).querySelector('[data-volver]').onclick = () => confirmarFoto(j, foto);
   }
   async function leerFoto(archivo) {
     mostrar(`<div class="p-5 flex items-center gap-3 text-sm text-gray-500"><span class="onda text-primary-700"><span></span><span></span><span></span></span> Un momento, estoy mirando la foto…</div>`);
     let foto = archivo;
     try { foto = await achicarFoto(archivo); } catch (_) {}
+    fotoActual = foto;
     // Hasta 2 intentos: en iPhone a veces la conexión se corta justo al volver de la cámara ("Load failed")
     for (let intento = 1; intento <= 2; intento++) {
       const corte = new AbortController(), reloj = setTimeout(() => corte.abort(), 60000);
