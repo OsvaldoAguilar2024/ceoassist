@@ -400,6 +400,12 @@ def _cerrar(usuario, borradores, ahora):
     for b in borradores:
         if b.get('tipo') == 'pago':
             _finanzas(usuario, b)
+            # "Pagar el regalo de mamá por 150 mil del fondo de regalos": un gasto de un fondo sin día es de hoy; no se pregunta
+            if b.get('bolsillo') and not b.get('fecha') and not b.get('fecha_limite') and b.get('pregunta') == '¿Para qué día es el pago?':
+                b['fecha'] = ahora.date().isoformat()
+                b['pregunta'] = None
+                b['todo_el_dia'] = True
+                b.setdefault('dudas', []).append('No dijiste el día: puse hoy. Cámbialo si es otro.')
             from organizar.finanzas import gasto_repetido
             rep = gasto_repetido(usuario, b.get('monto'))
             if rep:

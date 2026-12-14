@@ -6,7 +6,7 @@ from .normalizar import normalizar, sin_tildes
 
 VERBO = r'(?:agrega|agregar|agregame|agregale|anade|anademe|anadir|anadele|pon|ponme|ponle|anota|anotame|anotale|apunta|apuntame|incluye|incluyeme|mete|suma|sumame|aniade)'
 AGREGAR = re.compile(r'^(?:(?:por favor|oye|hola|me|puedes|podrias)\s+)*' + VERBO + r'\s+(?P<items>.+?)\s+(?:a|en|dentro de|para)\s+(?:mi\s+|la\s+|el\s+|esta\s+)*(?:lista|listado)\b\s*(?P<resto>.*)$')
-CREAR = re.compile(r'^(?:(?:por favor|oye|hola|me|puedes|podrias)\s+)*(?:crea|crear|creame|haz|hazme|abre|abreme|arma|armame|nueva)\s+(?:una\s+|otra\s+)?(?:nueva\s+)?lista\s*(?P<resto>.*)$')
+CREAR = re.compile(r'^(?:(?:por favor|oye|hola|me|puedes|podrias)\s+)*(?:(?:crea|crear|creame|haz|hazme|abre|abreme|arma|armame|nueva)\s+(?:una\s+|otra\s+)?|(?:crea|crear|creame|arma|armame)\s+(?:la\s+|mi\s+))(?:nueva\s+)?lista\s*(?P<resto>.*)$')
 CONTENIDO = re.compile(r'^(?:(?:oye|dime|me dices|por favor)\s+)*(?:que|cuales|cuantos?)\s+(?:hay|tengo|falta|faltan|me falta|me faltan|productos?|cosas|son)\b.*\b(?:lista|listado)\b\s*(?P<resto>.*)$|'
                        r'^(?:muestrame|leeme|dime|ensename|abre)\s+(?:mi\s+|la\s+|el\s+)*(?:lista|listado)\b\s*(?P<resto2>.*)$')
 BOLSILLO_ESTADO = re.compile(r'\b(?:cuanto|como)\s+(?:llevo|he gastado|gaste|va|voy|me queda|queda|tengo disponible|me sobra|gastamos)\b|\b(?:gastado|disponible|presupuesto)\b')
