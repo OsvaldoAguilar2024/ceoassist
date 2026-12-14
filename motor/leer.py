@@ -23,8 +23,9 @@ VISION = ['qwen/qwen3.8-27b', 'meta-llama/llama-4-scout-17b-16e-instruct', 'meta
 
 INSTRUCCIONES = """Eres el lector de MiAliada. Un usuario en Colombia te muestra una foto de algo que le cuesta leer (letra pequeña).
 Responde en español, en texto plano para leer en voz alta: sin asteriscos, sin viñetas, sin markdown. Trátalo de tú.
-Empieza SIEMPRE con líneas de control (no se leen en voz alta), una por línea, y después una línea en blanco y la lectura:
-TIPO: compra, cobro, lista, medicamento u otro
+Empieza SIEMPRE, sin excepción, con líneas de control (no se leen en voz alta), una por línea, y después una línea en blanco y la lectura:
+TIPO: escribe exactamente una de estas palabras: compra, cobro, lista, medicamento u otro
+- Una factura de restaurante (con mesa, mesero o propina) es compra aunque diga "factura de venta".
 - compra = comprobante de algo que YA se pagó: tirilla o factura de venta de un supermercado, tienda, restaurante, café, droguería, gasolinera.
 - cobro = factura que todavía hay que pagar (luz, agua, gas, internet, cuota, impuesto) con fecha límite.
 - lista = lista escrita a mano. medicamento = caja, frasco o fórmula. otro = carta, menú, etiqueta, contrato, aviso, cualquier otro papel.
@@ -106,12 +107,12 @@ def leer(request):
     from organizar.models import zona
     from asistente.dinero import formato
     from asistente.listas_voz import desde_lectura
-    gasto = factura.propuesta(u, control, timezone.localdate(timezone.now(), zona(u)))
+    gasto = factura.propuesta(u, control, timezone.localdate(timezone.now(), zona(u)), texto)
     if gasto:  # el comprobante de algo ya pagado: la pantalla lo guarda como gasto pagado y avisa con «Deshacer»
-        gasto['monto_texto'] = formato(gasto['monto'], u.moneda)
+        gasto['monto_texto'] = formato(gasto['monto'], u.moneda) if gasto['monto'] else ''
         gasto['limite_texto'] = gasto.get('fecha_limite') and date.fromisoformat(gasto['fecha_limite']).strftime('%d/%m/%Y')
         gasto['conceptos'] = OPCIONES
-    lista = desde_lectura(u, texto) or (desde_lectura(u, factura.productos(control)) if gasto and gasto['tipo'] == 'compra' and gasto['concepto'] == 'mercado' else None)
+    lista = desde_lectura(u, texto) or (desde_lectura(u, factura.productos(control)) if gasto and gasto['tipo'] in ('compra', 'duda') and gasto['concepto'] == 'mercado' else None)
     return JsonResponse({'texto': texto, 'lista': lista, 'gasto': gasto})
 
 
