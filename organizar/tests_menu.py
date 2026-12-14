@@ -61,6 +61,26 @@ class MenuPorVoz(TestCase):
                   '¿qué tengo el lunes?', 'el lunes pasa la reunión al jueves']:
             self.assertNotEqual(voz(self.u, f)['accion'], 'menu', f)
 
+    def test_sabado_y_domingo(self):
+        self.assertEqual(self.casillas('El sábado en el almuerzo sancocho'), [('2026-12-14', 5, 'almuerzo', 'Sancocho')])
+        self.assertEqual(self.casillas('el domingo cena pizza')[0][1:], (6, 'comida', 'Pizza'))
+        self.assertEqual(self.casillas('el domingo de desayuno arepa con huevo')[0][1:], (6, 'desayuno', 'Arepa con huevo'))
+
+    def test_fin_de_semana_llena_sabado_y_domingo(self):
+        r = self.casillas('el fin de semana pizza')
+        self.assertEqual([(x[1], x[3]) for x in r], [(5, 'Pizza'), (6, 'Pizza')])
+
+    def test_en_fin_de_semana_la_semana_sigue_siendo_la_actual(self):
+        sab = datetime(2026, 12, 19, 9, 0)
+        self.assertEqual(self.casillas('El domingo pasta', sab)[0][:2], ('2026-12-14', 6))
+        self.assertEqual(self.casillas('El lunes pollo con arroz', sab)[0][:2], ('2026-12-21', 0))
+        self.assertEqual(self.casillas('El domingo pasta', datetime(2026, 12, 20, 9, 0))[0][:2], ('2026-12-14', 6))
+        self.assertEqual(self.casillas('El sábado pasta', datetime(2026, 12, 20, 9, 0))[0][:2], ('2026-12-21', 5))  # ya pasó: el próximo
+
+    def test_otras_cosas_del_sabado_no_son_menu(self):
+        for f in ['el sábado tengo cita', 'el domingo llamar a mamá', 'el sábado viaje a Cali']:
+            self.assertNotEqual(voz(self.u, f)['accion'], 'menu', f)
+
     def test_dice_lo_que_hay_si_cambia(self):
         srv.poner(self.u, LUNES_14, 4, 'almuerzo', 'Sopa')
         r = voz(self.u, 'el viernes pollo con arroz')
@@ -82,7 +102,7 @@ class MenuPantalla(TestCase):
         self.assertEqual(srv.casillas(self.otra, LUNES_21), {})
         h = self.c.get('/ceoassist/mercado/menu/?semana=2026-12-21')
         self.assertContains(h, 'Pollo con arroz')
-        self.assertContains(h, 'Semana del 21 al 25 de diciembre')
+        self.assertContains(h, 'Semana del 21 al 27 de diciembre')
         self.assertContains(h, 'Dijiste')
         self.assertContains(h, 'Generar lista de mercado desde el menú')
         self.assertContains(h, 'boton-volver')
@@ -96,8 +116,9 @@ class MenuPantalla(TestCase):
         self.c.post('/ceoassist/mercado/menu/casilla', {'semana': '2026-12-21', 'dia': 1, 'comida': 'desayuno', 'plato': ' '})
         self.assertFalse(MenuCasilla.objects.exists())
 
-    def test_semana_por_defecto_el_fin_de_semana_es_la_proxima(self):
-        self.assertEqual(srv.leer_semana(None, date(2026, 12, 19)), LUNES_21)
+    def test_semana_por_defecto_va_de_lunes_a_domingo(self):
+        self.assertEqual(srv.leer_semana(None, date(2026, 12, 19)), LUNES_14)
+        self.assertEqual(srv.leer_semana(None, date(2026, 12, 20)), LUNES_14)
         self.assertEqual(srv.leer_semana(None, date(2026, 12, 16)), LUNES_14)
 
     def test_generar_lista_sin_repetir(self):
@@ -112,6 +133,21 @@ class MenuPantalla(TestCase):
         self.assertEqual({i.semana for i in l.items.exclude(nombre='leche')}, {LUNES_21})  # semana que viene: queda con su lunes
         self.c.post('/ceoassist/mercado/menu/lista', {'semana': '2026-12-21'})
         self.assertEqual(l.items.count(), 4)
+
+    def test_pantalla_con_sabado_y_domingo_y_lista(self):
+        srv.poner(self.u, LUNES_21, 5, 'almuerzo', 'Sancocho')
+        srv.poner(self.u, LUNES_21, 6, 'comida', 'Pizza')
+        self.assertEqual(srv.poner(self.u, LUNES_21, 7, 'comida', 'Nada'), '')
+        h = self.c.get('/ceoassist/mercado/menu/?semana=2026-12-21&dia=6')
+        self.assertContains(h, 'Semana del 21 al 27 de diciembre')
+        self.assertContains(h, 'SÁB')
+        self.assertContains(h, 'Domingo 27')
+        self.assertContains(h, 'Sancocho')
+        self.assertContains(h, 'de 21 comidas')
+        l = Lista.objects.create(usuario=self.u, nombre='Mercado')
+        self.c.post('/ceoassist/mercado/menu/lista', {'semana': '2026-12-21'})
+        self.assertIn('Pizza', {i.nombre for i in l.items.all()})
+        self.assertIn('Cilantro', {i.nombre for i in l.items.all()})
 
     def test_generar_sin_menu_avisa(self):
         r = self.c.post('/ceoassist/mercado/menu/lista', {'semana': '2026-12-21'}, follow=True)
