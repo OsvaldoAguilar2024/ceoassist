@@ -14,10 +14,10 @@
         <li><a href="{% url 'contacto' c.id %}" class="block py-2"><span class="block text-sm font-semibold">{{ c.nombre }}{% if c.telefono %} · {{ c.telefono }}{% endif %}</span>{% if c.notas %}<span class="block text-xs text-gray-600 dark:text-gray-300">{{ c.notas|truncatechars:70 }}</span>{% endif %}</a></li>
       {% endfor %}</ul>
     </div>{% endif %}
-    <p class="mb-2 text-xs text-gray-500">No es otra agenda: aquí queda lo que solo tú sabes de cada persona. Se agregan solas cuando me hablas de alguien (“llamar a mi hermano el viernes”).</p>
+    <p class="mb-2 text-xs text-gray-500">No es otra agenda: aquí queda lo que solo tú sabes de cada persona. Se agregan solas cuando me hablas de alguien (“llamar a mi hermano el viernes a las 5 pm”).</p>
     {% if contactos %}<ul class="divide-y divide-plata-200 dark:divide-gray-700">{% for c in contactos %}
       <li><a href="{% url 'contacto' c.id %}" class="flex items-center gap-3 py-2.5"><span class="flex items-center justify-center w-9 h-9 text-xs font-bold rounded-full plata-degradado text-primary-900">{{ c.iniciales }}</span><span class="min-w-0"><span class="block text-sm font-semibold truncate">{{ c.nombre }}</span><span class="block text-xs text-gray-500">{{ c.relacion|capfirst }}{% if c.telefono %}{% if c.relacion %} · {% endif %}{{ c.telefono }}{% endif %}{% if c.cumpleanos %}{% if c.relacion %} · {% endif %}cumple el {{ c.cumpleanos|date:"j \d\e F" }}{% endif %}</span></span></a></li>
-    {% endfor %}</ul>{% elif not rapidos %}<p class="text-sm text-gray-500">Todavía no me has hablado de nadie. Prueba: “almuerzo con mi socia Laura el jueves”.</p>{% endif %}
+    {% endfor %}</ul>{% elif not rapidos %}<p class="text-sm text-gray-500">Todavía no me has hablado de nadie. Prueba: “almuerzo con mi socia Laura el jueves a las 12”.</p>{% endif %}
   </section>
   <section class="tarjeta">
     <h3 class="mb-2 text-lg font-bold">¿Dónde quedó…?</h3>

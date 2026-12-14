@@ -21,7 +21,7 @@ from .forms import ContactoForm, ContactoRapidoForm, CosaForm, EnlaceForm, Perfi
 from .models import Archivo, Bolsillo, Calendario, Contacto, Correccion, Cosa, Enlace, Frase, Lista, ReglaConcepto, Registro, Viaje, zona
 
 EJEMPLOS = ['Recuérdame pagar la tarjeta el 25 por 1 millón', 'Reunión con el equipo el próximo lunes a las 9 am',
-            'El cumpleaños de mi mamá es el 15 de febrero', '¿Qué tengo hoy?', 'Llamar a mi hermano el viernes',
+            'El cumpleaños de mi mamá es el 15 de febrero', '¿Qué tengo hoy?', 'Llamar a mi hermano el viernes a las 5 pm',
             'Pagar el arriendo el 5 de cada mes', '¿Qué pagos tengo pendientes?', 'Las escrituras están en la caja fuerte']
 
 

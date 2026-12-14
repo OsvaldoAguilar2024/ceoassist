@@ -8,3 +8,7 @@
 ## Botón de volver en pantallas secundarias (obligatorio)
 - Toda pantalla a la que se entra desde otra (detalle de una lista, viaje, fondo, foto de Mi archivo, persona…) lleva **al principio del contenido, antes del título**: `{% url 'nombre' as atras %}{% include "_volver.html" with href=atras texto="Mi archivo" %}`.
 - Nunca un link pequeño ("‹ …", "← …", texto subrayado). El estilo vive en `.boton-volver` (frontend/estilo.css): botón grande con flecha, crece con letra grande y sirve en modo oscuro. Si cambias el estilo, corre `npm run build` en `frontend/` y sube también `static/css/app.css`.
+
+## Textos de ejemplo (obligatorio)
+- Todo texto de ejemplo que la app le muestra a la persona (barra de cada pantalla `{% block ejemplos %}`, chips «Prueba diciendo», `EJEMPLOS` en `organizar/views.py`, frases de ayuda tipo «Dime “…”», pantallas vacías) **tiene que funcionar tal cual**: dictarlo o escribirlo produce la acción que promete, sin preguntas pendientes.
+- Todo ejemplo nuevo se registra en `asistente/tests/ejemplos_registrados.py` (texto, sección y la acción esperada). `test_ejemplos_registrados.py` falla si un ejemplo visible no está registrado o si lo registrado no hace lo prometido. Si falla, arregla primero el intérprete; cambia el ejemplo solo si es poco natural.

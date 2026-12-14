@@ -33,7 +33,7 @@
     <h3 class="mb-1 text-lg font-bold">Lo que tienes con {{ c.nombre }}</h3>
     {% if viene %}<ul class="divide-y divide-plata-200 dark:divide-gray-700">{% for x in viene %}{% include "_item.html" with mostrar_fecha=1 %}{% endfor %}</ul>{% endif %}
     {% if sin_fecha %}<ul class="mt-2 space-y-1">{% for r in sin_fecha %}<li><a href="{% url 'registro' r.id %}" class="text-sm hover:underline">☐ {{ r.titulo }}</a></li>{% endfor %}</ul>{% endif %}
-    {% if not viene and not sin_fecha %}<p class="py-3 text-sm text-gray-500">Nada pendiente. Dime, por ejemplo, “llamar a {{ c.nombre }} el viernes” y queda aquí.</p>{% endif %}
+    {% if not viene and not sin_fecha %}<p class="py-3 text-sm text-gray-500">Nada pendiente. Dime, por ejemplo, “llamar a {{ c.nombre }} el viernes a las 5 pm” y queda aquí.</p>{% endif %}
   </section>
 
   <section class="tarjeta">
