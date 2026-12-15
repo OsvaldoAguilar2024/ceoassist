@@ -215,3 +215,31 @@ class MiArchivo(TestCase):
         borrar_datos_de(self.u)
         self.assertEqual(Archivo.objects.count(), 0)
 
+
+
+class LeerLimitesGroq(TestCase):
+    """Cada límite de Groq (día, minuto, pedido grande) se explica distinto y la salida pedida cabe en el tope de 1000 tokens/min."""
+    def setUp(self):
+        self.u = Usuario.objects.create_user('g@x.co', 'x12345678zz')
+        self.c = Client(HTTP_HOST='localhost')
+        self.c.force_login(self.u)
+
+    def post(self, cuerpo):
+        import io
+        import urllib.error
+        err = urllib.error.HTTPError('u', 429, 'x', {}, io.BytesIO(cuerpo.encode()))
+        with override_settings(GROQ_API_KEY='x'), mock.patch('motor.leer._modelo', return_value='m'), \
+                mock.patch('motor.ia._pedir', side_effect=err) as pedir, mock.patch('motor.leer.time.sleep'):
+            r = self.c.post('/ceoassist/api/leer', data=b'\xff\xd8' + b'0' * 2000, content_type='image/jpeg')
+        return r.json()['error'], pedir
+
+    def test_mensajes(self):
+        self.assertIn('Mañana', self.post('Rate limit reached ... on tokens per day (TPD): Limit 200000')[0])
+        self.assertIn('por partes', self.post('Request too large ... on output tokens per minute (OTPM): Limit 1000, Requested 1200')[0])
+        msg, pedir = self.post('Rate limit ... on input tokens per minute (ITPM): Limit 7000. Please try again in 1.9s.')
+        self.assertIn('un minuto', msg)
+        self.assertEqual(pedir.call_count, 2)  # espera corta: se reintentó una vez
+
+    def test_salida_cabe_en_el_tope_gratis(self):
+        _, pedir = self.post('Rate limit ... per day (TPD)')
+        self.assertLessEqual(json.loads(pedir.call_args[0][2])['max_tokens'], 900)

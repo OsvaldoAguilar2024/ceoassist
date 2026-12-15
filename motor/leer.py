@@ -4,6 +4,7 @@ import base64
 import json
 import logging
 import re
+import time
 import urllib.error
 from datetime import date
 
@@ -69,6 +70,29 @@ def _modelo(clave):
     return otro
 
 
+def _cuerpo_429(e):
+    """Texto del error de Groq (se lee una sola vez) para saber CUÁL límite se activó."""
+    try:
+        return e.read()[:600].decode('utf-8', 'replace')
+    except Exception:
+        return ''
+
+
+def _mensaje_429(cuerpo):
+    """Groq tiene límites distintos: por día, por minuto, o pedido demasiado grande. Cada uno pide algo distinto a la persona."""
+    c = cuerpo.lower()
+    if 'per day' in c or '(tpd)' in c or '(rpd)' in c:
+        return 'Hoy ya leí muchas fotos. Mañana te leo más.'
+    if 'request too large' in c:
+        return 'Esta foto es muy larga para leerla de una vez. Tómala por partes, un pedazo a la vez.'
+    return 'Estoy leyendo muchas cosas a la vez. Espera un minuto y vuelve a tomar la foto.'
+
+
+def _espera(cuerpo):
+    m = re.search(r'try again in (\d+(?:\.\d+)?)s', cuerpo)
+    return float(m.group(1)) if m else None
+
+
 def _clase(control, gasto, lista):
     """Qué parece la foto, para que la pantalla pida confirmación: compra | cobro | duda | lista | medicamento | lugar | otro."""
     if gasto:
@@ -109,7 +133,8 @@ def leer(request):
     try:
         for intento in range(2):
             modelo = _modelo(clave)
-            pide = {'model': modelo, 'messages': mensajes, 'temperature': 0, 'max_tokens': 1200}
+            # Groq gratis: máximo 1000 tokens de salida por minuto. Pedir 1200 hacía que se rechazara TODA foto (error 429 «Request too large»).
+            pide = {'model': modelo, 'messages': mensajes, 'temperature': 0, 'max_tokens': 900}
             if 'qwen3' in modelo:
                 pide['reasoning_effort'] = 'none'  # que lea, sin "pensar" antes
             try:
@@ -120,13 +145,23 @@ def leer(request):
                     log.warning('Modelo de visión %s no disponible (%s); se vuelve a buscar uno en /models', modelo, e.code)
                     cache.delete('groq-modelos-vision')
                     continue
+                if e.code == 429 and not intento:  # límite por minuto: si la espera es corta, se reintenta una vez
+                    cuerpo = _cuerpo_429(e)
+                    espera = _espera(cuerpo)
+                    if espera is not None and espera <= 6 and 'per day' not in cuerpo.lower() and 'request too large' not in cuerpo.lower():
+                        log.warning('Groq 429 por minuto; se reintenta en %ss: %s', espera, cuerpo[:200])
+                        time.sleep(espera + 0.5)
+                        continue
+                    e.cuerpo = cuerpo
                 raise
         tokens = int((j.get('usage') or {}).get('total_tokens') or 0)
         texto = re.sub(r'<think>.*?</think>', '', j['choices'][0]['message']['content'] or '', flags=re.S).strip()
     except urllib.error.HTTPError as e:
-        _log_error(e)
         if e.code == 429:
-            return JsonResponse({'error': 'Hoy ya leí muchas fotos. Mañana te leo más.'}, status=429)
+            cuerpo = getattr(e, 'cuerpo', None) or _cuerpo_429(e)
+            log.warning('Groq respondió 429 (foto): %s', cuerpo[:300])
+            return JsonResponse({'error': _mensaje_429(cuerpo)}, status=429)
+        _log_error(e)
         return JsonResponse({'error': 'No pude leer la foto en este momento. Intenta en un rato.'}, status=502)
     except Exception as e:
         log.warning('Léeme esto falló: %s', e)
