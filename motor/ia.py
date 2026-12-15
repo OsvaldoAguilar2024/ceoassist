@@ -14,11 +14,12 @@ log = logging.getLogger('ceo.ia')
 URL = 'https://api.groq.com/openai/v1/chat/completions'
 
 
-# Según console.groq.com/docs/deprecations (10 dic 2026) ya salieron llama-4-maverick, llama-4-scout, qwen3-32b, llama-3.3-70b y llama-3.1-8b:
-# hoy solo quedan gpt-oss-120b y gpt-oss-20b en producción; qwen3.8-27b está en vista previa. Los retirados se ignoran si no están en /models.
+# Según console.groq.com/docs/deprecations (15 dic 2026) ya salieron llama-4-maverick (9 mar), kimi-k2 (15 abr), qwen3-32b y llama-4-scout (17 jul),
+# llama-3.1-8b y llama-3.3-70b (16 ago) y qwen3.6-27b (14 sep). Hoy solo quedan gpt-oss-120b y gpt-oss-20b en producción; qwen3.8-27b está
+# en vista previa (sin fecha de retiro, pero puede salir con poco aviso). Los retirados se ignoran si no están en /models.
 PREFERIDOS = ['openai/gpt-oss-120b', 'openai/gpt-oss-20b', 'qwen/qwen3.8-27b']
 RESPALDO = ['openai/gpt-oss-20b', 'qwen/qwen3.8-27b']  # si al principal se le acaba el cupo gratis del día (cada modelo tiene el suyo)
-TOPE_TOKENS_DIA = 200_000  # plan gratis de Groq, por modelo
+TOPE_TOKENS_DIA = 200_000  # plan gratis de Groq, por modelo (console.groq.com/docs/rate-limits: 200K tokens/día, 100 pedidos/día, 8K tokens/min)
 _modelo = None
 uso = threading.local()  # lo que gastó la última consulta (tokens y modelo), para guardarlo con la pregunta
 
@@ -37,7 +38,7 @@ def _escoger_modelo(clave):
     for m in PREFERIDOS:
         if m in ids:
             return m
-    utiles = [i for i in ids if not re.search(r'whisper|guard|tts|playai|orpheus|prompt|distil|compound|vision', i)]
+    utiles = [i for i in ids if not re.search(r'whisper|guard|tts|playai|orpheus|prompt|distil|compound|vision|safeguard|muse|minimax', i)]
     if not utiles:
         raise RuntimeError('sin_modelos')
     return utiles[0]

@@ -18,8 +18,9 @@ from . import factura
 
 log = logging.getLogger(__name__)
 MAX_BYTES = 4 * 1024 * 1024
-# Los que leen imágenes en Groq. Scout y Maverick ya fueron retirados (deprecations, 10 dic 2026); quedan solo por si Groq los repone.
-VISION = ['qwen/qwen3.8-27b', 'meta-llama/llama-4-scout-17b-16e-instruct', 'meta-llama/llama-4-maverick-17b-128e-instruct']
+# Los que leen imágenes en Groq. Scout (retirado 17 jul 2026) y Maverick (9 mar 2026) ya no existen (console.groq.com/docs/deprecations);
+# hoy solo queda qwen3.8-27b, en vista previa (puede salir con poco aviso). Si desaparece, _modelo() busca otro con visión en /models.
+VISION = ['qwen/qwen3.8-27b']
 
 INSTRUCCIONES = """Eres el lector de MiAliada. Un usuario en Colombia te muestra una foto de algo que le cuesta leer (letra pequeña).
 Responde en español, en texto plano para leer en voz alta: sin asteriscos, sin viñetas, sin markdown. Trátalo de tú.
@@ -106,15 +107,26 @@ def leer(request):
                 {'role': 'user', 'content': [{'type': 'text', 'text': 'Léeme esto, por favor.'},
                                              {'type': 'image_url', 'image_url': {'url': imagen}}]}]
     try:
-        modelo = _modelo(clave)
-        pide = {'model': modelo, 'messages': mensajes, 'temperature': 0, 'max_tokens': 1200}
-        if 'qwen3' in modelo:
-            pide['reasoning_effort'] = 'none'  # que lea, sin "pensar" antes
-        j = _pedir(URL, clave, json.dumps(pide).encode())
+        for intento in range(2):
+            modelo = _modelo(clave)
+            pide = {'model': modelo, 'messages': mensajes, 'temperature': 0, 'max_tokens': 1200}
+            if 'qwen3' in modelo:
+                pide['reasoning_effort'] = 'none'  # que lea, sin "pensar" antes
+            try:
+                j = _pedir(URL, clave, json.dumps(pide).encode())
+                break
+            except urllib.error.HTTPError as e:
+                if e.code in (400, 404) and not intento:  # modelo retirado o no disponible: se olvida la lista guardada y se busca otro
+                    log.warning('Modelo de visión %s no disponible (%s); se vuelve a buscar uno en /models', modelo, e.code)
+                    cache.delete('groq-modelos-vision')
+                    continue
+                raise
         tokens = int((j.get('usage') or {}).get('total_tokens') or 0)
         texto = re.sub(r'<think>.*?</think>', '', j['choices'][0]['message']['content'] or '', flags=re.S).strip()
     except urllib.error.HTTPError as e:
         _log_error(e)
+        if e.code == 429:
+            return JsonResponse({'error': 'Hoy ya leí muchas fotos. Mañana te leo más.'}, status=429)
         return JsonResponse({'error': 'No pude leer la foto en este momento. Intenta en un rato.'}, status=502)
     except Exception as e:
         log.warning('Léeme esto falló: %s', e)
