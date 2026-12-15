@@ -434,6 +434,8 @@ def escuchar(request):
         return JsonResponse({'error': 'La voz por internet aún no está activada.'}, status=503)
     except urllib.error.HTTPError as e:
         log.warning('Groq %s: %s', e.code, e.read()[:300])
+        if e.code == 429:  # plan gratis: whisper-large-v3-turbo permite 7.200 s de audio al día entre todas las personas
+            return JsonResponse({'error': 'La voz por internet llegó a su límite de hoy. Puedes seguir escribiendo.'}, status=429)
         return JsonResponse({'error': 'No pude entender en este momento. Intenta de nuevo.'}, status=502)
     except Exception as e:
         log.warning('Groq: %s', e)
