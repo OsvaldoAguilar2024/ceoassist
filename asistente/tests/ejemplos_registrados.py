@@ -67,10 +67,13 @@ REGISTRO = [
     # ---- Mis finanzas: fondos ----
     E('Fondos · barra', 'Pagar la cena de Navidad por 300 mil del fondo de cenas', tipo='pago', titulo='cena de navidad', monto=300000, bolsillo='Cenas', fecha='2026-12-14'),
     E('Fondos · barra', 'Pagar el regalo de mamá por 150 mil del fondo de regalos', tipo='pago', titulo='regalo de mamá', monto=150000, bolsillo='Regalos', fecha='2026-12-14'),
+    E('Fondos · barra', 'Crea un fondo llamado Mascotas con 500 mil', accion='fondo', nombre='Mascotas', presupuesto='500000'),
     # ---- Mis finanzas: listas ----
     E('Listas · barra', 'Agrega leche a la lista del mercado', accion='lista', lista='Mercado', items=['leche']),
     E('Listas · barra', 'Agrega arroz y huevos a la lista del mercado', accion='lista', lista='Mercado', items=['arroz', 'huevos']),
     E('Listas · barra', 'Crea la lista Regalos de Navidad', accion='lista', usuario='limpio', lista='Regalos de Navidad', items=[]),
+    E('Listas · ayuda', 'crea una lista de regalos de Navidad', accion='lista', usuario='limpio', lista='Regalos de Navidad', items=[]),
+    E('Fondos · ayuda', 'crea un fondo llamado regalos con 1 millón', accion='fondo', usuario='limpio', nombre='Regalos', presupuesto='1000000'),
     E('Lista (una) · barra', 'Agrega pan y huevos', accion='lista', pista='lista:{regalos_l}', lista='Regalos de Navidad', items=['pan', 'huevos']),
     E('Lista (una) · barra', 'Agrega leche', accion='lista', pista='lista:{regalos_l}', lista='Regalos de Navidad', items=['leche']),
     E('Lista (una) · ayuda', 'agrega mamá y Roxana a la lista regalos de navidad', accion='lista', lista='Regalos de Navidad', items=['mamá', 'roxana']),

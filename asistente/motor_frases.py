@@ -481,6 +481,10 @@ def entender(usuario, frase, ahora=None, pista=''):
     if rapido:
         return {'accion': 'crear', 'borradores': [rapido]}
     # Listas de compras y fondos ("agrega leche a la lista del mercado", "¿cómo voy en el fondo de regalos?")
+    from .fondos_voz import detectar as detectar_fondo
+    fondo = detectar_fondo(usuario, frase)
+    if fondo:
+        return fondo
     from .listas_voz import detectar as detectar_lista
     lista = detectar_lista(usuario, frase)
     if lista:

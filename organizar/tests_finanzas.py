@@ -175,7 +175,7 @@ class Bolsillos(Base):
         self.assertContains(self.c.get(f'/ceoassist/finanzas/fondos/{self.b.pk}'), 'Regalo de Laura')
 
     def test_crear_y_no_ver_ajenos(self):
-        self.c.post('/ceoassist/finanzas/fondos/', {'nombre': 'Cenas', 'presupuesto': '500000'})
+        self.c.post('/ceoassist/finanzas/fondos/nuevo', {'nombre': 'Cenas', 'presupuesto': '500000'})
         self.assertTrue(Bolsillo.objects.filter(usuario=self.u, nombre='Cenas').exists())
         otro = Usuario.objects.create_user('o@x.co', 'x12345678zz')
         ajeno = Bolsillo.objects.create(usuario=otro, nombre='Secreto', presupuesto=1)
@@ -216,7 +216,7 @@ class Listas(Base):
 
     def test_pantallas_marcar_con_bolsillo(self):
         b = Bolsillo.objects.create(usuario=self.u, nombre='Navidad', presupuesto=100000)
-        r = self.c.post('/ceoassist/finanzas/listas/', {'nombre': 'Regalos de Navidad', 'bolsillo': b.pk})
+        r = self.c.post('/ceoassist/finanzas/listas/nueva', {'nombre': 'Regalos de Navidad', 'bolsillo': b.pk})
         l = Lista.objects.get()
         self.assertEqual(r.status_code, 302)
         self.c.post(f'/ceoassist/finanzas/listas/{l.pk}', {'nombre': 'Bufanda', 'cantidad': '1'})

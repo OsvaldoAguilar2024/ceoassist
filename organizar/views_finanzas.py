@@ -81,6 +81,15 @@ def _tarjeta_bolsillo(b):
 @login_required
 def bolsillos(request):
     u = request.user
+    todos = list(u.bolsillos.all())
+    return render(request, 'app/bolsillos.html', _ctx(request, 'bolsillos', activos=[_tarjeta_bolsillo(b) for b in todos if not b.archivado],
+                                                      archivados=[_tarjeta_bolsillo(b) for b in todos if b.archivado]))
+
+
+@login_required
+def bolsillo_nuevo(request):
+    """Pantalla para crear un fondo (nombre y presupuesto), a la que llevan el botón «Nuevo fondo» y el «+»."""
+    u = request.user
     form = BolsilloForm(request.POST or None, usuario=u)
     if request.method == 'POST' and form.is_valid():
         b = form.save(commit=False)
@@ -88,9 +97,7 @@ def bolsillos(request):
         b.save()
         messages.success(request, f'Creé el fondo «{b.nombre}».')
         return redirect('bolsillo', b.pk)
-    todos = list(u.bolsillos.all())
-    return render(request, 'app/bolsillos.html', _ctx(request, 'bolsillos', activos=[_tarjeta_bolsillo(b) for b in todos if not b.archivado],
-                                                      archivados=[_tarjeta_bolsillo(b) for b in todos if b.archivado], form=form))
+    return render(request, 'app/bolsillo_nuevo.html', _ctx(request, 'bolsillos', form=form))
 
 
 @login_required
@@ -159,12 +166,6 @@ def bolsillo_accion(request, pk):
 @login_required
 def listas(request):
     u = request.user
-    form = ListaForm(request.POST or None, usuario=u)
-    if request.method == 'POST' and form.is_valid():
-        l = form.save(commit=False)
-        l.usuario = u
-        l.save()
-        return redirect('lista', l.pk)
     ls = []
     for l in u.listas.select_related('bolsillo').prefetch_related('items'):
         items = list(l.items.all())
@@ -175,7 +176,21 @@ def listas(request):
     ls.sort(key=lambda x: not x['mercado'])  # Mercado, la primera
     if not any(x['mercado'] for x in ls):
         ls.insert(0, {'l': Lista(nombre='Mercado'), 'n': 0, 'hechos': 0, 'mercado': True})
-    return render(request, 'app/listas.html', _ctx(request, 'listas', listas=ls, form=form))
+    return render(request, 'app/listas.html', _ctx(request, 'listas', listas=ls))
+
+
+@login_required
+def lista_nueva(request):
+    """Pantalla para crear una lista (nombre y fondo opcional), a la que llevan el botón «Nueva lista» y el «+»."""
+    u = request.user
+    form = ListaForm(request.POST or None, usuario=u)
+    if request.method == 'POST' and form.is_valid():
+        l = form.save(commit=False)
+        l.usuario = u
+        l.save()
+        messages.success(request, f'Creé la lista «{l.nombre}».')
+        return redirect('lista', l.pk)
+    return render(request, 'app/lista_nueva.html', _ctx(request, 'listas', form=form))
 
 
 @login_required

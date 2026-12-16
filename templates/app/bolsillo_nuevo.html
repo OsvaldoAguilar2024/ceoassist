@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block titulo %}Nuevo fondo{% endblock %}
+{% block ejemplos %}{% endblock %}
+{% block fab %}{% endblock %}
+{% block contenido %}
+{% url 'bolsillos' as atras %}{% include "_volver.html" with href=atras texto="Mis fondos" %}
+<h1 class="mb-2 text-2xl font-extrabold text-primary-900 dark:text-white">Nuevo fondo</h1>
+<p class="mb-4 text-base text-gray-600 dark:text-gray-300">Un fondo es plata que separas para algo, por ejemplo regalos o cenas. Te aviso cuánto llevas gastado, al 80 % y al 100 %.</p>
+<form method="post" class="space-y-4 tarjeta">{% csrf_token %}
+  {% for f in form %}<div><label for="{{ f.id_for_label }}" class="block mb-1.5 text-base font-medium">{{ f.label }} {% if f.name == 'presupuesto' %}({{ moneda }}){% endif %}</label>{{ f }}{% for e in f.errors %}<p class="mt-1 text-sm text-red-600">{{ e }}</p>{% endfor %}</div>{% endfor %}
+  <button class="boton boton-agregar boton-ancho">{% include "_icono.html" with i="mas" c="w-4 h-4" %}<span>Crear fondo</span></button>
+</form>
+{% endblock %}

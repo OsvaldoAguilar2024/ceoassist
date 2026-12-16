@@ -148,6 +148,14 @@
   async function deshacerHecho(d) { await post('/api/hecho', Object.assign({ deshacer: true }, d)); location.reload(); }
   (function avisoPendiente() {
     if ($('fab')) document.body.classList.add('con-fab');
+    // «+» de Mis finanzas: abre/cierra el menú (Nuevo pago, Nuevo fondo, Nueva lista)
+    const fabMenu = $('fabMenu'), fabBtn = $('fab');
+    if (fabMenu && fabBtn && fabBtn.tagName === 'BUTTON') {
+      const alternar = (abrir) => { fabMenu.hidden = !abrir; fabBtn.setAttribute('aria-expanded', abrir ? 'true' : 'false'); fabBtn.classList.toggle('fab-abierto', abrir); };
+      fabBtn.addEventListener('click', (e) => { e.stopPropagation(); alternar(fabMenu.hidden); });
+      document.addEventListener('click', (e) => { if (!fabMenu.hidden && !fabMenu.contains(e.target)) alternar(false); });
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') alternar(false); });
+    }
     let a = null;
     try { a = JSON.parse(sessionStorage.getItem('aviso') || 'null'); sessionStorage.removeItem('aviso'); } catch (_) {}
     if (a && Date.now() - a.t < 20000) ceoAviso(a.texto, a.deshacer ? { deshacer: () => deshacerHecho(a.deshacer) } : {});
@@ -396,6 +404,7 @@
       else if (r.accion === 'editar') pintarCambio(r);
       else if (r.accion === 'lista') pintarLista(r);
       else if (r.accion === 'viaje') pintarViaje(r);
+      else if (r.accion === 'fondo') pintarFondo(r);
       else if (r.accion === 'menu') pintarMenu(r, texto);
       else if (r.ruido) pintarRuido(r);
       else pintarRespuesta(r);
@@ -618,14 +627,14 @@
     const ul = resultado.querySelector('[data-items-lista]');
     ul.addEventListener('click', (e) => {
       const q = e.target.closest('[data-quitar-item]'); if (!q) return;
-      r.items.splice(+q.dataset.quitarItem, 1); ul.innerHTML = dibujar();
+      r.items.splice(+q.dataset.quitarItem, 1); r.items_quitados = true; ul.innerHTML = dibujar();
     });
     r.nuevo = r.nuevo || r.lista.nombre;
     const sel = resultado.querySelector('[data-lista-elegida]');
     resultado.querySelector('[data-lista-no]').onclick = () => { if (r.volver) { r.volver(); return; } resultado.classList.add('hidden'); campo.value = ''; };
     const si = resultado.querySelector('[data-lista-si]');
     si.onclick = async () => {
-      if (!r.items.length) { alerta('Quitaste todos los productos.'); return; }
+      if (!r.items.length && (r.items_quitados || r.lista.id)) { alerta('Quitaste todos los productos.'); return; }
       si.disabled = true;
       try {
         const idElegida = sel ? (sel.value ? +sel.value : null) : r.lista.id;
@@ -655,6 +664,32 @@
       si.disabled = true;
       try {
         const j = await post('/api/viaje', { ...r.viaje, sugeridas: resultado.querySelector('[data-viaje-lista]').value, frase_id: r.frase_id });
+        mostrar(`<div class="p-5 flex items-center gap-3"><span class="flex items-center justify-center w-8 h-8 rounded-full bg-primary-600 text-white"><svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><path d="M5 13l4 4L19 7"/></svg></span><p class="font-medium">${esc(j.respuesta)}</p></div>`);
+        campo.value = '';
+        await Promise.all([decir(j.respuesta), new Promise((ok) => setTimeout(ok, 1200))]);
+        location.href = j.url;
+      } catch (err) { si.disabled = false; alerta(err.message); }
+    };
+  }
+
+  // Fondo por voz ("crea un fondo llamado regalos con 1 millón"): se confirma antes de crear; si falta el presupuesto, se pide aquí
+  function pintarFondo(r) {
+    decir(r.respuesta);
+    mostrar(`<div class="p-5">
+      <div class="mb-2"><span class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold tracking-wide uppercase rounded-full bg-primary-100 text-primary-800">Para tus fondos</span></div>
+      <div class="flex items-center gap-3 mb-3"><img src="${P}/static/marca/simbolo.png" class="w-8 h-8 rounded-lg" alt=""><h3 class="text-lg font-bold">Entendí: ${esc(r.respuesta)}</h3></div>
+      ${escuche()}
+      <label class="block mt-3 text-sm font-medium">Presupuesto del fondo
+        <input type="text" inputmode="decimal" class="w-full mt-1 p-3 text-base border border-plata-200 rounded-xl dark:bg-gray-800 dark:border-gray-700" data-fondo-monto placeholder="Por ejemplo 1.000.000" value="${esc(r.fondo.presupuesto || '')}"></label>
+      <div class="${BOTONES}"><button type="button" class="boton" data-fondo-si>Sí, créalo</button><button type="button" class="boton-claro" data-fondo-no>No</button></div></div>`);
+    cablearEscuche();
+    resultado.querySelector('[data-fondo-no]').onclick = () => { resultado.classList.add('hidden'); campo.value = ''; };
+    const si = resultado.querySelector('[data-fondo-si]'), monto = resultado.querySelector('[data-fondo-monto]');
+    si.onclick = async () => {
+      if (!monto.value.trim()) { alerta('Escribe el presupuesto del fondo.'); monto.focus(); return; }
+      si.disabled = true;
+      try {
+        const j = await post('/api/fondo', { nombre: r.fondo.nombre, presupuesto: monto.value, frase_id: r.frase_id });
         mostrar(`<div class="p-5 flex items-center gap-3"><span class="flex items-center justify-center w-8 h-8 rounded-full bg-primary-600 text-white"><svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><path d="M5 13l4 4L19 7"/></svg></span><p class="font-medium">${esc(j.respuesta)}</p></div>`);
         campo.value = '';
         await Promise.all([decir(j.respuesta), new Promise((ok) => setTimeout(ok, 1200))]);
