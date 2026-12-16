@@ -159,11 +159,22 @@ class Franjas(Pantalla):
         self.assertEqual([x['nombre'] for x in j['cierre']['compro']], ['Pollo', 'Arroz', 'Lentejas'])
         self.assertEqual(j['cierre']['de_mas'], ['Galletas', 'Papel Scott'])
 
-    def test_juntar_incompleta_no_guarda_y_da_guia(self):
-        r = self.juntar(control={'ITEMS': '41', 'TOTAL': '332757'}, productos=['Pollo', 'Arroz', 'Lentejas', 'Papa'] * 3)
+    def test_juntar_incompleta_ofrece_lo_leido_con_aviso(self):
+        r = self.juntar(control={'COMERCIO': 'Almacén', 'ITEMS': '41', 'TOTAL': '332757'}, productos=['Pollo', 'Arroz', 'Lentejas', 'Papa'] * 3)
+        self.assertEqual(r.status_code, 200)
+        j = r.json()
+        self.assertEqual(j['parcial'], {'leidos': 4, 'esperados': 41})
+        self.assertEqual(j['clase'], 'cierre')
+
+    def test_juntar_casi_nada_si_da_guia(self):
+        r = self.juntar(control={'ITEMS': '41'}, productos=['Pollo', 'Arroz'])
         self.assertEqual(r.status_code, 422)
         self.assertIn('de los 41', r.json()['error'])
         self.assertIn('Estírala', r.json()['error'])
+
+    def test_juntar_completa_no_trae_aviso(self):
+        r = self.juntar(control={'ITEMS': '5', 'TOTAL': '1000'}, productos=['Pollo', 'Arroz', 'Lentejas', 'Papa', 'Sal'])
+        self.assertIsNone(r.json()['parcial'])
 
     def test_juntar_inventada_se_descarta(self):
         r = self.juntar(control={'ITEMS': '42'}, productos=[f'Cosa{i}' for i in range(200)])

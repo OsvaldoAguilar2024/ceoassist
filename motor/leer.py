@@ -224,12 +224,18 @@ def juntar(request):
     control['PRODUCTOS'] = ', '.join(crudos)
     productos, sospechosa = factura.lista_productos(control)
     ok, esperados = factura.validar_items(control, productos)
-    if sospechosa or not ok or len(productos) < 2:
+    if sospechosa or len(productos) < 3:
         log.warning('Tirilla en franjas descartada (usuario %s): %s productos, esperados %s, sospechosa=%s', u.pk, len(productos), esperados, sospechosa)
         falto = f'Solo alcancé a leer {len(productos)} de los {esperados} ítems de la tirilla. ' if esperados and len(productos) < esperados else ''
         return JsonResponse({'error': falto + GUIA_TIRILLA, 'larga': True}, status=422)
+    if not ok and esperados and len(productos) > esperados * 1.3 + 2:  # se pasó de lo que dice la tirilla: inventó
+        log.warning('Tirilla en franjas con demasiados ítems (usuario %s): %s, esperados %s', u.pk, len(productos), esperados)
+        return JsonResponse({'error': GUIA_TIRILLA, 'larga': True}, status=422)
     texto = 'Es una tirilla de ' + (control['COMERCIO'] or 'compra') + '. Productos: ' + ', '.join(productos) + '.'
-    return JsonResponse(_armar(u, control, productos, texto))
+    r = _armar(u, control, productos, texto)
+    # Lectura incompleta: no se descarta; se ofrece lo leído con el aviso «leí N de 41» y la opción de agregar otra foto.
+    r['parcial'] = {'leidos': len(productos), 'esperados': esperados} if esperados and len(productos) < esperados * 0.9 else None
+    return JsonResponse(r)
 
 
 def _armar(u, control, productos, texto):
