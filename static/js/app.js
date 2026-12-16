@@ -1072,13 +1072,13 @@
         <div class="flex flex-col gap-3 mt-5"><button type="button" class="boton" style="min-height:3.75rem;font-size:1.15rem" data-confirmar>Confirmar</button>
         <button type="button" class="boton-claro" style="min-height:3.75rem;font-size:1.1rem" data-proxima>Guardar para la próxima semana</button>
         <button type="button" class="boton-claro" style="min-height:3.75rem;font-size:1.1rem" data-otra-parte>Mi tirilla tiene otra foto</button>
-        <button type="button" class="boton-claro" style="min-height:3.75rem;font-size:1.1rem" data-solo-leer>Solo léemela</button></div></div>`);
+        <button type="button" class="boton-claro" style="min-height:3.75rem;font-size:1.1rem" data-descartar>Descartar</button></div></div>`);
       const q = (x) => resultado.querySelectorAll(x);
       q('[data-a-no]').forEach((b) => { b.onclick = () => { e.no.push(e.compro.splice(+b.dataset.aNo, 1)[0]); pintar(); }; });
       q('[data-a-si]').forEach((b) => { b.onclick = () => { e.compro.push(e.no.splice(+b.dataset.aSi, 1)[0]); pintar(); }; });
       q('[data-quitar]').forEach((b) => { b.onclick = () => { e.mas.splice(+b.dataset.quitar, 1); pintar(); }; });
       const gb = resultado.querySelector('[data-gasto]'); if (gb) gb.onclick = () => { conGasto = !conGasto; pintar(); };
-      resultado.querySelector('[data-solo-leer]').onclick = () => pintarLectura('Esto dice', j.texto, j.lista, null);
+      resultado.querySelector('[data-descartar]').onclick = () => { resultado.classList.add('hidden'); resultado.innerHTML = ''; };  // descarta la lectura: no se guarda nada
       resultado.querySelector('[data-otra-parte]').onclick = () => { parteDe = { j, foto }; abrirCamara(); };
       resultado.querySelector('[data-confirmar]').onclick = () => cerrar(false);
       resultado.querySelector('[data-proxima]').onclick = () => cerrar(true);
