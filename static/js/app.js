@@ -1071,13 +1071,15 @@
         ${g && g.monto ? `<button type="button" data-gasto class="flex items-start w-full gap-3 p-3 mt-3 text-left border rounded-2xl border-plata-200" style="min-height:3.5rem"><span style="width:1.75rem;height:1.75rem;min-width:1.75rem;margin-top:.1rem;align-self:flex-start" class="inline-flex items-center justify-center flex-none border-2 rounded-lg border-primary-700 ${conGasto ? 'bg-primary-700 text-white' : ''}" aria-hidden="true">${conGasto ? '✓' : ''}</span><span class="text-lg">Guardar la factura como gasto pagado (${esc(g.monto_texto)})</span></button>` : ''}
         <div class="flex flex-col gap-3 mt-5"><button type="button" class="boton" style="min-height:3.75rem;font-size:1.15rem" data-confirmar>Confirmar</button>
         <button type="button" class="boton-claro" style="min-height:3.75rem;font-size:1.1rem" data-proxima>Guardar para la próxima semana</button>
-        <button type="button" class="boton-claro" style="min-height:3.75rem;font-size:1.1rem" data-solo-leer>Solo léemela</button></div></div>`);
+        <button type="button" class="boton-claro" style="min-height:3.75rem;font-size:1.1rem" data-otra-parte>Mi tirilla tiene otra foto</button>
+        <button type="button" class="boton-claro" style="min-height:3.75rem;font-size:1.1rem" data-descartar>Descartar</button></div></div>`);
       const q = (x) => resultado.querySelectorAll(x);
       q('[data-a-no]').forEach((b) => { b.onclick = () => { e.no.push(e.compro.splice(+b.dataset.aNo, 1)[0]); pintar(); }; });
       q('[data-a-si]').forEach((b) => { b.onclick = () => { e.compro.push(e.no.splice(+b.dataset.aSi, 1)[0]); pintar(); }; });
       q('[data-quitar]').forEach((b) => { b.onclick = () => { e.mas.splice(+b.dataset.quitar, 1); pintar(); }; });
       const gb = resultado.querySelector('[data-gasto]'); if (gb) gb.onclick = () => { conGasto = !conGasto; pintar(); };
-      resultado.querySelector('[data-solo-leer]').onclick = () => pintarLectura('Esto dice', j.texto, j.lista, null);
+      resultado.querySelector('[data-descartar]').onclick = () => { resultado.classList.add('hidden'); resultado.innerHTML = ''; };  // descarta la lectura: no se guarda nada
+      resultado.querySelector('[data-otra-parte]').onclick = () => { parteDe = { j, foto }; abrirCamara(); };
       resultado.querySelector('[data-confirmar]').onclick = () => cerrar(false);
       resultado.querySelector('[data-proxima]').onclick = () => cerrar(true);
     };
@@ -1093,6 +1095,23 @@
       } catch (err) { alerta(err.message); }
     }
     pintar();
+  }
+  // Tirilla larga en dos fotos: se lee la otra parte, se juntan los productos (sin repetir) y se compra UNA sola vez, con un solo gasto.
+  let parteDe = null;
+  async function leerParte(archivo, previo) {
+    mostrar(`<div class="p-5 flex items-center gap-3 text-sm text-gray-500"><span class="onda text-primary-700"><span></span><span></span><span></span></span> Un momento, estoy leyendo la otra parte…</div>`);
+    try {
+      let foto2 = archivo; try { foto2 = await achicarFoto(archivo); } catch (_) {}
+      const r = await fetch(P + '/api/leer?parte=1', { method: 'POST', body: foto2, credentials: 'same-origin', headers: { 'X-CSRFToken': csrf(), 'Content-Type': foto2.type || 'image/jpeg' } });
+      const k = await r.json().catch(() => ({}));
+      if (!r.ok) { alerta(k.error || 'No pude leer esa foto.'); pintarCierre(previo.j, previo.foto); return; }
+      const vistos = new Set(), prods = [];
+      [...(previo.j.productos || []), ...(k.productos || [])].forEach((n) => { const c = String(n).toLowerCase().trim(); if (c && !vistos.has(c)) { vistos.add(c); prods.push(n); } });
+      const cmp = await post('/api/mercado/comparar', { productos: prods });
+      const g = previo.j.gasto ? { ...previo.j.gasto } : null;
+      if (g && k.total) { g.monto = k.total; g.monto_texto = k.total_texto; g.tipo = 'compra'; }
+      pintarCierre({ ...previo.j, cierre: cmp.cierre, gasto: g, productos: prods, texto: (previo.j.texto || '') + '\n' + (k.texto || '') }, previo.foto);
+    } catch (err) { alerta(err.message || 'No pude leer esa foto.'); pintarCierre(previo.j, previo.foto); }
   }
   // Después de la foto: «Esto parece…» con tres botones grandes. Nada se guarda hasta que la persona toca el primero.
   function confirmarFoto(j, foto) {
@@ -1178,7 +1197,7 @@
   const botonFoto = $('leeme');
   if (botonFoto && camLeer) botonFoto.addEventListener('click', abrirCamara);
   if (camLeer) {
-    camLeer.addEventListener('change', (e) => { const f = e.target.files && e.target.files[0]; if (f) { decirUsuario('📷 Foto'); leerFoto(f); } });
+    camLeer.addEventListener('change', (e) => { const f = e.target.files && e.target.files[0]; if (f) { if (parteDe) { const p = parteDe; parteDe = null; decirUsuario('📷 Otra parte de la tirilla'); leerParte(f, p); return; } decirUsuario('📷 Foto'); leerFoto(f); } });
   }
 
   // El micrófono de la barra de abajo empieza a escuchar de una vez (sin pasar por el de arriba).

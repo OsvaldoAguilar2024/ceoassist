@@ -94,9 +94,13 @@ def comparar(items, productos, usar_ia=True):
 
 
 def propuesta(usuario, productos_texto, usar_ia=True):
-    """Lo que se le muestra a la persona, o None si no hay lista abierta o la factura no trae productos legibles."""
-    crudos = [p.strip(' .;:-•') for p in re.split(r'[,;\n]+', productos_texto or '')]
-    productos = [p for p in crudos if p and len(p) <= 60]
+    """Lo que se le muestra a la persona, o None si no hay lista abierta o la factura no trae productos legibles.
+    «productos_texto» puede ser el texto con comas de la IA o una lista ya limpia."""
+    if isinstance(productos_texto, (list, tuple)):
+        productos = [str(p).strip() for p in productos_texto if str(p).strip() and len(str(p)) <= 60][:60]
+    else:
+        crudos = [p.strip(' .;:-•') for p in re.split(r'[,;\n]+', productos_texto or '')]
+        productos = [p for p in crudos if p and len(p) <= 60]
     l, pend = lista_abierta(usuario)
     if not l or len(productos) < 2:
         return None

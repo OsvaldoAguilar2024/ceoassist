@@ -232,6 +232,24 @@ def lista(request):
 
 @login_required
 @require_POST
+def mercado_comparar(request):
+    """Tirilla en dos (o más) fotos: se juntan los productos de todas las partes y se compara UNA sola vez contra la lista abierta."""
+    from motor import cierre
+    d = _json(request)
+    productos, vistos = [], set()
+    for p in (d.get('productos') or [])[:120]:
+        p = str(p).strip()
+        if p and p.lower() not in vistos:
+            vistos.add(p.lower())
+            productos.append(p)
+    c = cierre.propuesta(request.user, productos)
+    if not c:
+        return JsonResponse({'error': 'No encontré una lista de mercado abierta para comparar.'}, status=404)
+    return JsonResponse({'cierre': c})
+
+
+@login_required
+@require_POST
 def mercado_cerrar(request):
     """Confirmar el cierre de la compra: marca lo que se compró; lo comprado de más queda anotado. Con «proxima», lo que faltó pasa a la semana siguiente (como «Guardar para la próxima semana» de la lista). El gasto de la factura lo guarda la pantalla con el flujo de siempre (respeta duplicados)."""
     d = _json(request)

@@ -98,11 +98,34 @@ def propuesta(usuario, control, hoy, texto=''):
     return {'tipo': tipo, 'titulo': titulo, 'monto': int(total) if total else None, 'fecha': f.isoformat() if f else '', 'fecha_limite': '', 'concepto': concepto, 'concepto_nombre': cpt.nombre(concepto)}
 
 
+MAX_PRODUCTOS = 60  # una tirilla larga real ronda los 40 renglones; muy por encima es la IA repitiendo o inventando (vimos 191)
+
+
+def _clave(p):
+    import unicodedata
+    return re.sub(r'[^a-z0-9ñ]+', ' ', ''.join(c for c in unicodedata.normalize('NFD', p.lower()) if unicodedata.category(c) != 'Mn')).strip()
+
+
+def lista_productos(control, cortada=False):
+    """(productos, sospechosa). Los productos de la tirilla sin repetidos. Sospechosa = la IA se pasó (lista larguísima, muchos repetidos o respuesta cortada
+    a mitad de la lista): casi seguro inventó renglones y NO hay que guardar ni comparar nada con esa lectura."""
+    crudos = [re.sub(r'\s+', ' ', p).strip(' .;:-•') for p in re.split(r'[,;\n]+', control.get('PRODUCTOS') or '')]
+    crudos = [p for p in crudos if p and len(p) <= 40]
+    vistos, unicos = set(), []
+    for p in crudos:
+        k = _clave(p)
+        if k and k not in vistos:
+            vistos.add(k)
+            unicos.append(p)
+    repetidos = len(crudos) - len(unicos)
+    sospechosa = len(unicos) > MAX_PRODUCTOS or (cortada and len(unicos) >= 15) or (len(crudos) >= 10 and repetidos * 4 > len(crudos))
+    return unicos, sospechosa
+
+
 def productos(control):
     """Los productos de la tirilla como texto de lista ("Es una lista de mercado. A, B, C.") para ofrecer «Guardar como lista», o ''."""
-    crudos = [p.strip(' .;:-•') for p in re.split(r'[,;\n]+', control.get('PRODUCTOS') or '')]
-    crudos = [p for p in crudos if p and len(p) <= 40]
-    return 'Es una lista de mercado. ' + ', '.join(crudos) + '.' if len(crudos) >= 2 else ''
+    crudos, sospechosa = lista_productos(control)
+    return 'Es una lista de mercado. ' + ', '.join(crudos) + '.' if len(crudos) >= 2 and not sospechosa else ''
 
 
 def _cobro(usuario, control, hoy):
