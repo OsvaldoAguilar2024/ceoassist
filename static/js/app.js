@@ -1113,6 +1113,51 @@
       pintarCierre({ ...previo.j, cierre: cmp.cierre, gasto: g, productos: prods, texto: (previo.j.texto || '') + '\n' + (k.texto || '') }, previo.foto);
     } catch (err) { alerta(err.message || 'No pude leer esa foto.'); pintarCierre(previo.j, previo.foto); }
   }
+  // Tirilla angosta y larga: a 1600 px la letra queda ilegible. Se corta la foto ORIGINAL en franjas con traslape, se lee cada una y se juntan.
+  function cargarImagen(archivo) {
+    return new Promise((ok, no) => { const img = new Image(), url = URL.createObjectURL(archivo); img.onload = () => { URL.revokeObjectURL(url); ok(img); }; img.onerror = () => { URL.revokeObjectURL(url); no(new Error('foto')); }; img.src = url; });
+  }
+  async function leerEnFranjas(archivo, foto) {
+    const aviso = (t) => mostrar(`<div class="p-5 flex items-center gap-3 text-sm text-gray-500"><span class="onda text-primary-700"><span></span><span></span><span></span></span> ${t}</div>`);
+    aviso('Es una tirilla larga: la leo por partes para que no se me pase nada…');
+    try {
+      const img = await cargarImagen(archivo);
+      let w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+      const kMax = Math.min(1, Math.sqrt(16e6 / (w * h)));  // iPhone no dibuja canvas de más de ~16 millones de píxeles
+      const n = h / w > 2.6 ? 4 : 3, alto = h / n, solape = alto * 0.12;
+      const productos = [], control = { COMERCIO: '', CATEGORIA: '', FECHA: '', ITEMS: '', TOTAL: '' };
+      let leidas = 0;
+      for (let i = 0; i < n; i++) {
+        aviso(`Leyendo la parte ${i + 1} de ${n}…`);
+        const y0 = Math.max(0, i * alto - solape), y1 = Math.min(h, (i + 1) * alto + solape), hh = y1 - y0;
+        const k = Math.min(kMax, 2400 / Math.max(w, hh));
+        const c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(hh * k);
+        c.getContext('2d').drawImage(img, 0, y0, w, hh, 0, 0, c.width, c.height);
+        const blob = await new Promise((ok) => c.toBlob(ok, 'image/jpeg', 0.85));
+        let k2 = null;
+        for (let intento = 0; intento < 2 && !k2; intento++) {
+          try {
+            const r = await fetch(P + '/api/leer?franja=1', { method: 'POST', body: blob, credentials: 'same-origin', headers: { 'X-CSRFToken': csrf(), 'Content-Type': 'image/jpeg' } });
+            const d = await r.json().catch(() => ({}));
+            if (r.ok) k2 = d; else if (r.status === 429) { await new Promise((ok) => setTimeout(ok, 8000)); } else break;
+          } catch (_) { await new Promise((ok) => setTimeout(ok, 1500)); }
+        }
+        if (!k2) continue;
+        leidas++;
+        productos.push(...(k2.productos || []));
+        const ct = k2.control || {};
+        ['COMERCIO', 'CATEGORIA', 'FECHA'].forEach((f) => { if (!control[f] && ct[f]) control[f] = ct[f]; });
+        if (ct.ITEMS && +ct.ITEMS > +(control.ITEMS || 0)) control.ITEMS = ct.ITEMS;
+        if (ct.TOTAL) control.TOTAL = ct.TOTAL;  // el total está al final de la tirilla: gana la última franja que lo vio
+        if (i < n - 1) await new Promise((ok) => setTimeout(ok, 1500));  // Groq limita los tokens por minuto
+      }
+      if (!leidas) { pintarLectura('No pude leerla', 'No pude leer la tirilla. Estírala sobre una mesa, acércate para que ocupe todo el ancho de la foto y con buena luz. Si es muy larga, tómala en dos fotos: arriba y abajo.'); return; }
+      const r = await fetch(P + '/api/tirilla/juntar', { method: 'POST', body: JSON.stringify({ control, productos }), credentials: 'same-origin', headers: { 'X-CSRFToken': csrf(), 'Content-Type': 'application/json' } });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) { pintarLectura('No pude leerla', j.error || 'No pude leer la tirilla.'); return; }
+      confirmarFoto(j, foto);
+    } catch (_) { pintarLectura('No pude leerla', 'No pude leer la tirilla. Intenta otra vez, con la tirilla estirada y la foto de cerca.'); }
+  }
   // Después de la foto: «Esto parece…» con tres botones grandes. Nada se guarda hasta que la persona toca el primero.
   function confirmarFoto(j, foto) {
     const texto = j.texto || 'No alcancé a ver texto en la foto.', g = j.gasto, clase = j.clase || 'otro';
@@ -1183,7 +1228,11 @@
         const r = await fetch(P + '/api/leer', { method: 'POST', body: foto, signal: corte.signal, credentials: 'same-origin', headers: { 'X-CSRFToken': csrf(), 'Content-Type': foto.type || 'image/jpeg' } });
         clearTimeout(reloj);
         const j = await r.json().catch(() => ({}));
-        if (!r.ok) { pintarLectura('No pude leerla', j.error || 'No pude leer la foto.'); return; }
+        if (!r.ok) { if (j.franjas) { leerEnFranjas(archivo, foto); return; } pintarLectura('No pude leerla', j.error || 'No pude leer la foto.'); return; }
+        if (j.clase === 'duda' && j.gasto && !j.gasto.monto && !(j.productos || []).length) {  // una factura sin total ni productos en una foto alta y angosta: casi seguro letra diminuta
+          const dim = await cargarImagen(archivo).catch(() => null);
+          if (dim && (dim.naturalHeight || dim.height) / (dim.naturalWidth || dim.width) > 1.3) { leerEnFranjas(archivo, foto); return; }
+        }
         confirmarFoto(j, foto);
         return;
       } catch (_) {

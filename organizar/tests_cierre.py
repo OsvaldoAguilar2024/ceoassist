@@ -136,3 +136,47 @@ class TirillaLarga(Pantalla):
         with override_settings(GROQ_API_KEY='x'), mock.patch('motor.leer._modelo', return_value='m'), mock.patch('motor.ia._pedir', return_value=r):
             j = self.c.post('/ceoassist/api/leer?parte=1', data=b'\xff\xd8' + b'0' * 2000, content_type='image/jpeg').json()
         self.assertEqual((j['total'], j['productos']), (88000, ['Lentejas', 'Pescado fresco']))
+
+
+class Franjas(Pantalla):
+    def juntar(self, **d):
+        return self.c.post('/ceoassist/api/tirilla/juntar', data=json.dumps(d), content_type='application/json')
+
+    def test_validar_items_contra_total_items(self):
+        from motor import factura
+        self.assertEqual(factura.validar_items({'ITEMS': '41'}, ['x'] * 12), (False, 41))
+        self.assertEqual(factura.validar_items({'ITEMS': '41'}, ['x'] * 38), (True, 41))
+        self.assertEqual(factura.validar_items({'ITEMS': '41'}, ['x'] * 200), (False, 41))
+        self.assertEqual(factura.validar_items({}, ['x'] * 200), (True, 0))
+
+    def test_juntar_franjas_con_traslape_arma_el_cierre(self):
+        r = self.juntar(control={'COMERCIO': 'Almacén', 'CATEGORIA': 'mercado', 'ITEMS': '5', 'TOTAL': '332757'},
+                        productos=['Pollo entero', 'Arroz Diana', 'Arroz diana', 'Lentejas', 'Galletas', 'Papel Scott'])
+        self.assertEqual(r.status_code, 200)
+        j = r.json()
+        self.assertEqual(j['clase'], 'cierre')
+        self.assertEqual(j['gasto']['monto'], 332757)
+        self.assertEqual([x['nombre'] for x in j['cierre']['compro']], ['Pollo', 'Arroz', 'Lentejas'])
+        self.assertEqual(j['cierre']['de_mas'], ['Galletas', 'Papel Scott'])
+
+    def test_juntar_incompleta_no_guarda_y_da_guia(self):
+        r = self.juntar(control={'ITEMS': '41', 'TOTAL': '332757'}, productos=['Pollo', 'Arroz', 'Lentejas', 'Papa'] * 3)
+        self.assertEqual(r.status_code, 422)
+        self.assertIn('de los 41', r.json()['error'])
+        self.assertIn('Estírala', r.json()['error'])
+
+    def test_juntar_inventada_se_descarta(self):
+        r = self.juntar(control={'ITEMS': '42'}, productos=[f'Cosa{i}' for i in range(200)])
+        self.assertEqual(r.status_code, 422)
+
+    def test_franja_devuelve_control_y_pide_solo_lineas(self):
+        r = {'choices': [{'message': {'content': 'TIPO: compra\nCOMERCIO: Almacén\nITEMS: 41\nTOTAL: 332757\nPRODUCTOS: Lentejas, Pescado\n\nOK'}}], 'usage': {}}
+        with override_settings(GROQ_API_KEY='x'), mock.patch('motor.leer._modelo', return_value='m'), mock.patch('motor.ia._pedir', return_value=r) as pedir:
+            j = self.c.post('/ceoassist/api/leer?franja=1', data=b'\xff\xd8' + b'0' * 2000, content_type='image/jpeg').json()
+        self.assertIn('UN PEDAZO', pedir.call_args[0][2].decode())
+        self.assertEqual((j['control']['ITEMS'], j['total']), ('41', 332757))
+
+    def test_una_foto_con_pocos_items_pide_franjas(self):
+        lista = ', '.join(f'Producto{chr(97 + i)}' for i in range(10))
+        j = self.leer(f'TIPO: compra\nTOTAL: 332757\nCATEGORIA: mercado\nITEMS: 41\nPRODUCTOS: {lista}\n\nLectura.')
+        self.assertTrue(j['franjas'])

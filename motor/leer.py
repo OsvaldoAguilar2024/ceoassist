@@ -36,6 +36,7 @@ TOTAL: solo dígitos del total pagado, sin puntos ni símbolos (ejemplo: 131900)
 COMERCIO: nombre del establecimiento
 CATEGORIA: mercado (supermercado, tienda, plaza, panadería) o restaurante (restaurante, café, comida preparada, domicilio de comida) u otro
 FECHA: AAAA-MM-DD si se ve; si no, déjala vacía
+ITEMS: el número que dice la tirilla en «TOTAL ITEMS» (solo dígitos; vacío si no se ve)
 PRODUCTOS: los productos comprados, separados por comas, sin precios ni cantidades (vacío si no se leen). Solo los renglones que de verdad se vean impresos, cada uno UNA sola vez, máximo 60. Si la tirilla es larga y no alcanzas, para ahí; NUNCA completes con productos que imagines.
 Si el TIPO es cobro, agrega:
 TOTAL: solo dígitos del valor a pagar, sin puntos ni símbolos (vacío si no se ve)
@@ -52,6 +53,9 @@ Primero di en una frase qué es (por ejemplo: "Es una factura de la luz."). Lueg
 - Menú: los platos con sus precios.
 - Lista escrita a mano (de mercado, de compras): empieza con "Es una lista de mercado." (o de lo que sea) y luego di solo los productos, separados por comas, sin repetir el título.
 No inventes nada que no se vea. Si una parte no se lee bien, dilo. Si no hay texto, describe la imagen en una o dos frases."""
+
+
+GUIA_TIRILLA = 'No pude leer bien la tirilla. Estírala sobre una mesa, acércate para que ocupe todo el ancho de la foto y con buena luz. Si es muy larga, tómala en dos fotos: arriba y abajo.'
 
 
 def _modelo(clave):
@@ -126,8 +130,9 @@ def leer(request):
     imagen = f'data:{tipo};base64,{base64.b64encode(datos).decode()}'
     # «Solo léemela» en un documento: la persona pidió expresamente que se lea completo. Sin esto, un documento solo se identifica (sin copiar sus datos).
     completo = request.GET.get('leer') == '1'
-    parte = request.GET.get('parte') == '1'  # segunda (o tercera) foto de una tirilla larga: solo se devuelven sus productos y su total
-    instrucciones = INSTRUCCIONES + ('\nLa persona pidió que le leas este papel completo: el TIPO es otro (nunca documento) y léelo entero.' if completo else '')
+    franja = request.GET.get('franja') == '1'  # un pedazo de una tirilla larga (la pantalla la corta en franjas): solo líneas de control, sin lectura
+    parte = franja or request.GET.get('parte') == '1'  # segunda (o tercera) foto de una tirilla larga: solo se devuelven sus productos y su total
+    instrucciones = INSTRUCCIONES + ('\nEsta foto es solo UN PEDAZO de una tirilla larga: el TIPO es compra. Escribe solo las líneas de control (COMERCIO, FECHA, ITEMS y TOTAL solo si se ven en este pedazo; PRODUCTOS con los renglones de ESTE pedazo) y después una línea en blanco y la palabra OK. Nada más.' if franja else '') + ('\nLa persona pidió que le leas este papel completo: el TIPO es otro (nunca documento) y léelo entero.' if completo else '')
     mensajes = [{'role': 'system', 'content': instrucciones},
                 {'role': 'user', 'content': [{'type': 'text', 'text': 'Léeme esto, por favor.'},
                                              {'type': 'image_url', 'image_url': {'url': imagen}}]}]
@@ -181,16 +186,54 @@ def leer(request):
         # La IA se pasó leyendo una tirilla larga (lista enorme, repetida o cortada): no se guarda ni se compara nada con eso.
         log.warning('Léeme esto: lectura sospechosa de tirilla (usuario %s, %s productos, cortada=%s); no se usa', u.pk, len(productos), cortada)
         LlamadaIA.objects.create(usuario=u, enviado='📷 Léeme esta foto', respuesta='⚠️ Tirilla larga: lectura descartada (%s productos)' % len(productos), valida=False, fuente='foto', modelo=modelo, tokens=tokens)
-        return JsonResponse({'error': 'No pude leer bien la tirilla porque es muy larga. Tómala en dos fotos: primero la parte de arriba y luego la de abajo.', 'larga': True}, status=422)
+        return JsonResponse({'error': GUIA_TIRILLA, 'larga': True, 'franjas': not franja}, status=422)
+    ok, esperados = factura.validar_items(control, productos)
+    if not ok and not completo and not franja:
+        log.warning('Léeme esto: la tirilla dice %s ítems y se leyeron %s (usuario %s)', esperados, len(productos), u.pk)
+        return JsonResponse({'error': f'Solo alcancé a leer {len(productos)} de los {esperados} ítems de la tirilla. ' + GUIA_TIRILLA, 'larga': True, 'franjas': True}, status=422)
     if parte:
         total = factura.monto(control.get('TOTAL'))
         LlamadaIA.objects.create(usuario=u, enviado='📷 Otra parte de la tirilla', respuesta=texto[:4000], valida=True, fuente='foto', modelo=modelo, tokens=tokens)
         from asistente.dinero import formato
-        return JsonResponse({'texto': texto, 'productos': productos, 'total': int(total) if total else None, 'total_texto': formato(total, u.moneda) if total else ''})
+        return JsonResponse({'texto': texto, 'productos': productos, 'total': int(total) if total else None, 'total_texto': formato(total, u.moneda) if total else '',
+                             'control': {k: control.get(k) or '' for k in ('COMERCIO', 'CATEGORIA', 'FECHA', 'ITEMS', 'TOTAL')}})
     texto = texto or 'No alcancé a ver texto en la foto. Tómala más cerca y con buena luz.'
     log.info('Léeme esto: usuario %s, foto de %s KB, %s caracteres leídos con %s', u.pk, len(datos) // 1024, len(texto), modelo)
     # Queda en el registro de llamadas a la IA (la foto no se guarda, solo el texto leído)
     LlamadaIA.objects.create(usuario=u, enviado='📷 Léeme esta foto', respuesta=texto[:4000], valida=True, fuente='foto', modelo=modelo, tokens=tokens)
+    return JsonResponse(_armar(u, control, productos, texto))
+
+
+@login_required
+@require_POST
+def juntar(request):
+    """Tirilla leída en franjas: la pantalla manda lo que dijo cada franja y aquí se junta, se valida contra «TOTAL ITEMS» y se arma la respuesta de siempre (gasto, lista, cierre)."""
+    try:
+        d = json.loads(request.body or b'{}')
+    except ValueError:
+        d = {}
+    u = request.user
+    control = {k: str((d.get('control') or {}).get(k) or '')[:120] for k in ('COMERCIO', 'CATEGORIA', 'FECHA', 'ITEMS', 'TOTAL')}
+    control['TIPO'] = 'compra'
+    vistos, crudos = set(), []
+    for p in (d.get('productos') or [])[:300]:
+        p = re.sub(r'\s+', ' ', str(p)).strip(' .;:-•')
+        if p and len(p) <= 40 and factura._clave(p) not in vistos:
+            vistos.add(factura._clave(p))
+            crudos.append(p)
+    control['PRODUCTOS'] = ', '.join(crudos)
+    productos, sospechosa = factura.lista_productos(control)
+    ok, esperados = factura.validar_items(control, productos)
+    if sospechosa or not ok or len(productos) < 2:
+        log.warning('Tirilla en franjas descartada (usuario %s): %s productos, esperados %s, sospechosa=%s', u.pk, len(productos), esperados, sospechosa)
+        falto = f'Solo alcancé a leer {len(productos)} de los {esperados} ítems de la tirilla. ' if esperados and len(productos) < esperados else ''
+        return JsonResponse({'error': falto + GUIA_TIRILLA, 'larga': True}, status=422)
+    texto = 'Es una tirilla de ' + (control['COMERCIO'] or 'compra') + '. Productos: ' + ', '.join(productos) + '.'
+    return JsonResponse(_armar(u, control, productos, texto))
+
+
+def _armar(u, control, productos, texto):
+    """De lo leído (líneas de control + productos + texto) a lo que muestra la pantalla: gasto, lista, cierre y clase."""
     from asistente.conceptos import OPCIONES
     from organizar.models import zona
     from asistente.dinero import formato
@@ -205,7 +248,7 @@ def leer(request):
         gasto['limite_texto'] = gasto.get('fecha_limite') and date.fromisoformat(gasto['fecha_limite']).strftime('%d/%m/%Y')
         gasto['conceptos'] = OPCIONES
     lista = desde_lectura(u, texto) or (desde_lectura(u, factura.productos(control)) if gasto and gasto['tipo'] in ('compra', 'duda') and gasto['concepto'] == 'mercado' else None)
-    return JsonResponse({'texto': texto, 'lista': lista, 'gasto': gasto, 'cierre': cierre, 'productos': productos if gasto and gasto['tipo'] in ('compra', 'duda') and gasto['concepto'] == 'mercado' else [], 'clase': 'cierre' if cierre else _clase(control, gasto, lista)})
+    return ({'texto': texto, 'lista': lista, 'gasto': gasto, 'cierre': cierre, 'productos': productos if gasto and gasto['tipo'] in ('compra', 'duda') and gasto['concepto'] == 'mercado' else [], 'clase': 'cierre' if cierre else _clase(control, gasto, lista)})
 
 
 LUGAR = """Eres el asistente de MiAliada. Te muestran una captura de pantalla (casi siempre de Instagram, TikTok, Google Maps o una página web)

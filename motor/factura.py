@@ -5,7 +5,7 @@ import re
 from datetime import date, timedelta
 from decimal import Decimal
 
-CONTROL = re.compile(r'^\s*(TIPO|TOTAL|COMERCIO|CATEGORIA|CATEGORÍA|FECHA_?LIMITE|FECHA|PRODUCTOS|TITULO|ARCHIVO)\s*:\s*(.*?)\s*$', re.I)
+CONTROL = re.compile(r'^\s*(TIPO|TOTAL|COMERCIO|CATEGORIA|CATEGORÍA|FECHA_?LIMITE|FECHA|PRODUCTOS|ITEMS|TITULO|ARCHIVO)\s*:\s*(.*?)\s*$', re.I)
 MAX_MONTO = Decimal(99_999_999)
 
 
@@ -142,3 +142,14 @@ def _cobro(usuario, control, hoy):
     f = limite(control.get('FECHALIMITE'), hoy)
     return {'tipo': 'cobro', 'titulo': titulo, 'monto': int(total) if total else None, 'fecha': '', 'fecha_limite': f.isoformat() if f else '',
             'concepto': concepto, 'concepto_nombre': cpt.nombre(concepto)}
+
+
+def validar_items(control, productos):
+    """Contra lo que dice la tirilla ("TOTAL ITEMS 41"): (ok, esperados). Faltan muchos = lectura incompleta; sobran muchos = inventó.
+    Los repetidos de la tirilla (dos «Atún» iguales) se cuentan una vez, por eso se deja un margen."""
+    m = re.search(r'\d+', control.get('ITEMS') or '')
+    n = int(m.group()) if m else 0
+    if not 3 <= n <= 200:
+        return True, 0
+    u = len(productos)
+    return (n * 0.6 <= u <= n * 1.3 + 2), n

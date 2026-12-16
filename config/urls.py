@@ -94,6 +94,7 @@ app = [
     path('api/mercado/comparar', api.mercado_comparar),
     path('api/escuchar', api.escuchar),
     path('api/leer', leer.leer),
+    path('api/tirilla/juntar', leer.juntar),
     path('api/archivo/guardar', api.archivo_guardar),
     path('api/lugar', leer.lugar),
     path('api/lugar/guardar', api.guardar_lugar),
