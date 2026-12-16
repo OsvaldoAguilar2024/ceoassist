@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block titulo %}Nueva lista{% endblock %}
+{% block ejemplos %}{% endblock %}
+{% block fab %}{% endblock %}
+{% block contenido %}
+{% url 'listas' as atras %}{% include "_volver.html" with href=atras texto="Mis listas" %}
+<h1 class="mb-2 text-2xl font-extrabold text-primary-900 dark:text-white">Nueva lista</h1>
+<p class="mb-4 text-base text-gray-600 dark:text-gray-300">Una lista de compras, de regalos o de lo que necesites. Si la ligas a un fondo, lo que compres cuenta en su presupuesto.</p>
+<form method="post" class="space-y-4 tarjeta">{% csrf_token %}
+  {% for f in form %}<div><label for="{{ f.id_for_label }}" class="block mb-1.5 text-base font-medium">{{ f.label }}</label>{{ f }}{% for e in f.errors %}<p class="mt-1 text-sm text-red-600">{{ e }}</p>{% endfor %}</div>{% endfor %}
+  <button class="boton boton-agregar boton-ancho">{% include "_icono.html" with i="mas" c="w-4 h-4" %}<span>Crear lista</span></button>
+</form>
+{% endblock %}

@@ -142,6 +142,9 @@ def dictado_de_lista(usuario, frase, t):
         resto_o = _quitar_falta(resto_o)
         items = _items(resto_o, normalizar(resto_o)[0]) if resto_o.strip() else []
         l = _buscar_lista(usuario, nombre)
+        if not items and not l and re.match(r'^(?:(?:por favor|oye|hola|bueno|ahora|me|puedes|podrias)\s+)*(?:crea|crear|creame|haz|hazme|arma|armame|abre|abreme)\b', t):
+            plano = _titulo(re.sub(r'^para\s+(?:(?:el|la|los|las)\s+)?', '', frase[i0:fin].strip(' ,.;:'), flags=re.I)) or nombre
+            return {'accion': 'lista', 'respuesta': f'Creo la lista {plano}.', 'lista': {'id': None, 'nombre': plano}, 'items': []}  # «crea una lista de regalos de Navidad»: se crea vacía, con el nombre tal cual
         if not items:
             n = l.nombre if l else nombre
             return {'accion': 'consultar', 'items': [], 'respuesta': f'¿Qué va en la lista {n}? Dime por ejemplo «agrega mamá y Roxana a la lista {n.lower()}».'}
@@ -198,10 +201,16 @@ def detectar(usuario, frase):
     m = CREAR.match(t)
     if m:
         nombre = _nombre_lista(m.group('resto'))
-        if not nombre or SIN_LISTA.match(nombre):
+        if SIN_LISTA.match(nombre or 'x') and nombre:
             return None
-        ini = t.rfind(nombre)
-        nombre_final = _titulo(frase[ini:ini + len(nombre)])
+        if not nombre:
+            if re.match(r'^de\s+compras?\b', m.group('resto').strip()):
+                nombre, nombre_final = 'compras', 'Compras'
+            else:
+                return {'accion': 'consultar', 'items': [], 'sin_datos': True, 'respuesta': '¿Cómo se llama la lista? Dime por ejemplo «crea una lista de regalos de Navidad».'}
+        else:
+            ini = t.rfind(nombre)
+            nombre_final = _titulo(frase[ini:ini + len(nombre)])
         l = _buscar_lista(usuario, nombre)
         if l:
             return {'accion': 'consultar', 'respuesta': f'Ya tienes la lista {l.nombre}. Dime «agrega … a la lista {l.nombre.lower()}».', 'items': []}

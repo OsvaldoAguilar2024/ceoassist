@@ -1,0 +1,7 @@
+{% comment %} «+» de Mis finanzas (Pagos, Fondos, Listas): abre un menú con Nuevo pago, Nuevo fondo y Nueva lista. {% endcomment %}
+<div id="fabMenu" class="fab-menu lg:hidden" hidden>
+  <a href="{% url 'registro_nuevo' %}?tipo=pago&amp;volver={{ request.get_full_path|urlencode }}" class="fab-opcion">Nuevo pago</a>
+  <a href="{% url 'bolsillo_nuevo' %}" class="fab-opcion">Nuevo fondo</a>
+  <a href="{% url 'lista_nueva' %}" class="fab-opcion">Nueva lista</a>
+</div>
+<button type="button" id="fab" class="fab lg:hidden" aria-label="Crear: pago, fondo o lista" aria-haspopup="true" aria-expanded="false" aria-controls="fabMenu">{% include "_icono.html" with i="mas" c="w-7 h-7" %}</button>

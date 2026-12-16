@@ -280,6 +280,31 @@ def viaje(request):
 
 @login_required
 @require_POST
+def fondo(request):
+    """Crea el fondo (bolsillo) que la persona confirmó en la tarjeta de voz."""
+    from django.urls import reverse
+    from asistente.dinero import formato, leer
+    from .models import Bolsillo
+    d = _json(request)
+    u = request.user
+    nombre = str(d.get('nombre') or '').strip()[:60]
+    presupuesto = leer(d.get('presupuesto'))
+    if not nombre:
+        return JsonResponse({'error': 'Dime cómo se llama el fondo.'}, status=400)
+    if not presupuesto or presupuesto <= 0:
+        return JsonResponse({'error': 'Escribe el presupuesto del fondo, por ejemplo 1.000.000.'}, status=400)
+    b = Bolsillo.objects.filter(usuario=u, nombre__iexact=nombre).first()
+    if b:
+        return JsonResponse({'ok': True, 'respuesta': f'Ya tenías el fondo {b.nombre}.', 'url': reverse('bolsillo', args=[b.pk])})
+    b = Bolsillo.objects.create(usuario=u, nombre=nombre, presupuesto=presupuesto)
+    if isinstance(d.get('frase_id'), int):
+        from .models import Frase
+        Frase.objects.filter(pk=d['frase_id'], usuario=u).update(guardada=True)
+    return JsonResponse({'ok': True, 'respuesta': f'Listo: creé el fondo {b.nombre} con {formato(b.presupuesto, u.moneda)}.', 'url': reverse('bolsillo', args=[b.pk])})
+
+
+@login_required
+@require_POST
 def menu(request):
     """Llena las casillas del menú semanal que la persona confirmó en la tarjeta de voz."""
     from django.contrib import messages

@@ -74,6 +74,9 @@ class EjemplosRegistrados(TestCase):
                     self.assertEqual(v['ida'], x.get('ida'))
                     self.assertEqual(v['vuelta'], x.get('vuelta'))
                     self.assertEqual(v['presupuesto'], x.get('presupuesto'))
+                elif e['accion'] == 'fondo':
+                    self.assertEqual(r['fondo']['nombre'], x['nombre'])
+                    self.assertEqual(r['fondo']['presupuesto'], x['presupuesto'])
                 elif e['accion'] == 'menu':
                     self.assertEqual([(c['dia'], c['comida'], c['plato']) for c in r['menu']['casillas']], x['menu'])
                     self.assertTrue(all(c['semana'] == '2026-12-14' for c in r['menu']['casillas']))

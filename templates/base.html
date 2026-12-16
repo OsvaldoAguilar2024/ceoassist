@@ -169,7 +169,7 @@
     </main>
   </div>
   {# Botón flotante «+» (solo celular): crea lo propio de cada pantalla; el mismo destino que el botón verde de su encabezado. #}
-  {% block fab %}{% if activo == 'tareas' %}{% include "_fab.html" with tipo="tarea" etiqueta="Nueva tarea" %}{% elif activo == 'agenda' %}{% include "_fab.html" with tipo="cita" etiqueta="Nueva cita" %}{% elif activo == 'pagos' %}{% include "_fab.html" with tipo="pago" etiqueta="Nuevo pago" %}{% elif activo == 'bienestar' %}{% include "_fab.html" with tipo="medicamento" etiqueta="Nuevo medicamento" %}{% elif activo == 'cumpleanos' %}{% include "_fab.html" with tipo="cumpleanos" etiqueta="Nuevo cumpleaños" %}{% endif %}{% endblock %}
+  {% block fab %}{% if activo == 'tareas' %}{% include "_fab.html" with tipo="tarea" etiqueta="Nueva tarea" %}{% elif activo == 'agenda' %}{% include "_fab.html" with tipo="cita" etiqueta="Nueva cita" %}{% elif activo == 'pagos' %}{% include "_fab_finanzas.html" %}{% elif activo == 'bienestar' %}{% include "_fab.html" with tipo="medicamento" etiqueta="Nuevo medicamento" %}{% elif activo == 'cumpleanos' %}{% include "_fab.html" with tipo="cumpleanos" etiqueta="Nuevo cumpleaños" %}{% endif %}{% endblock %}
   {# Aviso breve con «Deshacer»: lo llena app.js (ceoAviso). aria-live para que el lector de pantalla lo anuncie. #}
   <div id="avisoSnack" role="status" aria-live="polite"></div>
 </div>
