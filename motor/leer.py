@@ -240,9 +240,16 @@ def _armar(u, control, productos, texto):
     from asistente.listas_voz import desde_lectura
     gasto = factura.propuesta(u, control, timezone.localdate(timezone.now(), zona(u)), texto)
     cierre = None
-    if gasto and gasto['tipo'] in ('compra', 'duda') and gasto['concepto'] == 'mercado':  # con una lista de mercado abierta: se compara la compra contra la lista
+    if gasto and gasto['tipo'] in ('compra', 'duda') and gasto['concepto'] != 'restaurantes':  # con una lista de mercado abierta: se compara la compra contra la lista
         from . import cierre as _cierre
         cierre = _cierre.propuesta(u, productos)
+        if cierre and gasto['concepto'] != 'mercado':
+            # La lectura no dijo si era mercado (en franjas casi nunca se ve el encabezado): si lo leído coincide con la lista de mercado de la persona, lo es.
+            if cierre['compro']:
+                from asistente import conceptos as cpt
+                gasto['concepto'], gasto['concepto_nombre'] = 'mercado', cpt.nombre('mercado')
+            else:
+                cierre = None
     if gasto:  # el comprobante de algo ya pagado: la pantalla lo guarda como gasto pagado y avisa con «Deshacer»
         gasto['monto_texto'] = formato(gasto['monto'], u.moneda) if gasto['monto'] else ''
         gasto['limite_texto'] = gasto.get('fecha_limite') and date.fromisoformat(gasto['fecha_limite']).strftime('%d/%m/%Y')

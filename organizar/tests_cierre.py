@@ -180,3 +180,17 @@ class Franjas(Pantalla):
         lista = ', '.join(f'Producto{chr(97 + i)}' for i in range(10))
         j = self.leer(f'TIPO: compra\nTOTAL: 332757\nCATEGORIA: mercado\nITEMS: 41\nPRODUCTOS: {lista}\n\nLectura.')
         self.assertTrue(j['franjas'])
+
+
+class FranjasConCierre(Pantalla):
+    def test_tirilla_sin_encabezado_se_cruza_con_la_lista(self):
+        r = self.c.post('/ceoassist/api/tirilla/juntar', data=json.dumps({'control': {'ITEMS': '5', 'TOTAL': '332757'}, 'productos': ['Pollo entero', 'Arroz Diana', 'Lentejas', 'Galletas', 'Papel Scott']}), content_type='application/json')
+        j = r.json()
+        self.assertEqual(j['clase'], 'cierre')
+        self.assertEqual(j['gasto']['concepto'], 'mercado')
+        self.assertEqual(j['gasto']['monto'], 332757)
+        self.assertEqual([x['nombre'] for x in j['cierre']['compro']], ['Pollo', 'Arroz', 'Lentejas'])
+
+    def test_si_nada_coincide_con_la_lista_sigue_siendo_factura_simple(self):
+        r = self.c.post('/ceoassist/api/tirilla/juntar', data=json.dumps({'control': {'TOTAL': '50000'}, 'productos': ['Tornillos', 'Martillo', 'Cinta']}), content_type='application/json')
+        self.assertIsNone(r.json()['cierre'])
