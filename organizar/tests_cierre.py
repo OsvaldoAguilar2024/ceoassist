@@ -100,3 +100,39 @@ class Pantalla(TestCase):
         otra = Lista.objects.create(usuario=Usuario.objects.create_user('o@x.co', 'x12345678zz'), nombre='Mercado')
         r = self.c.post('/ceoassist/api/mercado/cerrar', data=json.dumps({'lista_id': otra.pk}), content_type='application/json')
         self.assertEqual(r.status_code, 404)
+
+
+class TirillaLarga(Pantalla):
+    def inventada(self):
+        raros = ['Taladro', 'Perforadora', 'Amoladora', 'Pulidora', 'Lijadora', 'Cepillo', 'Escoba', 'Gaseosa', 'Galletas', 'Pan']
+        return 'TIPO: compra\nTOTAL: 131900\nCOMERCIO: Almacén\nCATEGORIA: mercado\nPRODUCTOS: Pollo, ' + ', '.join(f'{r} {i}' for i in range(20) for r in raros) + '\n\nLectura.'
+
+    def test_lista_inventada_enorme_no_guarda_nada(self):
+        j = self.leer(self.inventada())
+        self.assertIn('dos fotos', j['error'])
+
+    def test_repetidos_se_descartan_y_42_reales_pasan(self):
+        from motor import factura
+        reales = ', '.join(f'Producto{chr(97 + i // 26)}{chr(97 + i % 26)}' for i in range(42))
+        p, s = factura.lista_productos({'PRODUCTOS': reales})
+        self.assertEqual((len(p), s), (42, False))
+        p, s = factura.lista_productos({'PRODUCTOS': ', '.join(['Pollo', 'pollo', 'Arroz'] * 8)})
+        self.assertEqual((len(p), s), (2, True))
+
+    def test_respuesta_cortada_a_mitad_de_lista_es_sospechosa(self):
+        from motor import factura
+        lista = ', '.join(f'Cosa{chr(97 + i)}x' for i in range(20))
+        self.assertTrue(factura.lista_productos({'PRODUCTOS': lista}, cortada=True)[1])
+        self.assertFalse(factura.lista_productos({'PRODUCTOS': lista}, cortada=False)[1])
+
+    def test_segunda_foto_junta_productos_y_compara_una_vez(self):
+        r = self.c.post('/ceoassist/api/mercado/comparar', data=json.dumps({'productos': ['Pollo entero', 'pollo entero', 'Arroz Diana', 'Galletas']}), content_type='application/json')
+        c = r.json()['cierre']
+        self.assertEqual([x['nombre'] for x in c['compro']], ['Pollo', 'Arroz'])
+        self.assertEqual(c['de_mas'], ['Galletas'])
+
+    def test_parte_devuelve_productos_y_total(self):
+        r = {'choices': [{'message': {'content': 'TIPO: compra\nTOTAL: 88000\nPRODUCTOS: Lentejas, Pescado fresco\n\nAbajo.'}}], 'usage': {}}
+        with override_settings(GROQ_API_KEY='x'), mock.patch('motor.leer._modelo', return_value='m'), mock.patch('motor.ia._pedir', return_value=r):
+            j = self.c.post('/ceoassist/api/leer?parte=1', data=b'\xff\xd8' + b'0' * 2000, content_type='image/jpeg').json()
+        self.assertEqual((j['total'], j['productos']), (88000, ['Lentejas', 'Pescado fresco']))

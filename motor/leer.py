@@ -36,7 +36,7 @@ TOTAL: solo dígitos del total pagado, sin puntos ni símbolos (ejemplo: 131900)
 COMERCIO: nombre del establecimiento
 CATEGORIA: mercado (supermercado, tienda, plaza, panadería) o restaurante (restaurante, café, comida preparada, domicilio de comida) u otro
 FECHA: AAAA-MM-DD si se ve; si no, déjala vacía
-PRODUCTOS: los productos comprados, separados por comas, sin precios ni cantidades (vacío si no se leen)
+PRODUCTOS: los productos comprados, separados por comas, sin precios ni cantidades (vacío si no se leen). Solo los renglones que de verdad se vean impresos, cada uno UNA sola vez, máximo 60. Si la tirilla es larga y no alcanzas, para ahí; NUNCA completes con productos que imagines.
 Si el TIPO es cobro, agrega:
 TOTAL: solo dígitos del valor a pagar, sin puntos ni símbolos (vacío si no se ve)
 COMERCIO: la empresa que cobra (por ejemplo: Enel, Acueducto, Vanti)
@@ -126,6 +126,7 @@ def leer(request):
     imagen = f'data:{tipo};base64,{base64.b64encode(datos).decode()}'
     # «Solo léemela» en un documento: la persona pidió expresamente que se lea completo. Sin esto, un documento solo se identifica (sin copiar sus datos).
     completo = request.GET.get('leer') == '1'
+    parte = request.GET.get('parte') == '1'  # segunda (o tercera) foto de una tirilla larga: solo se devuelven sus productos y su total
     instrucciones = INSTRUCCIONES + ('\nLa persona pidió que le leas este papel completo: el TIPO es otro (nunca documento) y léelo entero.' if completo else '')
     mensajes = [{'role': 'system', 'content': instrucciones},
                 {'role': 'user', 'content': [{'type': 'text', 'text': 'Léeme esto, por favor.'},
@@ -154,6 +155,7 @@ def leer(request):
                         continue
                     e.cuerpo = cuerpo
                 raise
+        cortada = (j['choices'][0].get('finish_reason') or '') == 'length'
         tokens = int((j.get('usage') or {}).get('total_tokens') or 0)
         texto = re.sub(r'<think>.*?</think>', '', j['choices'][0]['message']['content'] or '', flags=re.S).strip()
     except urllib.error.HTTPError as e:
@@ -174,6 +176,17 @@ def leer(request):
         cat = next((k for k in ('documentos', 'recibos', 'recetas', 'otros') if cat.startswith(k[:5])), 'documentos')
         titulo = re.sub(r'\s+', ' ', control.get('TITULO') or '').strip(' .,;:-')[:80] or 'Documento'
         return JsonResponse({'texto': '', 'lista': None, 'gasto': None, 'clase': 'documento', 'archivo': {'titulo': titulo, 'categoria': cat}})
+    productos, sospechosa = factura.lista_productos(control, cortada)
+    if sospechosa and not completo:
+        # La IA se pasó leyendo una tirilla larga (lista enorme, repetida o cortada): no se guarda ni se compara nada con eso.
+        log.warning('Léeme esto: lectura sospechosa de tirilla (usuario %s, %s productos, cortada=%s); no se usa', u.pk, len(productos), cortada)
+        LlamadaIA.objects.create(usuario=u, enviado='📷 Léeme esta foto', respuesta='⚠️ Tirilla larga: lectura descartada (%s productos)' % len(productos), valida=False, fuente='foto', modelo=modelo, tokens=tokens)
+        return JsonResponse({'error': 'No pude leer bien la tirilla porque es muy larga. Tómala en dos fotos: primero la parte de arriba y luego la de abajo.', 'larga': True}, status=422)
+    if parte:
+        total = factura.monto(control.get('TOTAL'))
+        LlamadaIA.objects.create(usuario=u, enviado='📷 Otra parte de la tirilla', respuesta=texto[:4000], valida=True, fuente='foto', modelo=modelo, tokens=tokens)
+        from asistente.dinero import formato
+        return JsonResponse({'texto': texto, 'productos': productos, 'total': int(total) if total else None, 'total_texto': formato(total, u.moneda) if total else ''})
     texto = texto or 'No alcancé a ver texto en la foto. Tómala más cerca y con buena luz.'
     log.info('Léeme esto: usuario %s, foto de %s KB, %s caracteres leídos con %s', u.pk, len(datos) // 1024, len(texto), modelo)
     # Queda en el registro de llamadas a la IA (la foto no se guarda, solo el texto leído)
@@ -186,13 +199,13 @@ def leer(request):
     cierre = None
     if gasto and gasto['tipo'] in ('compra', 'duda') and gasto['concepto'] == 'mercado':  # con una lista de mercado abierta: se compara la compra contra la lista
         from . import cierre as _cierre
-        cierre = _cierre.propuesta(u, control.get('PRODUCTOS'))
+        cierre = _cierre.propuesta(u, productos)
     if gasto:  # el comprobante de algo ya pagado: la pantalla lo guarda como gasto pagado y avisa con «Deshacer»
         gasto['monto_texto'] = formato(gasto['monto'], u.moneda) if gasto['monto'] else ''
         gasto['limite_texto'] = gasto.get('fecha_limite') and date.fromisoformat(gasto['fecha_limite']).strftime('%d/%m/%Y')
         gasto['conceptos'] = OPCIONES
     lista = desde_lectura(u, texto) or (desde_lectura(u, factura.productos(control)) if gasto and gasto['tipo'] in ('compra', 'duda') and gasto['concepto'] == 'mercado' else None)
-    return JsonResponse({'texto': texto, 'lista': lista, 'gasto': gasto, 'cierre': cierre, 'clase': 'cierre' if cierre else _clase(control, gasto, lista)})
+    return JsonResponse({'texto': texto, 'lista': lista, 'gasto': gasto, 'cierre': cierre, 'productos': productos if gasto and gasto['tipo'] in ('compra', 'duda') and gasto['concepto'] == 'mercado' else [], 'clase': 'cierre' if cierre else _clase(control, gasto, lista)})
 
 
 LUGAR = """Eres el asistente de MiAliada. Te muestran una captura de pantalla (casi siempre de Instagram, TikTok, Google Maps o una página web)
