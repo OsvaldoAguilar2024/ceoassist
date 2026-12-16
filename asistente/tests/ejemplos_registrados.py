@@ -70,6 +70,7 @@ REGISTRO = [
     E('Fondos · barra', 'Crea un fondo llamado Mascotas con 500 mil', accion='fondo', nombre='Mascotas', presupuesto='500000'),
     # ---- Mis finanzas: listas ----
     E('Listas · barra', 'Agrega leche a la lista del mercado', accion='lista', lista='Mercado', items=['leche']),
+    E('Listas · ayuda', 'Agrega a la lista de mercado leche, comida de gato y queso.', accion='lista', lista='Mercado', items=['leche', 'comida de gato', 'queso']),
     E('Listas · barra', 'Agrega arroz y huevos a la lista del mercado', accion='lista', lista='Mercado', items=['arroz', 'huevos']),
     E('Listas · barra', 'Crea la lista Regalos de Navidad', accion='lista', usuario='limpio', lista='Regalos de Navidad', items=[]),
     E('Listas · ayuda', 'crea una lista de regalos de Navidad', accion='lista', usuario='limpio', lista='Regalos de Navidad', items=[]),
