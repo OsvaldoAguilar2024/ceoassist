@@ -6,6 +6,8 @@ from .normalizar import normalizar, sin_tildes
 
 VERBO = r'(?:agrega|agregar|agregame|agregale|anade|anademe|anadir|anadele|pon|ponme|ponle|anota|anotame|anotale|apunta|apuntame|incluye|incluyeme|mete|suma|sumame|aniade)'
 AGREGAR = re.compile(r'^(?:(?:por favor|oye|hola|me|puedes|podrias)\s+)*' + VERBO + r'\s+(?P<items>.+?)\s+(?:a|en|dentro de|para)\s+(?:mi\s+|la\s+|el\s+|esta\s+)*(?:lista|listado)\b\s*(?P<resto>.*)$')
+# El nombre de la lista va antes de los productos: "agrega a la lista de mercado leche, comida de gato y queso"
+AGREGAR_ADELANTE = re.compile(r'^(?:(?:por favor|oye|hola|me|puedes|podrias)\s+)*' + VERBO + r'\s+(?:a|en|dentro de|para)\s+(?:mi\s+|la\s+|el\s+|esta\s+)*(?:lista|listado)\b(?P<resto>.*)$')
 CREAR = re.compile(r'^(?:(?:por favor|oye|hola|me|puedes|podrias)\s+)*(?:(?:crea|crear|creame|haz|hazme|abre|abreme|arma|armame|nueva)\s+(?:una\s+|otra\s+)?|(?:crea|crear|creame|arma|armame)\s+(?:la\s+|mi\s+))(?:nueva\s+)?lista\s*(?P<resto>.*)$')
 CONTENIDO = re.compile(r'^(?:(?:oye|dime|me dices|por favor)\s+)*(?:que|cuales|cuantos?)\s+(?:hay|tengo|falta|faltan|me falta|me faltan|productos?|cosas|son)\b.*\b(?:lista|listado)\b\s*(?P<resto>.*)$|'
                        r'^(?:muestrame|leeme|dime|ensename|abre)\s+(?:mi\s+|la\s+|el\s+)*(?:lista|listado)\b\s*(?P<resto2>.*)$')
@@ -166,6 +168,52 @@ def dictado_de_lista(usuario, frase, t):
     return None
 
 
+def _agregar_adelante(usuario, frase, t, m):
+    """"Agrega a la lista de mercado leche, comida de gato y queso": el nombre de la lista va primero y los productos después.
+    El nombre es una lista que ya existe; si no existe, la primera palabra ("mercado") o lo que va antes de los dos puntos."""
+    i = m.start('resto')
+    pre = re.match(r'\s*:?\s*(?:(?:de\s+(?:la\s+|las\s+|los\s+|el\s+)?|del\s+)(?:compras?\s+(?:de\s+(?:la\s+|el\s+)?|del\s+)?)?)?', t[i:])
+    j = i + pre.end()
+    tiene_de = bool(re.search(r'\b(?:de|del)\b', t[i:j]))
+    nombre_ini = nombre_fin = None
+    lista = None
+    for l in sorted(usuario.listas.all(), key=lambda x: -len(x.nombre)):
+        pals = re.sub(r'[^a-z0-9ñ ]+', ' ', sin_tildes(l.nombre.lower())).split()
+        cand = re.match(r'\s*' + r'\s+(?:de\s+|del\s+|la\s+|el\s+)?'.join(re.escape(w) for w in pals) + r'\b', t[j:])
+        if pals and cand:
+            lista, nombre_ini, nombre_fin = l, j + cand.start(), j + cand.end()
+            break
+    if not lista and tiene_de:
+        c = re.match(r'\s*([^\s,;:.]+)', t[j:])
+        dos = re.match(r'\s*([^:]{2,40}):', frase[j:])
+        if dos:
+            nombre_ini, nombre_fin = j + dos.start(1), j + dos.end(1)
+        elif c:
+            nombre_ini, nombre_fin = j + c.start(1), j + c.end(1)
+    if nombre_fin is None:
+        nombre_ini = nombre_fin = j
+    items_ini = nombre_fin
+    while items_ini < len(frase) and frase[items_ini] in ' ,.;:':
+        items_ini += 1
+    items = _items(frase[items_ini:], t[items_ini:]) if t[items_ini:].strip(' ,.;:') else []
+    if not items:
+        return None
+    nombre = frase[nombre_ini:nombre_fin].strip(' ,.;:')
+    if SIN_LISTA.match(sin_tildes(nombre.lower()) or 'x') and nombre:
+        return None
+    if not lista and nombre:
+        lista = _buscar_lista(usuario, nombre)
+    if not nombre and not lista:
+        unica = list(usuario.listas.all()[:2])
+        lista = unica[0] if len(unica) == 1 else None
+        nombre = '' if lista else 'Compras'
+    nombre_final = lista.nombre if lista else _titulo(nombre)
+    cuales = ', '.join(i['nombre'].lower() for i in items)
+    txt = (f'Agrego {cuales} a la lista {nombre_final}.' if lista else f'Creo la lista {nombre_final} y agrego {cuales}.')
+    return {'accion': 'lista', 'respuesta': txt, 'lista': {'id': lista.id if lista else None, 'nombre': nombre_final}, 'items': items,
+            'revisar': any(i.get('separado_por_palabras') for i in items)}
+
+
 def detectar(usuario, frase):
     """Devuelve la respuesta de 'lista' (para confirmar), de consulta, o None si la frase no trata de listas ni fondos."""
     t = normalizar(frase)[0]
@@ -198,6 +246,11 @@ def detectar(usuario, frase):
         txt = (f'Agrego {cuales} a la lista {nombre_final}.' if l else f'Creo la lista {nombre_final} y agrego {cuales}.')
         return {'accion': 'lista', 'respuesta': txt, 'lista': {'id': l.id if l else None, 'nombre': nombre_final}, 'items': items,
                 'revisar': any(i.get('separado_por_palabras') for i in items)}
+    m = AGREGAR_ADELANTE.match(t)
+    if m:
+        r = _agregar_adelante(usuario, frase, t, m)
+        if r:
+            return r
     m = CREAR.match(t)
     if m:
         nombre = _nombre_lista(m.group('resto'))

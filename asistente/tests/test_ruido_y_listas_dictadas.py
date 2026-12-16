@@ -72,3 +72,43 @@ class ListaDictada(BancoDePreguntas):
     def test_falta_con_verbo_sigue_siendo_tarea(self):
         r = entender(self.u, 'Falta pagar la luz y falta llamar al contador', AHORA)
         self.assertNotEqual(r['accion'], 'lista')
+
+
+class AgregarConLaListaPrimero(BancoDePreguntas):
+    """Osvaldo (16 dic 2026): «Agrega a la lista de mercado leche, comida de gato y queso.» salía como tarea."""
+    FRASES = [
+        'Agrega a la lista de mercado leche, comida de gato y queso.',
+        'Agrega a la lista de mercado leche, comida de gato y queso',
+        'agrega a la lista del mercado leche, comida de gato y queso',
+        'Añade a mi lista de mercado leche, comida de gato y queso.',
+        'Pon en la lista de mercado: leche, comida de gato y queso',
+        'Mete a la lista de Mercado leche, comida de gato y queso',
+        'Por favor agrega a la lista mercado leche, comida de gato y queso',
+    ]
+
+    def setUp(self):
+        super().setUp()
+        for p in _bloquear_internet():
+            p.start()
+            self.addCleanup(p.stop)
+        from organizar.models import Lista
+        self.mercado = Lista.objects.create(usuario=self.u, nombre='Mercado')
+
+    def test_variantes_agregan_los_tres_productos_a_mercado(self):
+        for frase in self.FRASES:
+            r = entender(self.u, frase, AHORA)
+            self.assertEqual(r['accion'], 'lista', frase)
+            self.assertEqual(r['lista']['id'], self.mercado.id, frase)
+            self.assertEqual([i['nombre'] for i in r['items']], ['Leche', 'Comida de gato', 'Queso'], frase)
+
+    def test_si_la_lista_no_existe_ofrece_crearla(self):
+        self.mercado.delete()
+        r = entender(self.u, 'Agrega a la lista de mercado leche, comida de gato y queso.', AHORA)
+        self.assertEqual(r['accion'], 'lista')
+        self.assertIsNone(r['lista']['id'])
+        self.assertEqual(r['lista']['nombre'], 'Mercado')
+        self.assertEqual(len(r['items']), 3)
+
+    def test_pendientes_sigue_siendo_tarea(self):
+        r = entender(self.u, 'Anota en mi lista de pendientes llamar al contador', AHORA)
+        self.assertNotEqual(r['accion'], 'lista')
