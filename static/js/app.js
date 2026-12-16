@@ -1065,6 +1065,7 @@
     const pintar = () => {
       mostrar(`<div class="p-5"><p class="text-2xl font-extrabold leading-tight">Así quedó tu compra</p>
         <p class="mt-1 text-base text-plata-600">${esc(g && g.titulo ? 'Factura de ' + g.titulo : 'Tu factura')} · lista ${esc(c.lista)}. Toca una casilla si algo está mal.</p>
+        ${j.parcial ? `<p class="p-3 mt-3 text-base font-semibold rounded-2xl bg-amber-100 text-amber-900">Leí ${j.parcial.leidos} de ${j.parcial.esperados} ítems de la tirilla. Falta parte: toca «Mi tirilla tiene otra foto» y toma lo que falta.</p>` : ''}
         ${bloque('Se compró', e.compro.length, e.compro.map((x, i) => fila(x.nombre, true, `data-a-no="${i}"`)).join(''), '')}
         ${bloque('No se compró', e.no.length, e.no.map((x, i) => fila(x.nombre, false, `data-a-si="${i}"`)).join(''), 'Pasan a la próxima semana')}
         ${bloque('Se compró de más', e.mas.length, e.mas.map((n, i) => fila(n, true, `data-quitar="${i}"`, true)).join(''), 'Toca para quitarlo de aquí')}
@@ -1110,7 +1111,8 @@
       const cmp = await post('/api/mercado/comparar', { productos: prods });
       const g = previo.j.gasto ? { ...previo.j.gasto } : null;
       if (g && k.total) { g.monto = k.total; g.monto_texto = k.total_texto; g.tipo = 'compra'; }
-      pintarCierre({ ...previo.j, cierre: cmp.cierre, gasto: g, productos: prods, texto: (previo.j.texto || '') + '\n' + (k.texto || '') }, previo.foto);
+      const esp = previo.j.parcial ? previo.j.parcial.esperados : 0;
+      pintarCierre({ ...previo.j, cierre: cmp.cierre, gasto: g, productos: prods, parcial: esp && prods.length < esp * 0.9 ? { leidos: prods.length, esperados: esp } : null, texto: (previo.j.texto || '') + '\n' + (k.texto || '') }, previo.foto);
     } catch (err) { alerta(err.message || 'No pude leer esa foto.'); pintarCierre(previo.j, previo.foto); }
   }
   // Tirilla angosta y larga: a 1600 px la letra queda ilegible. Se corta la foto ORIGINAL en franjas con traslape, se lee cada una y se juntan.
@@ -1135,12 +1137,14 @@
         c.getContext('2d').drawImage(img, 0, y0, w, hh, 0, 0, c.width, c.height);
         const blob = await new Promise((ok) => c.toBlob(ok, 'image/jpeg', 0.85));
         let k2 = null;
-        for (let intento = 0; intento < 2 && !k2; intento++) {
+        for (let intento = 0; intento < 4; intento++) {  // la IA a veces responde de menos o pide esperar: se reintenta la franja (hasta 4 veces)
           try {
             const r = await fetch(P + '/api/leer?franja=1', { method: 'POST', body: blob, credentials: 'same-origin', headers: { 'X-CSRFToken': csrf(), 'Content-Type': 'image/jpeg' } });
             const d = await r.json().catch(() => ({}));
-            if (r.ok) k2 = d; else if (r.status === 429) { await new Promise((ok) => setTimeout(ok, 8000)); } else break;
+            if (r.ok) { if (!k2 || (d.productos || []).length > (k2.productos || []).length) k2 = d; if ((k2.productos || []).length >= 6) break; }
+            else if (r.status === 429) { await new Promise((ok) => setTimeout(ok, 8000)); } else if (r.status !== 422) break;
           } catch (_) { await new Promise((ok) => setTimeout(ok, 1500)); }
+          if (k2 && intento >= 1) break;
         }
         if (!k2) continue;
         leidas++;
@@ -1183,6 +1187,7 @@
       return;
     }
     const dinero = g && g.monto_texto ? ' de ' + g.monto_texto : '';
+    const parcialTxt = j.parcial ? `Leí ${j.parcial.leidos} de ${j.parcial.esperados} ítems de la tirilla.` : '';
     const casos = {
       cierre: ['la compra de tu lista de mercado', g && g.titulo, 'Sí, revisar mi compra', () => pintarCierre(j, foto)],
       compra: ['una factura o compra' + dinero, g && g.titulo, 'Sí, guardar el gasto', () => pintarLectura('Esto dice', texto, j.lista, g)],
@@ -1197,7 +1202,7 @@
     const [que, detalle, si, hacer] = caso;
     mostrar(`<div class="p-5"><p class="text-xs font-semibold tracking-wide uppercase text-plata-600">Esto parece</p>
       <p class="mt-1 text-2xl font-extrabold leading-tight">${esc(que.charAt(0).toUpperCase() + que.slice(1))}</p>
-      ${detalle ? `<p class="mt-1 text-lg text-plata-600">${esc(detalle)}</p>` : ''}
+      ${detalle ? `<p class="mt-1 text-lg text-plata-600">${esc(detalle)}</p>` : ''}${parcialTxt ? `<p class="mt-2 text-base font-semibold text-amber-900">${esc(parcialTxt)} Mejor toma otra foto de lo que falta.</p>` : ''}
       <div class="flex flex-col gap-3 mt-5">
         <button type="button" class="boton" style="min-height:3.75rem;font-size:1.15rem" data-si>${esc(si)}</button>
         <button type="button" class="boton-claro" style="min-height:3.75rem;font-size:1.1rem" data-otra>Es otra cosa ▾</button>
