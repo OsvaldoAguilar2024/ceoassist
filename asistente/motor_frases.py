@@ -375,7 +375,7 @@ TIPOS_ELEGIBLES = ('contacto', 'tarea', 'pago', 'cita', 'dato')
 
 def _finanzas(usuario, b):
     """A un pago se le pone solo el concepto de gasto (lo aprendido, palabras clave y, si no, la IA) y el fondo si lo nombró."""
-    from organizar.finanzas import bolsillo_en_frase, bolsillo_por_nombre, concepto_para
+    from organizar.finanzas import bolsillo_en_frase, bolsillo_por_concepto, bolsillo_por_nombre, concepto_para
     bol, titulo = bolsillo_en_frase(usuario, b.get('titulo') or '')
     if not bol:
         bol, _ = bolsillo_en_frase(usuario, b.get('frase') or '')
@@ -394,6 +394,10 @@ def _finanzas(usuario, b):
         if not b['concepto']:
             b['concepto'] = 'otros'
             b['concepto_dudoso'] = True
+    if not b.get('bolsillo'):  # «almuerzo en Crepes» con un fondo «Restaurantes»: el concepto lleva al fondo
+        bol = bolsillo_por_concepto(usuario, b.get('concepto'))
+        if bol:
+            b['bolsillo'] = bol.id
 
 
 def _cerrar(usuario, borradores, ahora, bolsillo_pista=None):

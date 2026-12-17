@@ -155,6 +155,24 @@ def bolsillo_por_nombre(usuario, texto):
     return halladas[0] if len(halladas) == 1 else None
 
 
+def bolsillo_por_concepto(usuario, concepto):
+    """El fondo que se llama como el concepto del gasto (concepto «Restaurantes» → fondo «Restaurante»). Sin fondo o con dos posibles: None.
+    Antes un gasto de restaurante solo entraba al fondo si el título nombraba el fondo; la factura o «almuerzo en X» quedaba suelta."""
+    from asistente.conceptos import CONCEPTOS
+    if concepto not in CONCEPTOS or concepto == 'otros':
+        return None
+    quitar = ('de', 'del', 'la', 'el', 'los', 'las', 'y', 'en')
+    sing = lambda w: w[:-1] if w.endswith('s') and len(w) > 3 else w  # restaurantes → restaurante
+    raices = lambda t: {sing(w) for w in re.sub(r'[^a-z0-9ñ ]+', ' ', sin_tildes(t or '').lower()).split() if w not in quitar}
+    del_concepto = raices(CONCEPTOS[concepto][0]) | {sing(concepto)}
+    halladas = []
+    for b in usuario.bolsillos.filter(archivado=False):
+        nombre = raices(b.nombre)
+        if nombre and nombre <= del_concepto:
+            halladas.append(b)
+    return halladas[0] if len(halladas) == 1 else None
+
+
 VENTANA_DUPLICADO = timedelta(minutes=60)
 
 

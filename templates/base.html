@@ -47,6 +47,22 @@
         if (window.visualViewport) visualViewport.addEventListener('resize', volver);
       }
     })();
+    // Teclado del iPhone: Safari no encoge la página, la sube y deja el campo de escribir tapado. Se mide la parte realmente visible
+    // (visualViewport), se ajusta el armazón a ella y se esconde lo que sobra (Foto y menú) para que el campo quede a la vista.
+    (function () {
+      var vv = window.visualViewport; if (!vv) return;
+      var r = document.documentElement;
+      function ajustar() {
+        var a = document.activeElement, escribe = a && /^(INPUT|TEXTAREA)$/.test(a.tagName) && !/^(file|checkbox|radio|button|submit)$/.test(a.type || '');
+        var abierto = escribe && (innerHeight - vv.height) > 100;
+        if (abierto) { r.style.setProperty('--vvh', vv.height + 'px'); r.style.setProperty('--vvtop', vv.offsetTop + 'px'); }
+        r.classList.toggle('teclado', !!abierto);
+        if (abierto && a.scrollIntoView) { try { a.scrollIntoView({ block: 'nearest' }); } catch (_) {} }
+      }
+      vv.addEventListener('resize', ajustar); vv.addEventListener('scroll', ajustar);
+      document.addEventListener('focusin', function () { setTimeout(ajustar, 50); setTimeout(ajustar, 400); });
+      document.addEventListener('focusout', function () { setTimeout(ajustar, 50); setTimeout(ajustar, 400); });
+    })();
     window.CEO = { prefijo: '{{ PREFIJO }}', csrf: '{{ csrf_token }}' };
   </script>
   <style>
@@ -71,6 +87,10 @@
       html:has(body.armazon) { height: 100vh; overflow: hidden; }
       body.armazon { position: relative; inset: auto; height: 100vh; }
     }
+    /* Teclado abierto: el armazón mide solo lo visible y baja a donde está la parte visible; Foto y el menú de abajo se esconden. */
+    html.teclado body.armazon { height: var(--vvh); transform: translateY(var(--vvtop, 0px)); }
+    html.teclado #barraEscribir .chip-foto, html.teclado #menuFlotante, html.teclado #barraInferior { display: none; }
+    html.teclado #barraEscribir { padding-bottom: 0; }
     /* Lo que iOS pinta fuera de la página (esa franja, el rebote) toma el color de la barra de abajo, no el del fondo. */
     html { background: #fff7e6; }
     html.dark { background: #0f2516; }
@@ -185,6 +205,7 @@
     <div class="caja-chat">
       <input id="frase" name="frase" type="text" class="flex-1 min-w-0 py-2 text-base bg-transparent border-0 text-gray-900 placeholder-plata-500 focus:ring-0 dark:text-white" placeholder="{% block placeholder %}Escribe o habla{% endblock %}" data-ejemplos="{% block ejemplos %}{% endblock %}" maxlength="600" enterkeyhint="send">
       <button type="button" id="microfono" class="mic-grande" aria-label="Hablar">{% include "_icono.html" with i="microfono" c="w-6 h-6" %}</button>
+      <button type="submit" id="enviarTexto" class="mic-grande boton-enviar" aria-label="Enviar" hidden>{% include "_icono.html" with i="enviar" c="w-6 h-6" %}</button>
     </div>
     <button type="submit" class="sr-only">Enviar</button>
   </form>

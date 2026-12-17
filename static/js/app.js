@@ -339,6 +339,12 @@
   if (!form) return;
   const campo = $('frase'), resultado = $('resultado');
   let porVoz = false;
+  // Con texto escrito, en vez del micrófono sale un botón verde «Enviar» (antes solo estaba el micrófono y no se sabía cómo mandar).
+  const botonEnviar = $('enviarTexto'), botonMic = $('microfono');
+  function refrescarEnviar() { if (!botonEnviar || !botonMic) return; const hay = !!campo.value.trim(); botonEnviar.hidden = !hay; botonMic.hidden = hay; }
+  const valorOriginal = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+  Object.defineProperty(campo, 'value', { configurable: true, get() { return valorOriginal.get.call(this); }, set(v) { valorOriginal.set.call(this, v); refrescarEnviar(); } });
+  campo.addEventListener('input', refrescarEnviar);
 
   document.querySelectorAll('[data-ejemplo]').forEach((b) => b.addEventListener('click', () => { campo.value = b.dataset.ejemplo; porVoz = false; enviar(); }));
   form.addEventListener('submit', (e) => { e.preventDefault(); porVoz = false; enviar(); });
