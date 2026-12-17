@@ -290,6 +290,8 @@
 .caja-chat:focus-within { border-color: #386043; }
 .mic-grande { display: flex; align-items: center; justify-content: center; width: 3.1rem; height: 3.1rem; flex: none; border-radius: 9999px; color: #fffdf7; cursor: pointer;
     background: #f4b400; color: #0f2516; box-shadow: none; transition: transform .15s; }
+.boton-enviar { background: #386043; color: #fffdf7; border: 0; }
+.boton-enviar[hidden], .mic-grande[hidden] { display: none; }
 .mic-grande:active { transform: scale(.94); }
 .mic-grande.animate-pulse { background: #f5d389; color: #0f2516; }
 .btn-camara { display: flex; align-items: center; justify-content: center; width: 2.6rem; height: 2.6rem; flex: none; border-radius: 9999px; background: #f8eed7; color: #0f2516; cursor: pointer; }

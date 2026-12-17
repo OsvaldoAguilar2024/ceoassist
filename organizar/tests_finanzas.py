@@ -160,6 +160,26 @@ class Bolsillos(Base):
         r = Registro.objects.get()
         self.assertEqual((r.bolsillo, r.monto), (self.b, 150000))
 
+    def test_gasto_de_restaurante_entra_al_fondo_restaurante(self):
+        f = Bolsillo.objects.create(usuario=self.u, nombre='Restaurante', presupuesto=500000)
+        b = entender(self.u, 'Gasté 80 mil en almuerzo en Crepes')['borradores'][0]
+        self.assertEqual((b['concepto'], b['bolsillo']), ('restaurantes', f.pk))
+        # una factura leída llega sin fondo: se guarda con el concepto y debe caer en el fondo
+        self.post_json('/api/guardar', {'borradores': [{'tipo': 'pago', 'titulo': 'Factura Crepes', 'monto': 120000, 'concepto': 'restaurantes', 'estado': 'pagado'}],
+                                         'propuestos': [{'tipo': 'pago', 'titulo': 'Factura Crepes', 'monto': 120000, 'concepto': 'restaurantes', 'estado': 'pagado'}]})
+        self.assertEqual(f.gastado, 120000)
+        # Cambiar concepto en un gasto suelto también lo lleva al fondo
+        r = self.pago('Cena con amigos', 60000, hecho=True)
+        self.post_json('/api/gasto/concepto', {'id': r.pk, 'concepto': 'restaurantes'})
+        r.refresh_from_db()
+        self.assertEqual(r.bolsillo, f)
+
+    def test_concepto_sin_fondo_o_ambiguo_no_asigna(self):
+        self.assertIsNone(finanzas.bolsillo_por_concepto(self.u, 'restaurantes'))
+        Bolsillo.objects.create(usuario=self.u, nombre='Restaurantes', presupuesto=1)
+        Bolsillo.objects.create(usuario=self.u, nombre='Restaurante', presupuesto=1)
+        self.assertIsNone(finanzas.bolsillo_por_concepto(self.u, 'restaurantes'))
+
     def test_consulta_por_voz(self):
         self.pago('Regalo', 300000, bolsillo=self.b, hecho=True)
         r = entender(self.u, '¿Cuánto llevo gastado en regalos?')

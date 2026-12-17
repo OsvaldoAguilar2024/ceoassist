@@ -167,6 +167,8 @@ def guardar(request):
             from asistente.conceptos import CONCEPTOS
             r.concepto = b.get('concepto') if b.get('concepto') in CONCEPTOS else (finanzas.concepto_para(u, r.titulo) or 'otros')
             r.bolsillo = Bolsillo.objects.filter(usuario=u, pk=b['bolsillo']).first() if isinstance(b.get('bolsillo'), int) else None
+            if not r.bolsillo_id:  # sin fondo elegido: el que se llama como el concepto (restaurantes → fondo Restaurante)
+                r.bolsillo = finanzas.bolsillo_por_concepto(u, r.concepto)
         try:
             r.full_clean(exclude=['usuario', 'bolsillo'])
         except Exception as e:
@@ -387,9 +389,15 @@ def gasto_concepto(request):
     if not r or d.get('concepto') not in CONCEPTOS:
         return JsonResponse({'error': 'No existe'}, status=404)
     r.concepto = d['concepto']
-    r.save(update_fields=['concepto'])
+    campos = ['concepto']
+    if not r.bolsillo_id:
+        r.bolsillo = finanzas.bolsillo_por_concepto(request.user, r.concepto)
+        if r.bolsillo_id:
+            campos.append('bolsillo')
+    r.save(update_fields=campos)
     finanzas.aprender(request.user, r.titulo, r.concepto)
-    return JsonResponse({'ok': True, 'nombre': nombre(r.concepto)})
+    aviso = finanzas.revisar_bolsillo(r.bolsillo) if r.bolsillo_id and r.hecho_en else ''
+    return JsonResponse({'ok': True, 'nombre': nombre(r.concepto), 'aviso': aviso})
 
 
 @login_required
