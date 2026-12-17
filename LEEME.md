@@ -52,6 +52,8 @@ responden con la base de datos, sin IA. Cada "Corregir" queda en `Correccion`; c
 | `RESEND_API_KEY` | opcional, correos |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | opcionales; si faltan se generan y se guardan en la base |
 | `ADMIN_CORREO` | correo de una cuenta ya creada para volverla del equipo (ve **Equipo** y `/ceoassist/admin/`) |
+| `POSTHOG_KEY` | opcional, clave del proyecto en PostHog (analítica sin datos personales, `motor/analitica.py`). `POSTHOG_HOST` solo si la cuenta es de Europa: `https://eu.i.posthog.com` |
+| `SENTRY_DSN` | opcional, DSN del proyecto Django en Sentry (errores sin datos personales) |
 | `IA_POR_DIA` | tope de llamadas a la IA por persona al día (20) |
 
 ## Desarrollo local

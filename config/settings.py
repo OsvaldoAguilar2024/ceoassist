@@ -50,6 +50,7 @@ MIDDLEWARE = [
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
+    'motor.analitica.AnaliticaMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
 
@@ -109,7 +110,7 @@ IA_POR_DIA = int(os.environ.get('IA_POR_DIA', '20'))  # tope de llamadas a la IA
 
 # Versión del código publicado (Railway la da en cada despliegue); se usa para que los celulares no se queden con scripts viejos
 # Versión que ve la persona (Más y Ajustes). ÚNICO lugar para subirla: +1 en cada PR nuevo (1.53 = PR #53).
-VERSION_APP = '1.79'
+VERSION_APP = '1.80'
 VERSION_CODIGO = (os.environ.get('RAILWAY_GIT_COMMIT_SHA') or os.environ.get('RAILWAY_DEPLOYMENT_ID') or 'dev')[:10]
 
 STORAGES = {
@@ -148,3 +149,11 @@ LOGGING = {
     'root': {'handlers': ['consola'], 'level': 'INFO'},
     'loggers': {'django': {'handlers': ['consola'], 'level': 'INFO', 'propagate': False}},
 }
+
+# Analítica y errores sin datos personales (motor/analitica.py). Osvaldo pega estas variables en Railway; si faltan, no pasa nada.
+POSTHOG_KEY = os.environ.get('POSTHOG_KEY', '')
+POSTHOG_HOST = os.environ.get('POSTHOG_HOST', 'https://us.i.posthog.com')
+SENTRY_DSN = os.environ.get('SENTRY_DSN', '')
+SENTRY_ENTORNO = os.environ.get('SENTRY_ENTORNO', 'produccion')
+from motor.analitica import iniciar_sentry  # noqa: E402
+iniciar_sentry()
