@@ -495,7 +495,20 @@ def escuchar(request):
     if estado == 'eco':
         log.warning('Voz descartada: se parecía al texto de apoyo o era una frase inventada (usuario %s, %s bytes)', request.user.pk, len(audio))
         return JsonResponse({'texto': '', 'error': 'No te escuché bien. Intenta otra vez, un poco más cerca del micrófono.'}, status=422)
+    from asistente.ruido import MENSAJE_DICTADO, transcripcion_basura
+    if transcripcion_basura(texto, len(audio)):
+        log.warning('Voz descartada por ruido (usuario %s, %s bytes)', request.user.pk, len(audio))
+        return JsonResponse({'texto': '', 'ruido': True, 'mensaje': MENSAJE_DICTADO})
     return JsonResponse({'texto': texto, 'dudoso': estado == 'dudoso'})
+
+
+@login_required
+@require_POST
+def ruido(request):
+    """¿El texto dictado en el navegador parece ruido? Se pregunta antes de mostrar "¿Dijiste esto?"."""
+    from asistente.ruido import MENSAJE_DICTADO, transcripcion_basura
+    basura = transcripcion_basura(str(_json(request).get('texto') or ''))
+    return JsonResponse({'ruido': basura, 'mensaje': MENSAJE_DICTADO if basura else ''})
 
 
 @login_required

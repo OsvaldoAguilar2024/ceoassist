@@ -112,3 +112,37 @@ class AgregarConLaListaPrimero(BancoDePreguntas):
     def test_pendientes_sigue_siendo_tarea(self):
         r = entender(self.u, 'Anota en mi lista de pendientes llamar al contador', AHORA)
         self.assertNotEqual(r['accion'], 'lista')
+
+
+class TranscripcionBasura(BancoDePreguntas):
+    """17 dic 2026: Andrés dictó con ruido y la app mostró "¿Dijiste esto?" con un texto sin sentido."""
+    BASURA = [
+        'Fernando Pacheco, Colegre y Caperos, Cámara, Díaz Número de Evangelio de Evangelio de Evangelio de Evangelio, López-Goló.',
+        'Gracias por todo gracias por todo gracias por todo', 'Fernando Pacheco, Colegre y Caperos, Cámara, Díaz López Goló Ramírez',
+    ]
+    BUENAS = ['Recuérdame pagar la luz mañana', 'Agrega leche y pan a la lista del mercado', 'Tengo cita con Pedro el viernes a las 3',
+              'Mamá cumple años el 5 de enero', 'Gasté 50 mil en el almuerzo']
+
+    def test_basura_se_detecta(self):
+        from asistente.ruido import transcripcion_basura
+        for t in self.BASURA:
+            self.assertTrue(transcripcion_basura(t), t)
+        self.assertTrue(transcripcion_basura(' '.join(['palabra'] * 3 + ['otra cosa distinta aqui y alla ahora mismo bien']) * 2, 4000))
+
+    def test_frases_buenas_pasan(self):
+        from asistente.ruido import transcripcion_basura
+        for t in self.BUENAS:
+            self.assertFalse(transcripcion_basura(t), t)
+
+    def test_endpoints_avisan_ruido(self):
+        from django.contrib.auth import get_user_model
+        from django.test import Client, override_settings
+        c = Client(HTTP_HOST='localhost')
+        c.force_login(self.u)
+        r = c.post('/ceoassist/api/ruido', data={'texto': self.BASURA[0]}, content_type='application/json')
+        self.assertTrue(r.json()['ruido'])
+        self.assertIn('lugar sin ruido', r.json()['mensaje'])
+        self.assertFalse(c.post('/ceoassist/api/ruido', data={'texto': self.BUENAS[0]}, content_type='application/json').json()['ruido'])
+        with override_settings(GROQ_API_KEY='x'), mock.patch('motor.transcribir.transcribir', return_value=self.BASURA[0]):
+            r = c.post('/ceoassist/api/escuchar', data=b'0' * 9000, content_type='audio/webm')
+            self.assertEqual((r.status_code, r.json()['texto'], r.json()['ruido']), (200, '', True))
