@@ -185,7 +185,7 @@
     let evento = null; const btn = $('guiaInstalarBtn');
     window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); evento = e; if (btn) btn.classList.remove('hidden'); });
     if (btn) btn.addEventListener('click', async () => { if (!evento) return; evento.prompt(); try { await evento.userChoice; } catch (_) {} evento = null; btn.classList.add('hidden'); });
-    window.addEventListener('appinstalled', () => g.classList.add('hidden'));
+    window.addEventListener('appinstalled', () => { g.classList.add('hidden'); fetch(P + '/api/evento', { method: 'POST', credentials: 'same-origin', headers: { 'X-CSRFToken': csrf(), 'Content-Type': 'application/json' }, body: JSON.stringify({ nombre: 'instalacion' }) }).catch(() => {}); });
   })();
 
   // ---------- Service worker y avisos ----------

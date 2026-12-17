@@ -93,6 +93,7 @@ app = [
     path('api/mercado/cerrar', api.mercado_cerrar),
     path('api/mercado/comparar', api.mercado_comparar),
     path('api/escuchar', api.escuchar),
+    path('api/evento', api.evento),
     path('api/leer', leer.leer),
     path('api/tirilla/juntar', leer.juntar),
     path('api/archivo/guardar', api.archivo_guardar),

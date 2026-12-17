@@ -591,3 +591,10 @@ def registro_restaurar(request):
     for oc, h in d.get('avisos_hechos', []):
         Aviso.objects.create(registro=r, ocurrencia=datetime.fromisoformat(oc), hecho=datetime.fromisoformat(h))
     return JsonResponse({'ok': True, 'id': r.pk})
+
+
+@login_required
+@require_POST
+def evento(request):
+    """Aviso técnico del navegador (solo «instalacion»). El middleware de analítica lo registra; aquí no se guarda nada."""
+    return JsonResponse({'ok': True})
