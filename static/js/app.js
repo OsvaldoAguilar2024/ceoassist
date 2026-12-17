@@ -1273,7 +1273,16 @@
   // ni a ninguna IA para entenderlo. Las preguntas de solo lectura («¿cuánto gasté?») se contestan directo, sin aviso.
   const SOLO_LEER = /^\s*(¿|cu[aá]nt[oa]s?(?![a-zA-Záéíóúñ])|cu[aá]l(es)?(?![a-zA-Záéíóúñ])|qu[eé](?![a-zA-Záéíóúñ])|c[oó]mo(?![a-zA-Záéíóúñ])|cu[aá]ndo(?![a-zA-Záéíóúñ])|d[oó]nde(?![a-zA-Záéíóúñ])|qui[eé]n(es)?(?![a-zA-Záéíóúñ])|dime(?![a-zA-Záéíóúñ])|d[ií]game(?![a-zA-Záéíóúñ])|mu[eé]strame(?![a-zA-Záéíóúñ])|mu[eé]streme(?![a-zA-Záéíóúñ])|ens[eé]ñame(?![a-zA-Záéíóúñ])|l[eé]eme(?![a-zA-Záéíóúñ])|l[eé]e(me)?(?![a-zA-Záéíóúñ]))/i;
   const confirma = $('confirmaDictado');
-  function confirmarDictado(texto) {
+  // Ruido (palabras repetidas, nombres sueltos, frases sin sentido): no se muestra "¿Dijiste esto?" ni se interpreta; se pide escribir
+  function avisarRuido(mensaje) {
+    cerrarCapa();
+    mostrar(`<div class="p-5 border-l-4 border-amber-500"><div class="flex gap-3"><img src="${P}/static/marca/simbolo.png" class="w-8 h-8 rounded-lg shrink-0" alt=""><p class="text-base">${esc(mensaje)}</p></div></div>`);
+    campo.value = ''; campo.focus();
+  }
+  async function confirmarDictado(texto, yaRevisado) {
+    if (!yaRevisado && confirma && !SOLO_LEER.test(texto)) {
+      try { const j = await post('/api/ruido', { texto }); if (j.ruido) { avisarRuido(j.mensaje); return; } } catch (_) {}
+    }
     if (!confirma || SOLO_LEER.test(texto)) { campo.value = texto; porVoz = true; enviar(); return; }
     const t = $('confirmaTexto'), ed = $('confirmaEditar'), si = $('confirmaSi'), no = $('confirmaNo'), co = $('confirmaCorregir');
     let actual = texto, editando = false;
@@ -1317,7 +1326,7 @@
       // Un audio casi vacío no se manda: el servicio de voz puede "inventar" texto con silencio
       if (blob.size < 4000) { cerrarCapa(); alerta('No te escuché. Habla un poco más cerca y vuelve a intentarlo.'); return; }
       capaTexto.textContent = 'Un momento…';
-      try { const j = await post('/api/escuchar', blob, true); cerrarCapa(); if (j.texto) confirmarDictado(j.texto); else alerta('No te entendí. Intenta de nuevo.'); }
+      try { const j = await post('/api/escuchar', blob, true); cerrarCapa(); if (j.ruido) avisarRuido(j.mensaje); else if (j.texto) confirmarDictado(j.texto, true); else alerta('No te entendí. Intenta de nuevo.'); }
       catch (err) { cerrarCapa(); alerta(err.message); }
     };
     rec.start(250);
