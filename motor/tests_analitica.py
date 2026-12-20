@@ -62,3 +62,16 @@ class SentryLimpio(TestCase):
         t = json.dumps(s)
         for malo in ('gasté', 'a@b.co', 'ana@x.co', 'dictado'):
             self.assertNotIn(malo, t)
+
+
+class ProbarSentry(TestCase):
+    def test_solo_equipo_y_responde_estado(self):
+        u = Usuario.objects.create_user('a@x.co', 'x12345678zz')
+        c = Client(HTTP_HOST='localhost')
+        c.force_login(u)
+        self.assertEqual(c.get('/ceoassist/equipo/probar-sentry').status_code, 302)
+        u.is_staff = True
+        u.save()
+        r = c.get('/ceoassist/equipo/probar-sentry')
+        self.assertEqual(r.status_code, 200)
+        self.assertFalse(r.json()['sentry_activo'])
