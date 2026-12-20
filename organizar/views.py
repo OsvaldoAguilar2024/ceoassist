@@ -517,6 +517,23 @@ def equipo(request):
     return render(request, 'app/equipo.html', {**datos_panel(), 'activo': 'equipo'})
 
 
+@login_required
+def probar_sentry(request):
+    """Solo equipo: manda UN error de prueba a Sentry (sin datos de nadie) y dice si Sentry está activo."""
+    if not request.user.is_staff:
+        return redirect('inicio')
+    import sentry_sdk
+    activo = sentry_sdk.get_client().is_active()
+    evento = None
+    if activo:
+        try:
+            raise RuntimeError('Prueba de Sentry (error de mentira, no pasa nada)')
+        except RuntimeError as e:
+            evento = sentry_sdk.capture_exception(e)
+        sentry_sdk.flush(timeout=5)
+    return JsonResponse({'sentry_activo': activo, 'evento': evento, 'version': settings.VERSION_APP})
+
+
 def manifiesto(request):
     p = settings.PREFIJO
     datos = {'name': 'MiAliada · Tu asistente inteligente', 'short_name': 'MiAliada', 'description': 'Tu asistente inteligente. Tú me lo cuentas, yo lo recuerdo y te ayudo a organizarlo.',

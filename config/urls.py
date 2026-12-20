@@ -73,6 +73,7 @@ app = [
     path('ajustes/empezar-de-cero', views.empezar_de_cero, name='empezar_de_cero'),
     path('ajustes/borrar-cuenta', views.borrar_cuenta, name='borrar_cuenta'),
     path('equipo/', views.equipo, name='equipo'),
+    path('equipo/probar-sentry', views.probar_sentry, name='probar_sentry'),
     path('privacidad/', views.privacidad, name='privacidad'),
 
     path('entrar/', auth_views.LoginView.as_view(template_name='cuentas/entrar.html', redirect_authenticated_user=True), name='entrar'),
